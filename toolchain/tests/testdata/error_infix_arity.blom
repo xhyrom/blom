@@ -1,0 +1,6 @@
+// expect-error: Infix function 'twice' must take exactly two parameters
+fun @infix twice(a: i32) -> i32 {
+    return a * 2;
+}
+
+fun @public main() {}
