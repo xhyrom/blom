@@ -9,9 +9,17 @@
 **Blom** is a small, statically typed programming language that compiles to native code through [QBE](https://c9x.me/compile/). The compiler is written in Go.
 
 ```blom
-import std/math;
+import std/io;
 
-fun @native printf(format: string, ...) -> i32;
+struct Vec2 {
+    x: f64,
+    y: f64,
+}
+
+fun Vec2::scale(self: Vec2*, factor: f64) {
+    self.x *= factor;
+    self.y *= factor;
+}
 
 fun fib(n: i64) -> i64 {
     if n < 2 {
@@ -22,13 +30,29 @@ fun fib(n: i64) -> i64 {
 }
 
 fun @public main() {
-    for var i: i64 = 0; i < 10; i = i + 1 {
-        printf("fib(%ld) = %ld\n", i, fib(i));
+    for var i = 0; i < 10; i += 1 {
+        io::printf("fib(%d) = %ld\n", i, fib(i));
     }
 
-    printf("10! = %ld\n", math::fact(10));
+    var v = Vec2 { x: 1.5, y: -2.0 };
+    v.scale(2.0);
+    io::println(v.x);
 }
 ```
+
+More in [`examples/`](examples): FizzBuzz, an ASCII Mandelbrot, Conway's Game of Life (`blom run examples/game_of_life.blom --animate`), a prime sieve, bouncing particles and a word counter.
+
+## Standard library
+
+| Module | What |
+| --- | --- |
+| `std/io` | `print`/`println` for every primitive, `printf`, reading numbers and lines |
+| `std/math` | `abs`, `min`, `max`, `clamp` (also as methods: `x.abs()`), `ipow`, `gcd`, `lcm`, `is_prime`, `fact`, limits like `i64::max()`, and libm (`sqrt`, `pow`, `sin`, ...) |
+| `std/mem` | checked `alloc`, `zeroed`, `resize`, `free`, `copy`, `set`, `equal` |
+| `std/string` | `len`, `equal`, `starts_with`, `index_of`, `parse_i64`, character classes and a growable `string::Builder` |
+| `std/random` | a seedable xorshift `random::Random` with `range`, `float` and `chance` |
+| `std/time` | monotonic `now_ns`/`now_ms`, `unix`, `sleep_ms` |
+| `std/process` | `exit`, `env` |
 
 ## Getting started
 
