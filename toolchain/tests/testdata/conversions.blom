@@ -1,0 +1,27 @@
+fun @native printf(format: string, ...) -> i32;
+
+fun half(x: f32) -> f32 {
+    return x / 2.0;
+}
+
+fun widen(x: i32) -> f64 {
+    return x;
+}
+
+fun @public main() {
+    var f: f32 = 7;
+    printf("%.2f\n", half(f));
+    printf("%.1f\n", widen(-3));
+
+    var d: f64 = 2.5;
+    var sum: f64 = d + 1;
+    printf("%.1f\n", sum);
+
+    var ratio: f64 = 10;
+    ratio = ratio / 4;
+    printf("%.2f\n", ratio);
+
+    var count: i64 = 3;
+    var mean: f64 = 7.5;
+    printf("%.1f\n", mean * count);
+}

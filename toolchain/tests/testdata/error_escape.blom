@@ -1,0 +1,4 @@
+// expect-error: Unknown escape sequence '\q'
+fun @public main() {
+    var s: string = "bad \q escape";
+}

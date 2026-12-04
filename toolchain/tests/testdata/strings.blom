@@ -1,0 +1,13 @@
+fun @native printf(format: string, ...) -> i32;
+fun @native puts(s: string) -> i32;
+fun @native putchar(c: i32) -> i32;
+
+fun @public main() {
+    puts("tab:\there \"quoted\" back\\slash");
+    printf("hex: \x41\x42\x43\n");
+    var c: char = 'z';
+    putchar(c);
+    putchar('\n');
+    printf("%c%c\n", 'o', 'k');
+    printf("%s\n", "unicode: žluťoučký kůň");
+}
