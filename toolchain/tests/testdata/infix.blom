@@ -1,0 +1,33 @@
+import std/io;
+import modules/ops;
+
+fun @infix max(a: i32, b: i32) -> i32 {
+    if a > b {
+        return a;
+    }
+    return b;
+}
+
+fun @infix pow(base: i64, exponent: i64) -> i64 {
+    var result: i64 = 1;
+    for var i: i64 = 0; i < exponent; i += 1 {
+        result *= base;
+    }
+    return result;
+}
+
+struct Vec2 { x: i32, y: i32 }
+
+fun @infix dot(a: Vec2, b: Vec2) -> i32 {
+    return a.x * b.x + a.y * b.y;
+}
+
+fun @public main() {
+    io::println(3 max 9);
+    io::println(1 + 2 max 2 * 1);          // (1 + 2) max (2 * 1)
+    io::println(2 pow 10);
+    io::println(1 max 5 max 3);            // left associative
+    io::println(3 max 2 == 3);             // comparisons bind looser
+    io::println(Vec2 { x: 1, y: 2 } dot Vec2 { x: 3, y: 4 });
+    io::println(10 ops::minus 4 ops::minus 1);
+}

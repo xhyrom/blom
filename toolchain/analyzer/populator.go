@@ -66,6 +66,14 @@ func (a *Analyzer) populateFunction(statement *ast.FunctionDeclaration) {
 		)
 	}
 
+	if statement.HasAnnotation(ast.Infix) && len(statement.Params) != 2 {
+		dbg := debug.NewSourceLocationFromNode(a.Source, statement)
+		dbg.ThrowError(
+			fmt.Sprintf("Infix function '%s' must take exactly two parameters", statement.Path.Dotify()),
+			true,
+		)
+	}
+
 	a.FunctionManager.Register(statement)
 	a.StructManager.RegisterMethod(statement)
 }

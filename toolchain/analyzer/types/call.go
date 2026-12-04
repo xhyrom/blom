@@ -99,11 +99,20 @@ func (a *TypeAnalyzer) analyzeFunctionCall(call *ast.FunctionCall) ast.Type {
 }
 
 func (a *TypeAnalyzer) analyzeInfixCall(call *ast.InfixCall) ast.Type {
-	if call.FunctionCall != nil {
-		return a.analyzeFunctionCall(call.FunctionCall)
+	result := a.analyzeFunctionCall(call.FunctionCall)
+
+	function := a.Context.FunctionCalls[call.FunctionCall]
+	if !function.HasAnnotation(ast.Infix) {
+		name := displayName(call.FunctionCall.Path.Dotify())
+		dbg := debug.NewSourceLocationAt(a.Source, call.Loc)
+		dbg.ThrowError(
+			fmt.Sprintf("'%s' is not an infix function", name),
+			true,
+			debug.NewHint(fmt.Sprintf("Declare it as 'fun @infix %s(left: T, right: U)' to call it between its arguments, or add a missing ';'", name), ""),
+		)
 	}
 
-	return a.analyzeMethodCall(call.MethodCall)
+	return result
 }
 
 // pickOverload returns the first overload that accepts the arguments after
