@@ -1,0 +1,4 @@
+// expect-error: Cannot find module 'does/not/exist'
+import does/not/exist;
+
+fun @public main() {}

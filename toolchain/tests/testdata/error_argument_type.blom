@@ -1,0 +1,8 @@
+// expect-error: expects argument 1 to be of type 'i32', but got 'string'
+fun twice(n: i32) -> i32 {
+    return n * 2;
+}
+
+fun @public main() {
+    twice("no");
+}

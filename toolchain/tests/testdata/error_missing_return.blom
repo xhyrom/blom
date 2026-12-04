@@ -1,0 +1,10 @@
+// expect-error: Function 'pick' must return a value of type 'i32' on every path
+fun pick(a: bool) -> i32 {
+    if a {
+        return 1;
+    }
+}
+
+fun @public main() {
+    pick(true);
+}

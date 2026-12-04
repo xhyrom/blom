@@ -1,0 +1,18 @@
+fun @native printf(format: string, ...) -> i32;
+
+fun @public main() {
+    var a: i32 = 1;
+    {
+        var a: i32 = 2;
+        {
+            a = 3;
+            printf("%d\n", a);
+        }
+        printf("%d\n", a);
+    }
+    printf("%d\n", a);
+
+    var _private: i32 = 7;
+    val constant: i32 = 8;
+    printf("%d %d\n", _private, constant);
+}

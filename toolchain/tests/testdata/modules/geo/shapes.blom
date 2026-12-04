@@ -1,0 +1,7 @@
+fun @public area(w: i32, h: i32) -> i32 {
+    return w * h;
+}
+
+fun @public square_area(side: i32) -> i32 {
+    return area(side, side);
+}

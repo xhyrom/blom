@@ -1,0 +1,17 @@
+fun @native printf(format: string, ...) -> i32;
+
+fun @public main() {
+    printf("%d\n", 1 + 2 * 3);
+    printf("%d\n", (1 + 2) * 3);
+    printf("%d\n", 17 / 5);
+    printf("%d\n", 17 % 5);
+    printf("%d\n", 10 - 20);
+    printf("%d\n", -(4 + 1));
+    printf("%d\n", 6 & 3);
+    printf("%d\n", 6 | 3);
+    printf("%d\n", 6 ^ 3);
+    printf("%d\n", 1 << 10);
+    printf("%d\n", 1024 >> 3);
+    printf("%d\n", ~0);
+    printf("%d\n", 0xff + 0b101 + 0o17 + 1_000);
+}

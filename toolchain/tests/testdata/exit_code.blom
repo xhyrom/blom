@@ -1,0 +1,4 @@
+// expect-exit: 42
+fun @public main() -> i32 {
+    return 40 + 2;
+}

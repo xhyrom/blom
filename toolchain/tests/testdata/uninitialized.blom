@@ -1,0 +1,8 @@
+fun @native printf(format: string, ...) -> i32;
+
+fun @public main() {
+    var count: i64;
+    var ratio: f64;
+    count = count + 3;
+    printf("%ld %.1f\n", count, ratio);
+}

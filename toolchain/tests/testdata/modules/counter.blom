@@ -1,0 +1,7 @@
+fun helper() -> i32 {
+    return 100;
+}
+
+fun @public next() -> i32 {
+    return helper() + 1;
+}
