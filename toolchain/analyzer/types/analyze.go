@@ -15,6 +15,7 @@ type TypeAnalyzer struct {
 	Context         *AnalysisContext
 
 	currentFunction *ast.FunctionDeclaration
+	loopDepth       int
 }
 
 type Variable struct {
@@ -48,6 +49,8 @@ func (a *TypeAnalyzer) analyzeStatement(statement ast.Node) (ast.Type, bool) {
 		a.analyzeWhileLoopStatement(statement)
 	case *ast.Return:
 		a.analyzeReturn(statement)
+	case *ast.Break, *ast.Continue:
+		a.analyzeLoopControl(statement)
 	case *ast.FunctionCall, *ast.MethodCall, *ast.InfixCall:
 		a.analyzeCall(statement.(ast.Call))
 	default:
@@ -103,6 +106,8 @@ func (a *TypeAnalyzer) analyzeExpression(expression ast.Node) ast.Type {
 		return a.analyzeBlock(blockStatement)
 	case *ast.GroupedExpression:
 		return a.analyzeExpression(expression.(*ast.GroupedExpression).Expression)
+	case *ast.Cast:
+		return a.analyzeCast(expression.(*ast.Cast))
 	}
 
 	return ast.Void
