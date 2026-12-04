@@ -50,10 +50,11 @@ func (p *Parser) parseForLoop() ast.Node {
 	if declaration != nil {
 		condition = p.parseExpression()
 
-		if p.Consume().Kind != tokens.Semicolon {
-			dbg := debug.NewSourceLocationFromNode(p.Source(), condition)
+		if p.Current().Kind != tokens.Semicolon {
+			dbg := debug.NewSourceLocationFromToken(p.Source(), p.Previous())
 			dbg.ThrowError("Expected semicolon", true, debug.NewHint("Did you forget to add a semicolon?", ";"))
 		}
+		p.Consume()
 	}
 
 	step = p.parseExpression()

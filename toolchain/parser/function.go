@@ -20,6 +20,9 @@ import (
 // fun add(a: i32, b: i32) -> i32 {}
 // fun a::b::c::d::e::f(a: i32, b: i32) -> i32 {}
 // fun main() {}
+//
+// Functions without an explicit return type return void, except for `main`
+// which returns i32 (the process exit code).
 func (p *Parser) parseFunction() *ast.FunctionDeclaration {
 	p.Consume()
 	p.collectAnnotations()
@@ -31,10 +34,11 @@ func (p *Parser) parseFunction() *ast.FunctionDeclaration {
 
 	path := p.parsePath(p.parseLiteral())
 
-	if p.Consume().Kind != tokens.LeftParenthesis {
-		dbg := debug.NewSourceLocationFromNode(p.Source(), path)
+	if p.Current().Kind != tokens.LeftParenthesis {
+		dbg := debug.NewSourceLocationFromToken(p.Source(), p.Previous())
 		dbg.ThrowError("Expected opening parenthesis", true, debug.NewHint("Did you forget to add an opening parenthesis?", "("))
 	}
+	p.Consume()
 
 	fun := &ast.FunctionDeclaration{
 		Path: *path,
@@ -74,8 +78,11 @@ func (p *Parser) parseFunction() *ast.FunctionDeclaration {
 		}
 
 		fun.Return, _ = p.parseType()
-	} else {
+	} else if path.Dotify() == "main" {
+		// main is the program's entry point and reports an exit code
 		fun.Return = ast.Int32
+	} else {
+		fun.Return = ast.Void
 	}
 
 	fun.Params = params

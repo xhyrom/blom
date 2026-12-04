@@ -20,10 +20,11 @@ func (p *Parser) parseArgument() *ast.Argument {
 
 	argument := p.parseLiteral().(*ast.IdentifierLiteral)
 
-	if p.Consume().Kind != tokens.Colon {
-		dbg := debug.NewSourceLocationFromNode(p.Source(), argument)
+	if p.Current().Kind != tokens.Colon {
+		dbg := debug.NewSourceLocationFromToken(p.Source(), p.Previous())
 		dbg.ThrowError("Expected colon and type", true, debug.NewHint("Did you forget to add a colon and type?", ": i32"))
 	}
+	p.Consume()
 
 	ty, loc := p.parseType()
 

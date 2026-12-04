@@ -5,6 +5,7 @@ import (
 	"blom/debug"
 	"blom/lexer"
 	"blom/tokens"
+	"fmt"
 )
 
 type Parser struct {
@@ -28,6 +29,11 @@ func (p *Parser) AST(file string, code string) *ast.Program {
 
 	for {
 		token := lexer.Next()
+
+		if token.Kind == tokens.Illegal {
+			dbg := debug.NewSourceLocationFromToken(p.Source(), *token)
+			dbg.ThrowError(fmt.Sprintf("Unexpected character '%s'", token.Value), true)
+		}
 
 		p.tokens = append(p.tokens, *token)
 
@@ -111,9 +117,13 @@ func (p *Parser) parseStatement() ast.Node {
 		statement = p.parseExpression()
 	}
 
-	if statement != nil && (p.IsEof() || p.Consume().Kind != tokens.Semicolon) {
-		dbg := debug.NewSourceLocationFromNode(p.Source(), statement)
+	if statement != nil && (p.IsEof() || p.Current().Kind != tokens.Semicolon) {
+		dbg := debug.NewSourceLocationFromToken(p.Source(), p.Previous())
 		dbg.ThrowError("Expected semicolon", true, debug.NewHint("Did you forget to add a semicolon?", ";"))
+	}
+
+	if statement != nil {
+		p.Consume()
 	}
 
 	return statement
@@ -152,9 +162,12 @@ func (p *Parser) parseExpressionWithPrecedence(precedence tokens.Precedence) ast
 			tokens.PercentSign,
 			tokens.VerticalLine,
 			tokens.CircumflexAccent,
+			tokens.Ampersand,
 			tokens.LessThan,
+			tokens.LessThanOrEqual,
 			tokens.DoubleLessThan,
 			tokens.GreaterThan,
+			tokens.GreaterThanOrEqual,
 			tokens.DoubleGreaterThan:
 			left = p.parseBinaryExpression(left)
 		case tokens.Identifier:
@@ -180,11 +193,11 @@ func (p *Parser) parseGroupedExpression() ast.Node {
 
 	exp := p.parseExpression()
 
-	token := p.Consume()
-	if token.Kind != tokens.RightParenthesis {
-		dbg := debug.NewSourceLocationFromNode(p.Source(), exp)
+	if p.Current().Kind != tokens.RightParenthesis {
+		dbg := debug.NewSourceLocationFromToken(p.Source(), p.Previous())
 		dbg.ThrowError("Expected closing parenthesis", true, debug.NewHint("Did you forget to add a closing parenthesis?", ")"))
 	}
+	token := p.Consume()
 
 	return &ast.GroupedExpression{
 		Expression: exp,
