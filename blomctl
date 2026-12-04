@@ -32,7 +32,7 @@ if [ -z "$MOON_PATH" ]; then
 fi
 
 # default output directory
-BUILD_DIR="toolchain/test/build"
+BUILD_DIR="build"
 mkdir -p "$BUILD_DIR" 2>/dev/null
 
 show_help() {
@@ -43,8 +43,9 @@ show_help() {
     echo "${GREEN}Commands:${NC}"
     echo "  build              Build the toolchain"
     echo "  test               Run all tests"
-    echo "  compile <file>     Compile a .blom file using blomc"
-    echo "  run <file>         Run a .blom file using the interpreter"
+    echo "  compile <file>     Compile a .blom file to a native executable"
+    echo "  run <file>         Compile and run a .blom file"
+    echo "  ir <file>          Print the QBE IL generated for a .blom file"
     echo "  ray <file>         Analyze tokens in a .blom file using blomray"
     echo "  sight <file>       Visualize AST for a .blom file using blomsight"
     echo "  prism <symbol>     Demangle a symbol using blomprism"
@@ -52,14 +53,14 @@ show_help() {
     echo "  clean              Clean build artifacts"
     echo ""
     echo "${GREEN}Options:${NC}"
-    echo "  -o, --output <file>    Specify output file (for compile/js/py)"
+    echo "  -o, --output <file>    Specify output file (for compile)"
     echo "  --no-colors            Disable colored output"
     echo "  -h, --help             Show this help message"
     echo ""
     echo "${YELLOW}Examples:${NC}"
-    echo "  $0 compile toolchain/test/test.blom -o test"
-    echo "  $0 run toolchain/test/test.blom"
-    echo "  $0 ray toolchain/test/test.blom"
+    echo "  $0 compile toolchain/tests/testdata/recursion.blom -o fib"
+    echo "  $0 run toolchain/tests/testdata/imports.blom"
+    echo "  $0 ray toolchain/tests/testdata/loops.blom"
     echo "  $0 prism _Z3addii_Ri"
     echo ""
 }
@@ -131,8 +132,8 @@ case "$COMMAND" in
             OUTPUT="$BUILD_DIR/$BASENAME"
         fi
 
-        echo "${GREEN}Compiling$INPUT_FILE to $OUTPUT${NC}"
-        run_cmd go run toolchain/cmd/blomc/main.go "$INPUT_FILE" -o "$OUTPUT" "$@"
+        echo "${GREEN}Compiling $INPUT_FILE to $OUTPUT${NC}"
+        run_cmd go run ./toolchain/cmd/blom build -o "$OUTPUT" "$INPUT_FILE"
         ;;
 
     run)
@@ -145,8 +146,17 @@ case "$COMMAND" in
         INPUT_FILE=$1
         shift
 
-        echo "${GREEN}Running$INPUT_FILE with interpreter${NC}"
-        run_cmd go run toolchain/cmd/blom/main.go "$INPUT_FILE" "$@"
+        run_cmd go run ./toolchain/cmd/blom run "$INPUT_FILE" "$@"
+        ;;
+
+    ir)
+        if [ $# -eq 0 ]; then
+            echo "${RED}Error: No file specified${NC}"
+            show_help
+            exit 1
+        fi
+
+        run_cmd go run ./toolchain/cmd/blom ir "$@"
         ;;
 
     ray)
@@ -159,8 +169,8 @@ case "$COMMAND" in
         INPUT_FILE=$1
         shift
 
-        echo "${GREEN}Analyzing tokens in$INPUT_FILE${NC}"
-        run_cmd go run toolchain/cmd/blomray/main.go "$INPUT_FILE" "$@"
+        echo "${GREEN}Analyzing tokens in $INPUT_FILE${NC}"
+        run_cmd go run ./toolchain/cmd/blomray "$INPUT_FILE" "$@"
         ;;
 
     sight)
@@ -173,8 +183,8 @@ case "$COMMAND" in
         INPUT_FILE=$1
         shift
 
-        echo "${GREEN}Visualizing AST for$INPUT_FILE${NC}"
-        run_cmd go run toolchain/cmd/blomsight/main.go "$INPUT_FILE" "$@"
+        echo "${GREEN}Visualizing AST for $INPUT_FILE${NC}"
+        run_cmd go run ./toolchain/cmd/blomsight "$INPUT_FILE" "$@"
         ;;
 
     prism)
@@ -187,8 +197,8 @@ case "$COMMAND" in
         SYMBOL=$1
         shift
 
-        echo "${GREEN}Demangling symbol$SYMBOL${NC}"
-        run_cmd go run toolchain/cmd/blomprism/main.go "$SYMBOL" "$@"
+        echo "${GREEN}Demangling symbol $SYMBOL${NC}"
+        run_cmd go run ./toolchain/cmd/blomprism "$SYMBOL" "$@"
         ;;
 
     moon)
