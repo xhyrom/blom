@@ -1,0 +1,80 @@
+package ast
+
+// Inspect traverses the tree rooted at node in depth-first order, calling
+// visit for every node. If visit returns false the node's children are
+// skipped. Nil nodes are not visited.
+func Inspect(node Node, visit func(Node) bool) {
+	if isNil(node) || !visit(node) {
+		return
+	}
+
+	for _, child := range children(node) {
+		Inspect(child, visit)
+	}
+}
+
+func isNil(node Node) bool {
+	switch n := node.(type) {
+	case nil:
+		return true
+	case *Block:
+		return n == nil
+	case *FunctionCall:
+		return n == nil
+	case *MethodCall:
+		return n == nil
+	}
+
+	return false
+}
+
+func children(node Node) []Node {
+	switch n := node.(type) {
+	case *Program:
+		return n.Body
+	case *FunctionDeclaration:
+		if n.Block == nil {
+			return nil
+		}
+		return []Node{n.Block}
+	case *Block:
+		return n.Body
+	case *Return:
+		return []Node{n.Value}
+	case *If:
+		result := []Node{n.Condition, n.Then}
+		if n.Else != nil {
+			result = append(result, n.Else)
+		}
+		return result
+	case *WhileLoop:
+		return []Node{n.Condition, n.Block, n.Step}
+	case *VariableDeclaration:
+		return []Node{n.Init}
+	case *Assignment:
+		return []Node{n.Left, n.Right}
+	case *BinaryExpression:
+		return []Node{n.Left, n.Right}
+	case *UnaryExpression:
+		return []Node{n.Operand}
+	case *GroupedExpression:
+		return []Node{n.Expression}
+	case *Field:
+		return []Node{n.Base}
+	case *FunctionCall:
+		return n.Args
+	case *MethodCall:
+		return append([]Node{n.Callee}, n.Args...)
+	case *InfixCall:
+		var result []Node
+		if n.FunctionCall != nil {
+			result = append(result, n.FunctionCall)
+		}
+		if n.MethodCall != nil {
+			result = append(result, n.MethodCall)
+		}
+		return result
+	}
+
+	return nil
+}

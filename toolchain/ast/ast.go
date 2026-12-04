@@ -49,3 +49,11 @@ func NewProgram() *Program {
 		Body: []Node{},
 	}
 }
+
+func (p Program) Kind() NodeKind {
+	return ProgramNode
+}
+
+func (p Program) Location() tokens.Location {
+	return tokens.Location{}
+}
