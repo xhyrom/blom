@@ -1,0 +1,130 @@
+// Conway's Game of Life on a wrapping board, seeded with a glider and random
+// noise. Pass `--animate` to watch it evolve in the terminal.
+import std/io;
+import std/mem;
+import std/random;
+import std/string;
+import std/time;
+
+struct Board {
+    width: i32,
+    height: i32,
+    cells: bool*,
+}
+
+fun Board::new(width: i32, height: i32) -> Board {
+    val size = (width * height) as u64 * sizeof(bool);
+    return Board { width: width, height: height, cells: mem::zeroed(size) as bool* };
+}
+
+fun Board::index(self: Board*, x: i32, y: i32) -> i32 {
+    // wrap around the edges
+    val wx = (x + self.width) % self.width;
+    val wy = (y + self.height) % self.height;
+    return wy * self.width + wx;
+}
+
+fun Board::get(self: Board*, x: i32, y: i32) -> bool {
+    return *(self.cells + self.index(x, y));
+}
+
+fun Board::set(self: Board*, x: i32, y: i32, alive: bool) {
+    *(self.cells + self.index(x, y)) = alive;
+}
+
+fun Board::neighbours(self: Board*, x: i32, y: i32) -> i32 {
+    var count = 0;
+    for var dy = -1; dy <= 1; dy += 1 {
+        for var dx = -1; dx <= 1; dx += 1 {
+            if (dx != 0 || dy != 0) && self.get(x + dx, y + dy) {
+                count += 1;
+            }
+        }
+    }
+    return count;
+}
+
+// step computes the next generation into next.
+fun Board::step(self: Board*, next: Board*) {
+    for var y = 0; y < self.height; y += 1 {
+        for var x = 0; x < self.width; x += 1 {
+            val n = self.neighbours(x, y);
+            val alive = self.get(x, y);
+            next.set(x, y, n == 3 || (alive && n == 2));
+        }
+    }
+}
+
+fun Board::population(self: Board*) -> i32 {
+    var count = 0;
+    for var i = 0; i < self.width * self.height; i += 1 {
+        if *(self.cells + i) {
+            count += 1;
+        }
+    }
+    return count;
+}
+
+fun Board::draw(self: Board*) {
+    var line = string::Builder::new();
+    for var y = 0; y < self.height; y += 1 {
+        line.clear();
+        for var x = 0; x < self.width; x += 1 {
+            if self.get(x, y) {
+                line.push_char('#');
+            } else {
+                line.push_char('.');
+            }
+        }
+        io::println(line.as_string());
+    }
+    line.free();
+}
+
+fun @public main(argc: i32, argv: string*) {
+    val animate = argc > 1 && string::equal(*(argv + 1), "--animate");
+    val generations = 40;
+
+    var board = Board::new(32, 16);
+    var next = Board::new(32, 16);
+
+    // a glider in the corner
+    board.set(1, 0, true);
+    board.set(2, 1, true);
+    board.set(0, 2, true);
+    board.set(1, 2, true);
+    board.set(2, 2, true);
+
+    // and some deterministic noise in the middle
+    var rng = random::Random::new(2024);
+    for var y = 5; y < 11; y += 1 {
+        for var x = 12; x < 20; x += 1 {
+            if rng.chance(0.4) {
+                board.set(x, y, true);
+            }
+        }
+    }
+
+    for var generation = 0; generation <= generations; generation += 1 {
+        if animate {
+            io::print("\e[H\e[2J");
+            board.draw();
+            io::printf("generation %d, population %d\n", generation, board.population());
+            io::flush();
+            time::sleep_ms(100);
+        } else if generation % 20 == 0 {
+            io::printf("generation %d, population %d\n", generation, board.population());
+            board.draw();
+        }
+
+        board.step(&next);
+
+        // swap the boards
+        val previous = board;
+        board = next;
+        next = previous;
+    }
+
+    mem::free(board.cells);
+    mem::free(next.cells);
+}

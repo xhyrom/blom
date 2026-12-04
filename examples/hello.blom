@@ -1,0 +1,5 @@
+import std/io;
+
+fun @public main() {
+    io::println("Hello, Blom!");
+}
