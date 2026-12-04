@@ -15,6 +15,10 @@ type Parser struct {
 	previous    tokens.Token
 	source      string
 	annotations []ast.Annotation
+
+	// noStructLiteral is set while parsing the condition of an if/while/for,
+	// where `name {` starts the body, not a struct literal.
+	noStructLiteral bool
 }
 
 func New(file string) *Parser {
@@ -99,6 +103,8 @@ func (p *Parser) parseStatement() ast.Node {
 	switch p.Current().Kind {
 	case tokens.Fun:
 		return p.parseFunction()
+	case tokens.Struct:
+		return p.parseStruct()
 	case tokens.Return:
 		statement = p.parseReturn()
 	case tokens.If:
@@ -144,8 +150,18 @@ func (p *Parser) parseExpressionWithPrecedence(precedence tokens.Precedence) ast
 	var left ast.Node
 
 	switch p.Current().Kind {
-	case tokens.Identifier, tokens.IntLiteral, tokens.FloatLiteral, tokens.StringLiteral, tokens.CharLiteral, tokens.BooleanLiteral:
+	case tokens.Identifier:
 		left = p.parseLiteral()
+		if p.Current().Kind == tokens.DoubleColon {
+			left = p.parsePath(left)
+		}
+		if p.atStructLiteral() {
+			left = p.parseStructLiteral(left)
+		}
+	case tokens.IntLiteral, tokens.FloatLiteral, tokens.StringLiteral, tokens.CharLiteral, tokens.BooleanLiteral:
+		left = p.parseLiteral()
+	case tokens.SizeOf:
+		left = p.parseSizeOf()
 	case tokens.LeftParenthesis:
 		left = p.parseGroupedExpression()
 	case tokens.If:
@@ -200,10 +216,24 @@ func (p *Parser) parseExpressionWithPrecedence(precedence tokens.Precedence) ast
 	return left
 }
 
+// parseConditionExpression parses the condition of an if/while/for, where
+// struct literals are not allowed (`if ready {` opens the body).
+func (p *Parser) parseConditionExpression() ast.Node {
+	previous := p.noStructLiteral
+	p.noStructLiteral = true
+	defer func() { p.noStructLiteral = previous }()
+
+	return p.parseExpression()
+}
+
 func (p *Parser) parseGroupedExpression() ast.Node {
 	p.Consume() // consume "("
 
+	// parentheses lift the condition restriction: `if (Vec2 {}).x > 0 {`
+	previous := p.noStructLiteral
+	p.noStructLiteral = false
 	exp := p.parseExpression()
+	p.noStructLiteral = previous
 
 	if p.Current().Kind != tokens.RightParenthesis {
 		dbg := debug.NewSourceLocationFromToken(p.Source(), p.Previous())

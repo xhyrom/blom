@@ -36,6 +36,9 @@ const (
 	BreakNode
 	ContinueNode
 	CastNode
+	StructDeclarationNode
+	StructLiteralNode
+	SizeOfNode
 )
 
 type Node interface {

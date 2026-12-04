@@ -83,6 +83,8 @@ const (
 	Break
 	Continue
 	As
+	Struct
+	SizeOf
 )
 
 var tokens = []string{
@@ -151,6 +153,8 @@ var tokens = []string{
 	Break:                   "break",
 	Continue:                "continue",
 	As:                      "as",
+	Struct:                  "struct",
+	SizeOf:                  "sizeof",
 }
 
 var reserved = []string{
@@ -166,6 +170,8 @@ var reserved = []string{
 	Break:    "break",
 	Continue: "continue",
 	As:       "as",
+	Struct:   "struct",
+	SizeOf:   "sizeof",
 	// word spellings of && and ||
 	And: "and",
 	Or:  "or",
