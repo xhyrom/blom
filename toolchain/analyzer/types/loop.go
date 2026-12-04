@@ -21,4 +21,8 @@ func (a *TypeAnalyzer) analyzeWhileLoopStatement(statement *ast.WhileLoop) {
 	}
 
 	a.analyzeStatement(statement.Block)
+
+	if statement.Step != nil {
+		a.analyzeExpression(statement.Step)
+	}
 }
