@@ -1,1 +1,130 @@
-fun @public @native printf(format: string, ...);
+// Console input and output.
+//
+//     import std/io;
+//
+//     io::println("hello");
+//     io::println(42);
+//     io::printf("%d apples\n", 3);
+
+fun @public @native printf(format: string, ...) -> i32;
+fun @public @native puts(text: string) -> i32;
+fun @public @native putchar(c: i32) -> i32;
+fun @public @native getchar() -> i32;
+fun @native scanf(format: string, ...) -> i32;
+fun @native fflush(stream: void*) -> i32;
+
+// print writes a value without a trailing newline.
+fun @public print(text: string) {
+    printf("%s", text);
+}
+
+fun @public print(value: i32) {
+    printf("%d", value);
+}
+
+fun @public print(value: i64) {
+    printf("%ld", value);
+}
+
+fun @public print(value: u32) {
+    printf("%u", value);
+}
+
+fun @public print(value: u64) {
+    printf("%lu", value);
+}
+
+fun @public print(value: f64) {
+    printf("%g", value);
+}
+
+fun @public print(value: bool) {
+    if value {
+        printf("true");
+    } else {
+        printf("false");
+    }
+}
+
+fun @public print(value: char) {
+    putchar(value);
+}
+
+// println writes a value followed by a newline.
+fun @public println() {
+    putchar('\n');
+}
+
+fun @public println(text: string) {
+    puts(text);
+}
+
+fun @public println(value: i32) {
+    printf("%d\n", value);
+}
+
+fun @public println(value: i64) {
+    printf("%ld\n", value);
+}
+
+fun @public println(value: u32) {
+    printf("%u\n", value);
+}
+
+fun @public println(value: u64) {
+    printf("%lu\n", value);
+}
+
+fun @public println(value: f64) {
+    printf("%g\n", value);
+}
+
+fun @public println(value: bool) {
+    print(value);
+    putchar('\n');
+}
+
+fun @public println(value: char) {
+    putchar(value);
+    putchar('\n');
+}
+
+// flush writes out everything buffered for standard output.
+fun @public flush() {
+    fflush(0 as u64 as void*);
+}
+
+// read_i64 reads an integer from standard input into result and reports
+// whether one was found.
+fun @public read_i64(result: i64*) -> bool {
+    return scanf("%ld", result) == 1;
+}
+
+// read_f64 reads a floating point number from standard input into result
+// and reports whether one was found.
+fun @public read_f64(result: f64*) -> bool {
+    return scanf("%lf", result) == 1;
+}
+
+// read_line reads one line (without the newline) into buffer, which holds
+// size bytes including the terminating NUL. It returns the line's length, or
+// -1 at the end of the input.
+fun @public read_line(buffer: u8*, size: i32) -> i32 {
+    var length = 0;
+    var c = getchar();
+
+    if c == -1 {
+        return -1;
+    }
+
+    while c != -1 && c != '\n' as i32 {
+        if length < size - 1 {
+            *(buffer + length) = c as u8;
+            length += 1;
+        }
+        c = getchar();
+    }
+
+    *(buffer + length) = 0;
+    return length;
+}

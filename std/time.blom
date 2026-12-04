@@ -1,0 +1,40 @@
+// Clocks and sleeping.
+//
+//     import std/time;
+//
+//     val start = time::now_ns();
+//     time::sleep_ms(100);
+//     val elapsed = time::now_ns() - start;
+
+struct Timespec {
+    seconds: i64,
+    nanoseconds: i64,
+}
+
+fun @native clock_gettime(clock: i32, time: Timespec*) -> i32;
+fun @native nanosleep(duration: Timespec*, remaining: Timespec*) -> i32;
+fun @native time(result: i64*) -> i64;
+
+// now_ns returns a monotonic timestamp in nanoseconds, for measuring time.
+fun @public now_ns() -> i64 {
+    var now = Timespec {};
+    clock_gettime(1, &now);
+    return now.seconds * 1_000_000_000 + now.nanoseconds;
+}
+
+fun @public now_ms() -> i64 {
+    return now_ns() / 1_000_000;
+}
+
+// unix returns the wall clock time in seconds since 1970.
+fun @public unix() -> i64 {
+    return time(0 as u64 as i64*);
+}
+
+fun @public sleep_ms(milliseconds: i64) {
+    var duration = Timespec {
+        seconds: milliseconds / 1000,
+        nanoseconds: milliseconds % 1000 * 1_000_000,
+    };
+    nanosleep(&duration, &duration);
+}
