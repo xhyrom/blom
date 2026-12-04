@@ -11,10 +11,12 @@ func (a *Analyzer) populate() {
 		switch statement := statement.(type) {
 		case *ast.FunctionDeclaration:
 			a.populateFunction(statement)
+		case *ast.StructDeclaration:
+			a.populateStruct(statement)
 		default:
 			dbg := debug.NewSourceLocationAt(a.Source, statement.Location())
 			dbg.ThrowError(
-				"Top-level statements must be function declarations",
+				"Only functions and structs can be declared at the top level",
 				true,
 			)
 		}
@@ -65,4 +67,17 @@ func (a *Analyzer) populateFunction(statement *ast.FunctionDeclaration) {
 	}
 
 	a.FunctionManager.Register(statement)
+	a.StructManager.RegisterMethod(statement)
+}
+
+func (a *Analyzer) populateStruct(statement *ast.StructDeclaration) {
+	if existing, exists := a.StructManager.Get(statement.Type()); exists {
+		dbg := debug.NewSourceLocationFromNode(a.Source, statement)
+		dbg.ThrowError(
+			fmt.Sprintf("Struct '%s' has already been declared at line %d", statement.Type(), existing.Location().Row),
+			true,
+		)
+	}
+
+	a.StructManager.Register(statement)
 }

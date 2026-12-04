@@ -16,6 +16,10 @@ func (a *TypeAnalyzer) analyzeBinaryExpression(expression *ast.BinaryExpression)
 
 // binaryResult checks `left operator right` and returns its type.
 func (a *TypeAnalyzer) binaryResult(at ast.Node, operator tokens.TokenKind, leftNode ast.Node, left ast.Type, rightNode ast.Node, right ast.Type) ast.Type {
+	if left.IsEntity() || right.IsEntity() {
+		a.mismatch(at, operator, left, right)
+	}
+
 	switch operator {
 	case tokens.And, tokens.Or:
 		for _, side := range []struct {

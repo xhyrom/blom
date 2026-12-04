@@ -7,6 +7,10 @@ import (
 )
 
 func (a *TypeAnalyzer) analyzeVariableDeclarationStatement(statement *ast.VariableDeclaration) {
+	if statement.Type != nil {
+		a.validateType(statement.Type, &statement.Name)
+	}
+
 	if statement.Init != nil {
 		valueType := a.analyzeExpression(statement.Init)
 
@@ -41,8 +45,8 @@ func (a *TypeAnalyzer) analyzeVariableDeclarationStatement(statement *ast.Variab
 }
 
 func (a *TypeAnalyzer) analyzeAssignment(assignment *ast.Assignment) ast.Type {
-	if identifier, ok := assignment.Left.(*ast.IdentifierLiteral); ok {
-		if variable, exists := a.Scopes.GetValue(identifier.Value); exists && !variable.Mutable {
+	if identifier, variable := a.rootVariable(assignment.Left); identifier != nil {
+		if !variable.Mutable {
 			dbg := debug.NewSourceLocationFromNode(a.Source, identifier)
 			dbg.ThrowError(
 				fmt.Sprintf("Cannot assign twice to immutable variable '%s'", identifier.Value),

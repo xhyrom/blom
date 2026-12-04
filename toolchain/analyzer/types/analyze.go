@@ -12,6 +12,7 @@ type TypeAnalyzer struct {
 	Program         *ast.Program
 	Scopes          *scope.Scopes[*Variable]
 	FunctionManager *manager.FunctionManager
+	StructManager   *manager.StructManager
 	Context         *AnalysisContext
 
 	currentFunction *ast.FunctionDeclaration
@@ -23,12 +24,13 @@ type Variable struct {
 	Mutable bool
 }
 
-func New(file string, program *ast.Program, functionManager *manager.FunctionManager) *TypeAnalyzer {
+func New(file string, program *ast.Program, functionManager *manager.FunctionManager, structManager *manager.StructManager) *TypeAnalyzer {
 	return &TypeAnalyzer{
 		Source:          file,
 		Program:         program,
 		Scopes:          scope.NewScopes[*Variable](),
 		FunctionManager: functionManager,
+		StructManager:   structManager,
 		Context:         NewAnalysisContext(),
 	}
 }
@@ -43,6 +45,8 @@ func (a *TypeAnalyzer) analyzeStatement(statement ast.Node) (ast.Type, bool) {
 	switch statement := statement.(type) {
 	case *ast.FunctionDeclaration:
 		a.analyzeFunctionDeclaration(statement)
+	case *ast.StructDeclaration:
+		a.analyzeStructDeclaration(statement)
 	case *ast.VariableDeclaration:
 		a.analyzeVariableDeclarationStatement(statement)
 	case *ast.WhileLoop:
@@ -108,6 +112,14 @@ func (a *TypeAnalyzer) analyzeExpression(expression ast.Node) ast.Type {
 		return a.analyzeExpression(expression.(*ast.GroupedExpression).Expression)
 	case *ast.Cast:
 		return a.analyzeCast(expression.(*ast.Cast))
+	case *ast.StructLiteral:
+		return a.analyzeStructLiteral(expression.(*ast.StructLiteral))
+	case *ast.Field:
+		return a.analyzeField(expression.(*ast.Field))
+	case *ast.SizeOf:
+		sizeOf := expression.(*ast.SizeOf)
+		a.validateType(sizeOf.Type, sizeOf)
+		return ast.UnsignedInt64
 	}
 
 	return ast.Void
