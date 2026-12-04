@@ -1,0 +1,10 @@
+// args: one two three
+// expect-exit: 3
+import std/io;
+
+fun @public main(argc: i32, argv: string*) -> i32 {
+    for var i = 1; i < argc; i += 1 {
+        io::println(*(argv + i));
+    }
+    return argc - 1;
+}

@@ -8,6 +8,10 @@
 //   - a `// expect-error: text` line marks a program that must fail to
 //     compile with an error message containing text (repeatable)
 //   - a `// args: a b c` line passes arguments to the program
+//   - a `// stdin: text` line feeds text (with \n escapes) to its input
+//
+// The programs in the repository's examples/ directory run too; their
+// expected output lives in examples/<name>.out next to this file.
 //
 // Run `go test ./tests -update` to rewrite the .out files from actual output.
 package tests
@@ -60,9 +64,10 @@ type expectation struct {
 	exit   int
 	errors []string
 	args   []string
+	stdin  string
 }
 
-var directive = regexp.MustCompile(`^//\s*(expect-exit|expect-error|args):\s*(.*)$`)
+var directive = regexp.MustCompile(`^//\s*(expect-exit|expect-error|args|stdin):\s*(.*)$`)
 
 func parseExpectation(t *testing.T, file string) expectation {
 	f, err := os.Open(file)
@@ -89,6 +94,8 @@ func parseExpectation(t *testing.T, file string) expectation {
 			exp.errors = append(exp.errors, strings.TrimSpace(match[2]))
 		case "args":
 			exp.args = strings.Fields(match[2])
+		case "stdin":
+			exp.stdin += strings.ReplaceAll(match[2], `\n`, "\n")
 		}
 	}
 
@@ -110,9 +117,24 @@ func requireTools(t *testing.T) {
 func TestPrograms(t *testing.T) {
 	requireTools(t)
 
-	files, err := filepath.Glob(filepath.Join("testdata", "*.blom"))
+	type program struct{ source, golden string }
+	var programs []program
+
+	tests, err := filepath.Glob(filepath.Join("testdata", "*.blom"))
 	if err != nil {
 		t.Fatal(err)
+	}
+	for _, file := range tests {
+		programs = append(programs, program{file, strings.TrimSuffix(file, ".blom") + ".out"})
+	}
+
+	examples, err := filepath.Glob(filepath.Join("..", "..", "examples", "*.blom"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range examples {
+		name := strings.TrimSuffix(filepath.Base(file), ".blom")
+		programs = append(programs, program{file, filepath.Join("examples", name+".out")})
 	}
 
 	std, err := filepath.Abs(filepath.Join("..", "..", "std"))
@@ -120,8 +142,12 @@ func TestPrograms(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, file := range files {
+	for _, p := range programs {
+		file, golden := p.source, p.golden
 		name := strings.TrimSuffix(filepath.Base(file), ".blom")
+		if strings.HasPrefix(file, filepath.Join("..", "..", "examples")) {
+			name = "examples/" + name
+		}
 
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -155,6 +181,7 @@ func TestPrograms(t *testing.T) {
 
 			var stdout bytes.Buffer
 			program := exec.Command(executable, exp.args...)
+			program.Stdin = strings.NewReader(exp.stdin)
 			program.Stdout = &stdout
 			program.Stderr = os.Stderr
 
@@ -170,8 +197,6 @@ func TestPrograms(t *testing.T) {
 			if exit != exp.exit {
 				t.Errorf("exit code = %d, want %d", exit, exp.exit)
 			}
-
-			golden := strings.TrimSuffix(file, ".blom") + ".out"
 
 			if *update {
 				if stdout.Len() == 0 {

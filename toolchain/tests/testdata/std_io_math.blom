@@ -1,0 +1,41 @@
+// stdin: 42 2.5\nfirst line\nsecond
+import std/io;
+import std/math;
+import std/mem;
+
+fun @public main() {
+    io::println("text");
+    io::println(42);
+    io::println(math::fact(20));
+    io::println(3.5);
+    io::println(true);
+    io::println('x');
+    io::print("abs ");
+    io::print((-5).abs());
+    io::print(' ');
+    io::println(math::abs(-2.5));
+    io::println(math::gcd(1071, 462));
+    io::println(math::lcm(4, 6));
+    io::println(math::is_prime(97));
+    io::println(math::is_prime(91));
+    io::println(math::ipow(3, 13));
+    io::println(math::sqrt(2.0));
+    io::println(math::i32::min());
+    io::println(math::u64::max());
+    io::println(17.clamp(0, 10));
+    io::println(math::max(2.5, 1.0));
+    io::println(math::floor(-1.5));
+
+    var number: i64 = 0;
+    var ratio = 0.0;
+    if io::read_i64(&number) && io::read_f64(&ratio) {
+        io::printf("read %ld and %.1f\n", number, ratio);
+    }
+
+    val buffer = mem::alloc(64) as u8*;
+    io::read_line(buffer, 64); // the rest of the first line
+    while io::read_line(buffer, 8) >= 0 {
+        io::printf("line '%s'\n", buffer);
+    }
+    mem::free(buffer);
+}
