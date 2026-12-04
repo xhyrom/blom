@@ -43,10 +43,10 @@ func (c *Codegen) expr(node ast.Node, hint ast.Type) operand {
 	case *ast.BinaryExpression:
 		return c.binary(node, hint)
 	case *ast.Assignment:
-		address, t := c.lvalue(node.Left)
-		value := c.convert(c.expr(node.Right, t), t)
-		c.b.Store(memory(t), value.value, address)
-		return value
+		return c.assignment(node)
+	case *ast.Cast:
+		// the value keeps its own type; the cast is what converts it
+		return c.convert(c.expr(node.Value, nil), node.Type)
 	case *ast.FunctionCall:
 		return c.call(node)
 	case *ast.InfixCall:
@@ -66,7 +66,7 @@ func intLiteral(value int64, hint ast.Type) operand {
 	case hint != nil && isFloat(hint):
 		return operand{value: constant(float64(value), hint), typ: hint}
 	case hint != nil && isInteger(hint) && hint != ast.Boolean:
-		return operand{value: ir.Int(value), typ: hint}
+		return operand{value: ir.Int(wrap(value, hint)), typ: hint}
 	case hint != nil && isAddress(hint):
 		return operand{value: ir.Int(value), typ: ast.Int64}
 	case value < math.MinInt32 || value > math.MaxInt32:
@@ -74,6 +74,26 @@ func intLiteral(value int64, hint ast.Type) operand {
 	}
 
 	return operand{value: ir.Int(value), typ: ast.Int32}
+}
+
+// wrap folds a constant into the range of the integer type t.
+func wrap(value int64, t ast.Type) int64 {
+	switch t {
+	case ast.Int8:
+		return int64(int8(value))
+	case ast.UnsignedInt8, ast.Char:
+		return int64(uint8(value))
+	case ast.Int16:
+		return int64(int16(value))
+	case ast.UnsignedInt16:
+		return int64(uint16(value))
+	case ast.Int32:
+		return int64(int32(value))
+	case ast.UnsignedInt32:
+		return int64(uint32(value))
+	}
+
+	return value
 }
 
 func (c *Codegen) lookup(name string, node ast.Node) *variable {
@@ -130,6 +150,8 @@ func (c *Codegen) unary(node *ast.UnaryExpression, hint ast.Type) operand {
 
 		value := c.expr(node.Operand, hint)
 		return c.normalize(operand{value: c.b.Convert(ir.Neg, class(value.typ), value.value), typ: value.typ})
+	case tokens.Not:
+		return operand{value: c.b.Compare(ir.Word, ir.Eq, c.condition(node.Operand), ir.Int(0)), typ: ast.Boolean}
 	case tokens.Tilde:
 		value := c.expr(node.Operand, hint)
 		return c.normalize(operand{value: c.b.Binary(class(value.typ), ir.Xor, value.value, ir.Int(-1)), typ: value.typ})
@@ -172,6 +194,10 @@ func isComparison(operator tokens.TokenKind) bool {
 func (c *Codegen) binary(node *ast.BinaryExpression, hint ast.Type) operand {
 	operator := node.Operator
 
+	if operator == tokens.And || operator == tokens.Or {
+		return c.logical(node)
+	}
+
 	if isComparison(operator) {
 		hint = nil
 	}
@@ -190,6 +216,11 @@ func (c *Codegen) binary(node *ast.BinaryExpression, hint ast.Type) operand {
 		right = c.expr(node.Right, rightHint)
 	}
 
+	return c.arithmetic(operator, left, right, node)
+}
+
+// arithmetic applies a binary operator to two compiled operands.
+func (c *Codegen) arithmetic(operator tokens.TokenKind, left operand, right operand, node ast.Node) operand {
 	switch operator {
 	case tokens.DoubleLessThan, tokens.DoubleGreaterThan:
 		return c.shift(operator, left, right)
@@ -238,6 +269,56 @@ func (c *Codegen) binary(node *ast.BinaryExpression, hint ast.Type) operand {
 	}
 
 	return c.normalize(operand{value: c.b.Binary(class(t), op, left.value, right.value), typ: t})
+}
+
+// logical compiles && and || with short-circuit evaluation.
+func (c *Codegen) logical(node *ast.BinaryExpression) operand {
+	rhs := c.b.Label("logic.rhs")
+	end := c.b.Label("logic.end")
+
+	left := c.condition(node.Left)
+	from := c.b.Current().Label
+
+	// && skips the right side when the left is false, || when it is true
+	shortCircuit := ir.Int(0)
+	if node.Operator == tokens.And {
+		c.b.Jnz(left, rhs, end)
+	} else {
+		shortCircuit = ir.Int(1)
+		c.b.Jnz(left, end, rhs)
+	}
+
+	c.b.StartBlock(rhs)
+	right := c.condition(node.Right)
+	rhsEnd := c.b.Current().Label
+	c.b.Jmp(end)
+
+	c.b.StartBlock(end)
+	result := c.b.Phi(ir.Word, ir.PhiArg{Label: from, Value: shortCircuit}, ir.PhiArg{Label: rhsEnd, Value: right})
+
+	return operand{value: result, typ: ast.Boolean}
+}
+
+// assignment compiles `target = value` and compound forms like `target += value`
+// (the target's address is computed once).
+func (c *Codegen) assignment(node *ast.Assignment) operand {
+	address, t := c.lvalue(node.Left)
+
+	var value operand
+	if node.IsCompound() {
+		current := operand{value: c.b.Load(memory(t), address), typ: t}
+		rightHint := t
+		if node.Operator == tokens.DoubleLessThan || node.Operator == tokens.DoubleGreaterThan {
+			rightHint = nil
+		}
+		value = c.arithmetic(node.Operator, current, c.expr(node.Right, rightHint), node)
+	} else {
+		value = c.expr(node.Right, t)
+	}
+
+	value = c.convert(value, t)
+	c.b.Store(memory(t), value.value, address)
+	return value
 }
 
 func (c *Codegen) shift(operator tokens.TokenKind, value operand, amount operand) operand {

@@ -229,8 +229,8 @@ func (c *Codegen) normalize(op operand) operand {
 		return op
 	}
 
-	if _, constant := op.value.(ir.Int); constant {
-		return op
+	if constant, ok := op.value.(ir.Int); ok {
+		return operand{value: ir.Int(wrap(int64(constant), op.typ)), typ: op.typ}
 	}
 
 	return operand{value: c.b.Convert(extension, ir.Word, op.value), typ: op.typ}

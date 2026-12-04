@@ -25,6 +25,10 @@ func (c *Codegen) statement(node ast.Node) {
 		c.whileLoop(node)
 	case *ast.Return:
 		c.returnStatement(node)
+	case *ast.Break:
+		c.b.Jmp(c.loops[len(c.loops)-1].breakLabel)
+	case *ast.Continue:
+		c.b.Jmp(c.loops[len(c.loops)-1].continueLabel)
 	default:
 		c.expr(node, nil)
 	}
