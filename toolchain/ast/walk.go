@@ -66,7 +66,16 @@ func children(node Node) []Node {
 	case *FunctionCall:
 		return n.Args
 	case *MethodCall:
+		if n.Resolved != nil {
+			return []Node{n.Resolved}
+		}
 		return append([]Node{n.Callee}, n.Args...)
+	case *StructLiteral:
+		result := make([]Node, len(n.Fields))
+		for i, field := range n.Fields {
+			result[i] = field.Value
+		}
+		return result
 	case *InfixCall:
 		var result []Node
 		if n.FunctionCall != nil {
