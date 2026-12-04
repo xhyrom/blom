@@ -3,15 +3,18 @@
 package driver
 
 import (
+	"context"
+
 	"blom/compiler"
 	"blom/compiler/codegen"
 	"blom/parser"
 	"bytes"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+
+	"github.com/xhyrom/blom/qbe/targets"
 )
 
 // Options configure a compilation.
@@ -20,11 +23,10 @@ type Options struct {
 	StdPath string
 	// SearchPaths are extra directories searched for imported modules.
 	SearchPaths []string
-	// QBE is the qbe executable; defaults to $QBE, then "qbe".
-	QBE string
 	// CC is the C compiler used to assemble and link; defaults to $CC, then "cc".
 	CC string
-	// Target is passed to `qbe -t`; empty means qbe's default.
+	// Target is the QBE target (amd64_sysv, arm64_apple, ...); empty means
+	// the host.
 	Target string
 }
 
@@ -97,29 +99,25 @@ func Build(file string, output string, options Options) error {
 }
 
 func assemble(il string, options Options) (string, error) {
-	args := []string{}
+	target := targets.Default()
 	if options.Target != "" {
-		args = append(args, "-t", options.Target)
-	}
-	args = append(args, "-")
-
-	qbe := exec.Command(tool(options.QBE, "QBE", "qbe"), args...)
-	qbe.Stdin = bytes.NewBufferString(il)
-
-	var stdout, stderr bytes.Buffer
-	qbe.Stdout = &stdout
-	qbe.Stderr = &stderr
-
-	if err := qbe.Run(); err != nil {
-		var notFound *exec.Error
-		if errors.As(err, &notFound) {
-			return "", fmt.Errorf("qbe not found: install it from https://c9x.me/compile/ or set $QBE")
+		parsed, err := targets.Parse(options.Target)
+		if err != nil {
+			return "", err
 		}
-
-		return "", fmt.Errorf("qbe rejected the generated IL (this is a compiler bug): %w\n%s", err, stderr.String())
+		target = parsed
 	}
 
-	return stdout.String(), nil
+	if _, err := targets.LookPath(); err != nil {
+		return "", fmt.Errorf("qbe not found: install it from https://c9x.me/compile/ or set $QBE")
+	}
+
+	asm, err := targets.Compile(context.Background(), il, target)
+	if err != nil {
+		return "", fmt.Errorf("qbe rejected the generated IL (this is a compiler bug): %w", err)
+	}
+
+	return asm, nil
 }
 
 func tool(explicit string, env string, fallback string) string {
