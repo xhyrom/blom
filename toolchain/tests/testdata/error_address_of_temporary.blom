@@ -1,0 +1,4 @@
+// expect-error: Cannot take the address of a temporary value
+fun @public main() {
+    val p = &(1 + 2);
+}

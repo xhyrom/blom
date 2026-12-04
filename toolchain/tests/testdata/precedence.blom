@@ -1,0 +1,12 @@
+fun @native printf(format: string, ...) -> i32;
+
+fun @public main() {
+    var x = 6;
+    var p = &x;
+    printf("%d\n", *p * 2);
+    printf("%d\n", -x * 2 + 1);
+    printf("%d\n", ~x & 0xff);
+    printf("%d\n", 1 + 2 << 3);
+    printf("%d\n", 1 | 2 ^ 3 & 4);
+    printf("%d\n", x as i64 * 2 as i64);
+}

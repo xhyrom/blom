@@ -1,0 +1,23 @@
+fun @native printf(format: string, ...) -> i32;
+fun @native malloc(size: u64) -> void*;
+fun @native free(pointer: void*);
+
+fun @public main() {
+    val pi = 3.99;
+    printf("%d\n", pi as i32);
+    printf("%d\n", -pi as i32);
+    printf("%.1f\n", 7 as f64 / 2);
+    printf("%d\n", 300 as u8);
+    printf("%d\n", 200 as i8);
+    printf("%d\n", 'A' as i32 + 1);
+    printf("%c\n", 66 as char);
+    printf("%d %d\n", true as i32, 5 as bool);
+    printf("%u\n", -1 as u32);
+    printf("%ld\n", 4000000000 as u32 as i64);
+
+    val memory = malloc(16) as i32*;
+    *memory = 42;
+    val address = memory as u64;
+    printf("%d\n", *(address as i32*));
+    free(memory);
+}
