@@ -21,6 +21,16 @@ const (
 
 	// Statements
 	Assign
+	PlusAssign
+	MinusAssign
+	AsteriskAssign
+	SlashAssign
+	PercentAssign
+	AmpersandAssign
+	VerticalLineAssign
+	CircumflexAssign
+	DoubleLessThanAssign
+	DoubleGreaterThanAssign
 	If
 	Else
 	For
@@ -38,6 +48,7 @@ const (
 	VerticalLine
 	CircumflexAccent
 	Tilde
+	Not
 	And
 	Or
 	LessThan
@@ -69,72 +80,124 @@ const (
 	Val
 	Var
 	Import
+	Break
+	Continue
+	As
 )
 
 var tokens = []string{
-	Eof:                "EOF",
-	Illegal:            "Illegal",
-	Identifier:         "Identifier",
-	CharLiteral:        "CharLiteral",
-	StringLiteral:      "StringLiteral",
-	IntLiteral:         "IntLiteral",
-	FloatLiteral:       "FloatLiteral",
-	BooleanLiteral:     "BooleanLiteral",
-	Assign:             "=",
-	If:                 "if",
-	Else:               "else",
-	For:                "for",
-	While:              "while",
-	Equals:             "==",
-	NotEquals:          "!=",
-	Plus:               "+",
-	Minus:              "-",
-	Asterisk:           "*",
-	Slash:              "/",
-	PercentSign:        "%",
-	Ampersand:          "&",
-	VerticalLine:       "|",
-	CircumflexAccent:   "^",
-	Tilde:              "~",
-	And:                "and",
-	Or:                 "or",
-	LessThan:           "<",
-	DoubleLessThan:     "<<",
-	LessThanOrEqual:    "<=",
-	GreaterThan:        ">",
-	DoubleGreaterThan:  ">>",
-	GreaterThanOrEqual: ">=",
-	Dot:                ".",
-	Range:              "..",
-	Ellipsis:           "...",
-	Comma:              ",",
-	Colon:              ":",
-	DoubleColon:        "::",
-	Semicolon:          ";",
-	AtMark:             "@",
-	LeftParenthesis:    "(",
-	RightParenthesis:   ")",
-	LeftSquareBracket:  "[",
-	RightSquareBracket: "]",
-	LeftCurlyBracket:   "{",
-	RightCurlyBracket:  "}",
-	Fun:                "fun",
-	Return:             "return",
-	Val:                "val",
-	Var:                "var",
-	Import:             "import",
+	Eof:                     "EOF",
+	Illegal:                 "Illegal",
+	Identifier:              "Identifier",
+	CharLiteral:             "CharLiteral",
+	StringLiteral:           "StringLiteral",
+	IntLiteral:              "IntLiteral",
+	FloatLiteral:            "FloatLiteral",
+	BooleanLiteral:          "BooleanLiteral",
+	Assign:                  "=",
+	PlusAssign:              "+=",
+	MinusAssign:             "-=",
+	AsteriskAssign:          "*=",
+	SlashAssign:             "/=",
+	PercentAssign:           "%=",
+	AmpersandAssign:         "&=",
+	VerticalLineAssign:      "|=",
+	CircumflexAssign:        "^=",
+	DoubleLessThanAssign:    "<<=",
+	DoubleGreaterThanAssign: ">>=",
+	If:                      "if",
+	Else:                    "else",
+	For:                     "for",
+	While:                   "while",
+	Equals:                  "==",
+	NotEquals:               "!=",
+	Plus:                    "+",
+	Minus:                   "-",
+	Asterisk:                "*",
+	Slash:                   "/",
+	PercentSign:             "%",
+	Ampersand:               "&",
+	VerticalLine:            "|",
+	CircumflexAccent:        "^",
+	Tilde:                   "~",
+	Not:                     "!",
+	And:                     "&&",
+	Or:                      "||",
+	LessThan:                "<",
+	DoubleLessThan:          "<<",
+	LessThanOrEqual:         "<=",
+	GreaterThan:             ">",
+	DoubleGreaterThan:       ">>",
+	GreaterThanOrEqual:      ">=",
+	Dot:                     ".",
+	Range:                   "..",
+	Ellipsis:                "...",
+	Comma:                   ",",
+	Colon:                   ":",
+	DoubleColon:             "::",
+	Semicolon:               ";",
+	AtMark:                  "@",
+	LeftParenthesis:         "(",
+	RightParenthesis:        ")",
+	LeftSquareBracket:       "[",
+	RightSquareBracket:      "]",
+	LeftCurlyBracket:        "{",
+	RightCurlyBracket:       "}",
+	Fun:                     "fun",
+	Return:                  "return",
+	Val:                     "val",
+	Var:                     "var",
+	Import:                  "import",
+	Break:                   "break",
+	Continue:                "continue",
+	As:                      "as",
 }
 
 var reserved = []string{
-	If:     "if",
-	Else:   "else",
-	For:    "for",
-	While:  "while",
-	Fun:    "fun",
-	Return: "return",
-	Val:    "val",
-	Var:    "var",
-	Import: "import",
+	If:       "if",
+	Else:     "else",
+	For:      "for",
+	While:    "while",
+	Fun:      "fun",
+	Return:   "return",
+	Val:      "val",
+	Var:      "var",
+	Import:   "import",
+	Break:    "break",
+	Continue: "continue",
+	As:       "as",
+	// word spellings of && and ||
+	And: "and",
+	Or:  "or",
+}
+
+// CompoundOperator returns the binary operator of a compound assignment
+// (`+=` -> `+`), or false for anything else.
+func (t TokenKind) CompoundOperator() (TokenKind, bool) {
+	switch t {
+	case PlusAssign:
+		return Plus, true
+	case MinusAssign:
+		return Minus, true
+	case AsteriskAssign:
+		return Asterisk, true
+	case SlashAssign:
+		return Slash, true
+	case PercentAssign:
+		return PercentSign, true
+	case AmpersandAssign:
+		return Ampersand, true
+	case VerticalLineAssign:
+		return VerticalLine, true
+	case CircumflexAssign:
+		return CircumflexAccent, true
+	case DoubleLessThanAssign:
+		return DoubleLessThan, true
+	case DoubleGreaterThanAssign:
+		return DoubleGreaterThan, true
+	}
+
+	return Illegal, false
 }
 
 func (t TokenKind) String() string {
@@ -169,14 +232,16 @@ const (
 	ShiftPrecedence                     // << >>
 	AdditivePrecedence                  // + -
 	MultiplicativePrecedence            // * / %
-	UnaryPrecedence                     // unary + - ~ (not)
+	CastPrecedence                      // as
+	UnaryPrecedence                     // unary + - ~ ! & *
 	MemberAccessPrecedence              // . :: (highest: member access, namespace)
 	HighestPrecedence                   // parentheses, function calls, array indexing
 )
 
 func (kind TokenKind) Precedence() Precedence {
 	switch kind {
-	case Assign:
+	case Assign, PlusAssign, MinusAssign, AsteriskAssign, SlashAssign, PercentAssign,
+		AmpersandAssign, VerticalLineAssign, CircumflexAssign, DoubleLessThanAssign, DoubleGreaterThanAssign:
 		return AssignPrecedence
 	case Or:
 		return OrPrecedence
@@ -198,7 +263,9 @@ func (kind TokenKind) Precedence() Precedence {
 		return AdditivePrecedence
 	case Asterisk, Slash, PercentSign:
 		return MultiplicativePrecedence
-	case Tilde:
+	case As:
+		return CastPrecedence
+	case Tilde, Not:
 		return UnaryPrecedence
 	case Dot, DoubleColon:
 		return MemberAccessPrecedence

@@ -57,116 +57,53 @@ func (lex *Lexer) next() *tokens.Token {
 			return lex.Next()
 		}
 	case '!':
-		{
-			lex.Advance()
-
-			switch lex.CurrentChar() {
-			case '=':
-				kind = tokens.NotEquals
-			default:
-				// TODO: implement
-				lex.Rewind()
-			}
-		}
+		kind = lex.choose(tokens.Not, '=', tokens.NotEquals)
 	case '=':
-		{
-			lex.Advance()
-
-			switch lex.CurrentChar() {
-			case '=':
-				kind = tokens.Equals
-			default:
-				kind = tokens.Assign
-				lex.Rewind()
-			}
-		}
+		kind = lex.choose(tokens.Assign, '=', tokens.Equals)
 	case '+':
-		kind = tokens.Plus
+		kind = lex.choose(tokens.Plus, '=', tokens.PlusAssign)
 	case '-':
-		kind = tokens.Minus
+		kind = lex.choose(tokens.Minus, '=', tokens.MinusAssign)
 	case '*':
-		kind = tokens.Asterisk
+		kind = lex.choose(tokens.Asterisk, '=', tokens.AsteriskAssign)
 	case '/':
-		{
-			lex.Advance()
-
-			switch lex.CurrentChar() {
-			case '/':
-				consumers.ConsumeComment(lex)
-				return lex.Next()
-			default:
-				kind = tokens.Slash
-				lex.Rewind()
-			}
+		if lex.match('/') {
+			consumers.ConsumeComment(lex)
+			return lex.Next()
 		}
+		kind = lex.choose(tokens.Slash, '=', tokens.SlashAssign)
 	case '%':
-		kind = tokens.PercentSign
+		kind = lex.choose(tokens.PercentSign, '=', tokens.PercentAssign)
 	case '&':
-		kind = tokens.Ampersand
+		kind = lex.choose(tokens.Ampersand, '&', tokens.And, '=', tokens.AmpersandAssign)
 	case '|':
-		kind = tokens.VerticalLine
+		kind = lex.choose(tokens.VerticalLine, '|', tokens.Or, '=', tokens.VerticalLineAssign)
 	case '^':
-		kind = tokens.CircumflexAccent
+		kind = lex.choose(tokens.CircumflexAccent, '=', tokens.CircumflexAssign)
 	case '~':
 		kind = tokens.Tilde
 	case '<':
-		{
-			lex.Advance()
-
-			switch lex.CurrentChar() {
-			case '=':
-				kind = tokens.LessThanOrEqual
-			case '<':
-				kind = tokens.DoubleLessThan
-			default:
-				kind = tokens.LessThan
-				lex.Rewind()
-			}
+		if lex.match('<') {
+			kind = lex.choose(tokens.DoubleLessThan, '=', tokens.DoubleLessThanAssign)
+		} else {
+			kind = lex.choose(tokens.LessThan, '=', tokens.LessThanOrEqual)
 		}
 	case '>':
-		{
-			lex.Advance()
-
-			switch lex.CurrentChar() {
-			case '=':
-				kind = tokens.GreaterThanOrEqual
-			case '>':
-				kind = tokens.DoubleGreaterThan
-			default:
-				kind = tokens.GreaterThan
-				lex.Rewind()
-			}
+		if lex.match('>') {
+			kind = lex.choose(tokens.DoubleGreaterThan, '=', tokens.DoubleGreaterThanAssign)
+		} else {
+			kind = lex.choose(tokens.GreaterThan, '=', tokens.GreaterThanOrEqual)
 		}
 	case '.':
-		lex.Advance()
-
-		switch lex.CurrentChar() {
-		case '.':
-			lex.Advance()
-
-			switch lex.CurrentChar() {
-			case '.':
-				kind = tokens.Ellipsis
-			default:
-				kind = tokens.Range
-				lex.Rewind()
-			}
-		default:
+		if lex.match('.') {
+			kind = lex.choose(tokens.Range, '.', tokens.Ellipsis)
+		} else {
 			kind = tokens.Dot
-			lex.Rewind()
 		}
 	case ',':
 		kind = tokens.Comma
 	case ':':
-		lex.Advance()
-
-		switch lex.CurrentChar() {
-		case ':':
-			kind = tokens.DoubleColon
-		default:
-			kind = tokens.Colon
-			lex.Rewind()
-		}
+		kind = lex.choose(tokens.Colon, ':', tokens.DoubleColon)
 	case ';':
 		kind = tokens.Semicolon
 	case '@':
@@ -211,6 +148,30 @@ func (lex *Lexer) next() *tokens.Token {
 		Kind:     kind,
 		Location: lex.location.Copy(),
 	}
+}
+
+// match consumes the next character if it is r.
+func (lex *Lexer) match(r rune) bool {
+	next, err := lex.Reader.Peek()
+	if err != nil || next != r {
+		return false
+	}
+
+	lex.Advance()
+	return true
+}
+
+// choose returns the kind paired with the first of the following characters
+// that comes next in the input (consuming it), or fallback if none does.
+// Pairs are given as alternating rune, TokenKind arguments.
+func (lex *Lexer) choose(fallback tokens.TokenKind, pairs ...any) tokens.TokenKind {
+	for i := 0; i+1 < len(pairs); i += 2 {
+		if lex.match(pairs[i].(rune)) {
+			return pairs[i+1].(tokens.TokenKind)
+		}
+	}
+
+	return fallback
 }
 
 func (lex *Lexer) NewLine() {
