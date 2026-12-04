@@ -202,7 +202,8 @@ type Function struct {
 //     gets a single such block.
 //   - When the first block is the target of a jump, an empty prelude block
 //     is inserted before it, since the IL forbids jumping to the start
-//     block.
+//     block. (A start block with phi instructions cannot be fixed that
+//     way; it is rejected by qbe.)
 func (f *Function) String() string {
 	if f.Name == "" {
 		panic("ir: function without a name")
