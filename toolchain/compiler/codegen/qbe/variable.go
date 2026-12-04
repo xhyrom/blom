@@ -11,7 +11,13 @@ import (
 func (c *Codegen) compileVariableDeclaration(statement *ast.VariableDeclaration, function *ir.Function, isReturn bool) *ir.TypedValue {
 	t := RemapAstType(statement.Type)
 
-	value := c.compileStatement(statement.Init, function, t, isReturn)
+	var value *ir.TypedValue
+	if statement.Init == nil {
+		value = &ir.TypedValue{Type: t, Value: zeroValue(statement.Type)}
+	} else {
+		value = c.compileStatement(statement.Init, function, t, isReturn)
+	}
+
 	if value.Type.IsFunction() {
 		t = value.Type
 	}

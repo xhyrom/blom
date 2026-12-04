@@ -54,7 +54,31 @@ func (c *Codegen) compileFunction(declaration *ast.FunctionDeclaration) {
 		c.compileStatement(statement, &function, nil, false)
 	}
 
+	// Falling off the end of a function: void functions return implicitly,
+	// main exits with 0. The analyzer guarantees every other function returns
+	// on all paths, so anything left here is an unreachable join block.
+	last := function.LastBlock()
+	if !last.IsLastStatement(ir.Return) && !last.IsLastStatement(ir.Jump) {
+		last.AddInstruction(ir.ReturnInstruction{Value: zeroValue(declaration.Return)})
+	}
+
 	c.Scopes.Pop()
 
 	c.Module.SetFunctionByName(declaration.Path.Dotify(), function)
+}
+
+// zeroValue returns the zero constant of t, or nil for void.
+func zeroValue(t ast.Type) ir.Value {
+	if t == ast.Void {
+		return nil
+	}
+
+	switch t {
+	case ast.Float32:
+		return ir.NewConstantValueWithPrefix("s_", 0.0)
+	case ast.Float64:
+		return ir.NewConstantValueWithPrefix("d_", 0.0)
+	}
+
+	return ir.NewConstantValue[int64](0)
 }

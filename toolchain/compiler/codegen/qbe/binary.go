@@ -8,6 +8,12 @@ import (
 )
 
 func (c *Codegen) compileBinaryExpression(expression *ast.BinaryExpression, function *ir.Function, vtype ir.Type, isReturn bool) *ir.TypedValue {
+	// The operands of a comparison don't take the type of its (boolean) result.
+	if isComparisonOperator(expression.Operator) {
+		vtype = nil
+		isReturn = false
+	}
+
 	typedLeft := c.compileStatement(expression.Left, function, vtype, isReturn)
 	typedRight := c.compileStatement(expression.Right, function, vtype, isReturn)
 
@@ -121,7 +127,8 @@ func isComparisonOperator(operator tokens.TokenKind) bool {
 		tokens.LessThanOrEqual,
 		tokens.GreaterThan,
 		tokens.GreaterThanOrEqual,
-		tokens.Equals:
+		tokens.Equals,
+		tokens.NotEquals:
 		return true
 	}
 
