@@ -55,7 +55,8 @@ func (p *Parser) parseType() (ast.Type, tokens.Location) {
 func startsOperand(kind tokens.TokenKind) bool {
 	switch kind {
 	case tokens.Identifier, tokens.IntLiteral, tokens.FloatLiteral, tokens.CharLiteral,
-		tokens.StringLiteral, tokens.BooleanLiteral, tokens.LeftParenthesis:
+		tokens.StringLiteral, tokens.BooleanLiteral, tokens.LeftParenthesis, tokens.SizeOf,
+		tokens.Minus, tokens.Not, tokens.Tilde:
 		return true
 	}
 
