@@ -1,0 +1,4 @@
+// expect-error: Cannot cast 'string' to 'f64'
+fun @public main() {
+    val nope = "text" as f64;
+}

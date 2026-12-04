@@ -1,0 +1,34 @@
+fun @native printf(format: string, ...) -> i32;
+
+
+fun check(result: bool, label: string) -> bool {
+    printf("check %s\n", label);
+    return result;
+}
+
+fun @public main() {
+    if check(true, "a") && check(false, "b") {
+        printf("unreachable\n");
+    }
+
+    // short-circuit: the right side is never evaluated
+    if check(false, "c") && check(true, "never") {
+        printf("unreachable\n");
+    }
+
+    if check(true, "d") || check(true, "never") {
+        printf("or ok\n");
+    }
+
+    val x = 5;
+    if x > 1 and x < 10 or x == 42 {
+        printf("words ok\n");
+    }
+
+    if !(x == 3) && !false {
+        printf("not ok\n");
+    }
+
+    val both = x > 0 && x % 2 == 1;
+    printf("%d\n", both);
+}

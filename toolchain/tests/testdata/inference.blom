@@ -1,0 +1,17 @@
+fun @native printf(format: string, ...) -> i32;
+
+fun big() -> i64 {
+    return 1 << 40;
+}
+
+fun @public main() {
+    var count = 3;
+    val ratio = 1.5;
+    val mixed = count + ratio;
+    val wide = big();
+    val name = "blom";
+    val letter = 'b';
+    val flag = count > 2;
+
+    printf("%d %.1f %.1f %ld %s %c %d\n", count, ratio, mixed, wide, name, letter, flag);
+}

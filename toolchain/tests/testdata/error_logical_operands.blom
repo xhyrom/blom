@@ -1,0 +1,4 @@
+// expect-error: Operator '&&' expects 'bool' operands, but got 'i32'
+fun @public main() {
+    val ok = 1 && true;
+}
