@@ -158,7 +158,7 @@ func (d *Decoder) decodeType(input string) (string, string, error) {
 		if err != nil {
 			return "", "", err
 		}
-		return "*" + pointee, rest, nil
+		return pointee + "*", rest, nil
 	}
 
 	// handle function types
