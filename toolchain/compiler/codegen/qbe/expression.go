@@ -35,7 +35,7 @@ func (c *Codegen) expr(node ast.Node, hint ast.Type) operand {
 		return operand{value: c.stringLiteral(node.Value), typ: ast.String}
 	case *ast.IdentifierLiteral:
 		variable := c.lookup(node.Value, node)
-		return operand{value: c.b.Load(memory(variable.typ), variable.slot), typ: variable.typ}
+		return operand{value: c.load(variable.typ, variable.slot), typ: variable.typ}
 	case *ast.GroupedExpression:
 		return c.expr(node.Expression, hint)
 	case *ast.UnaryExpression:
@@ -47,6 +47,15 @@ func (c *Codegen) expr(node ast.Node, hint ast.Type) operand {
 	case *ast.Cast:
 		// the value keeps its own type; the cast is what converts it
 		return c.convert(c.expr(node.Value, nil), node.Type)
+	case *ast.StructLiteral:
+		return c.structLiteral(node)
+	case *ast.Field:
+		address, t := c.fieldAddress(node)
+		return operand{value: c.load(t, address), typ: t}
+	case *ast.MethodCall:
+		return c.call(node.Resolved)
+	case *ast.SizeOf:
+		return operand{value: ir.Int(int64(c.size(node.Type))), typ: ast.UnsignedInt64}
 	case *ast.FunctionCall:
 		return c.call(node)
 	case *ast.InfixCall:
@@ -113,6 +122,8 @@ func (c *Codegen) lvalue(node ast.Node) (ir.Value, ast.Type) {
 		return variable.slot, variable.typ
 	case *ast.GroupedExpression:
 		return c.lvalue(node.Expression)
+	case *ast.Field:
+		return c.fieldAddress(node)
 	case *ast.UnaryExpression:
 		if node.Operator == tokens.Asterisk {
 			pointer := c.expr(node.Operand, nil)
@@ -161,7 +172,7 @@ func (c *Codegen) unary(node *ast.UnaryExpression, hint ast.Type) operand {
 	case tokens.Asterisk:
 		pointer := c.expr(node.Operand, nil)
 		t := pointee(pointer.typ, node)
-		return operand{value: c.b.Load(memory(t), pointer.value), typ: t}
+		return operand{value: c.load(t, pointer.value), typ: t}
 	}
 
 	panic(unsupported(fmt.Sprintf("unary operator %s", node.Operator), node))
@@ -306,7 +317,7 @@ func (c *Codegen) assignment(node *ast.Assignment) operand {
 
 	var value operand
 	if node.IsCompound() {
-		current := operand{value: c.b.Load(memory(t), address), typ: t}
+		current := operand{value: c.load(t, address), typ: t}
 		rightHint := t
 		if node.Operator == tokens.DoubleLessThan || node.Operator == tokens.DoubleGreaterThan {
 			rightHint = nil
@@ -317,7 +328,7 @@ func (c *Codegen) assignment(node *ast.Assignment) operand {
 	}
 
 	value = c.convert(value, t)
-	c.b.Store(memory(t), value.value, address)
+	c.store(t, value.value, address)
 	return value
 }
 
@@ -339,7 +350,7 @@ func (c *Codegen) shift(operator tokens.TokenKind, value operand, amount operand
 // pointerOffset computes pointer ± n elements.
 func (c *Codegen) pointerOffset(operator tokens.TokenKind, pointer operand, n operand, element ast.Type) operand {
 	offset := c.convert(n, ast.Int64).value
-	if elementSize := int64(size(element)); elementSize != 1 {
+	if elementSize := int64(c.size(element)); elementSize != 1 {
 		offset = c.b.Binary(ir.Long, ir.Mul, offset, ir.Int(elementSize))
 	}
 
@@ -395,7 +406,7 @@ func (c *Codegen) call(call *ast.FunctionCall) operand {
 		if i < len(declaration.Params) {
 			t := declaration.Params[i].Type
 			value := c.convert(c.expr(arg, t), t)
-			args = append(args, ir.Arg{Type: abi(t), Value: value.value})
+			args = append(args, ir.Arg{Type: c.abi(t), Value: value.value})
 			continue
 		}
 
@@ -416,7 +427,7 @@ func (c *Codegen) call(call *ast.FunctionCall) operand {
 		variadicAt = len(declaration.Params)
 	}
 
-	result, ok := c.b.Call(abi(declaration.Return), ir.Global{Name: symbol}, args, variadicAt)
+	result, ok := c.b.Call(c.abi(declaration.Return), ir.Global{Name: symbol}, args, variadicAt)
 	if !ok {
 		return void
 	}

@@ -70,6 +70,11 @@ func (e *Encoder) encodeType(t ast.Type) string {
 		return sb.String()
 	}
 
+	// structs: X<length><dotted name>, symbols can't contain '::'
+	if structType, ok := t.(ast.StructType); ok {
+		return fmt.Sprintf("X%d%s", len(structType.Name), structType.Name)
+	}
+
 	// basic type
 	if code, ok := TypeCodeMap[t.String()]; ok {
 		return string(code)
