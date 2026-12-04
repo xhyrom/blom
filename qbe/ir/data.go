@@ -45,15 +45,25 @@ func (d DataValues) String() string {
 	if len(d.Values) == 0 {
 		panic(fmt.Sprintf("ir: data field %s without values", t))
 	}
-	parts := make([]string, 0, len(d.Values)+1)
-	parts = append(parts, t)
-	for _, v := range d.Values {
+	var sb strings.Builder
+	sb.WriteString(t)
+	for i, v := range d.Values {
 		if v == nil {
 			panic("ir: nil data value")
 		}
-		parts = append(parts, v.String())
+		// qbe (1.2) misreads a symbol without offset directly followed by a
+		// symbol or a string in the same field ("l $a $b" stores $b twice),
+		// so a new field of the same type starts after each symbol. The
+		// layout is unchanged as data fields are packed.
+		if i > 0 {
+			if _, ok := d.Values[i-1].(DataSymbol); ok {
+				sb.WriteString(", " + t)
+			}
+		}
+		sb.WriteByte(' ')
+		sb.WriteString(v.String())
 	}
-	return strings.Join(parts, " ")
+	return sb.String()
 }
 
 func (DataValues) dataItem() {}

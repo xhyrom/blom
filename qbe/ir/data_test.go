@@ -50,7 +50,15 @@ func TestData(t *testing.T) {
 				ir.DataValues{Type: ir.Long, Values: []ir.DataValue{ir.Int(-1), ir.DataSymbol{Name: "c"}}},
 				ir.DataValues{Type: ir.Long, Values: []ir.DataValue{ir.DataSymbol{Name: "c", Offset: 8}, ir.DataSymbol{Name: "d", Offset: -4}}},
 			}},
-			want: "data $c = { l -1 $c, l $c + 8 $d + -4 }",
+			want: "data $c = { l -1 $c, l $c + 8, l $d + -4 }",
+		},
+		{
+			name: "symbol followed by values",
+			data: &ir.Data{Name: "s", Items: []ir.DataItem{
+				ir.DataValues{Type: ir.Long, Values: []ir.DataValue{ir.DataSymbol{Name: "a"}, ir.DataSymbol{Name: "b"}, ir.Int(1), ir.Int(2)}},
+				ir.DataValues{Type: ir.Byte, Values: []ir.DataValue{ir.DataSymbol{Name: "a"}, ir.DataString("x"), ir.Int(0)}},
+			}},
+			want: `data $s = { l $a, l $b, l 1 2, b $a, b "x" 0 }`,
 		},
 		{
 			name: "floats and sub-word types",
