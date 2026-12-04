@@ -1,0 +1,39 @@
+fun @native printf(format: string, ...) -> i32;
+
+fun @public main() {
+    // small integers wrap around
+    var small: i8 = 100;
+    small = small + 100;
+    printf("i8 %d\n", small);
+
+    var byte: u8 = 250;
+    byte = byte + 10;
+    printf("u8 %d\n", byte);
+
+    var half: i16 = 32767;
+    half = half + 1;
+    printf("i16 %d\n", half);
+
+    // unsigned arithmetic and comparisons
+    var big: u32 = 4000000000;
+    var one: u32 = 1;
+    if one < big {
+        printf("u32 compare ok\n");
+    }
+    printf("u32 %u %u\n", big / 3, big % 7);
+
+    var minus: i32 = -7;
+    printf("i32 %d %d %d\n", minus / 2, minus % 2, minus >> 1);
+    printf("u32 shr %u\n", big >> 4);
+
+    // 64-bit values and mixed widths
+    var wide: i64 = 9_223_372_036_854_775_807;
+    printf("i64 %ld\n", wide);
+    var mixed: i64 = small + wide - wide;
+    printf("mixed %ld\n", mixed);
+    var unsigned_wide: u64 = big;
+    printf("u64 %lu\n", unsigned_wide * 4);
+
+    val min: i32 = -2147483648;
+    printf("min %d\n", min);
+}
