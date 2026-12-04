@@ -1,0 +1,81 @@
+// Heap memory.
+//
+//     import std/mem;
+//
+//     val numbers = mem::alloc(10 * sizeof(i64)) as i64*;
+//     mem::set(numbers, 0, 10 * sizeof(i64));
+//     mem::free(numbers);
+
+fun @native malloc(size: u64) -> void*;
+fun @native calloc(count: u64, size: u64) -> void*;
+fun @native realloc(pointer: void*, size: u64) -> void*;
+fun @native memcpy(destination: void*, source: void*, size: u64) -> void*;
+fun @native memmove(destination: void*, source: void*, size: u64) -> void*;
+fun @native memset(destination: void*, value: i32, size: u64) -> void*;
+fun @native memcmp(a: void*, b: void*, size: u64) -> i32;
+fun @native abort();
+fun @native fprintf(stream: void*, format: string, ...) -> i32;
+fun @native fdopen(descriptor: i32, mode: string) -> void*;
+
+fun out_of_memory(size: u64) {
+    fprintf(fdopen(2, "w"), "blom: out of memory allocating %lu bytes\n", size);
+    abort();
+}
+
+// alloc returns size bytes of uninitialized memory; it never returns null.
+fun @public alloc(size: u64) -> void* {
+    val pointer = malloc(size);
+    if pointer as u64 == 0 {
+        out_of_memory(size);
+    }
+    return pointer;
+}
+
+// zeroed returns size bytes of zeroed memory.
+fun @public zeroed(size: u64) -> void* {
+    val pointer = calloc(1, size);
+    if pointer as u64 == 0 {
+        out_of_memory(size);
+    }
+    return pointer;
+}
+
+// resize grows or shrinks an allocation, keeping its contents.
+fun @public resize(pointer: void*, size: u64) -> void* {
+    val resized = realloc(pointer, size);
+    if resized as u64 == 0 {
+        out_of_memory(size);
+    }
+    return resized;
+}
+
+fun @public @native free(pointer: void*);
+
+// copy copies size bytes; the regions must not overlap (see move).
+fun @public copy(destination: void*, source: void*, size: u64) {
+    memcpy(destination, source, size);
+}
+
+// move copies size bytes between possibly overlapping regions.
+fun @public move(destination: void*, source: void*, size: u64) {
+    memmove(destination, source, size);
+}
+
+// set fills size bytes with value.
+fun @public set(destination: void*, value: u8, size: u64) {
+    memset(destination, value, size);
+}
+
+// equal reports whether two regions of size bytes hold the same bytes.
+fun @public equal(a: void*, b: void*, size: u64) -> bool {
+    return memcmp(a, b, size) == 0;
+}
+
+// null is the null pointer.
+fun @public null() -> void* {
+    return 0 as u64 as void*;
+}
+
+fun @public is_null(pointer: void*) -> bool {
+    return pointer as u64 == 0;
+}

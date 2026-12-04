@@ -1,0 +1,24 @@
+// The running process.
+//
+//     import std/process;
+//
+//     val home = process::env("HOME");
+//     process::exit(1);
+
+fun @native getenv(name: string) -> string;
+
+fun @public @native exit(code: i32);
+fun @public @native abort();
+
+// env returns the value of an environment variable, or "" when unset.
+fun @public env(name: string) -> string {
+    val value = getenv(name);
+    if value as u64 == 0 {
+        return "";
+    }
+    return value;
+}
+
+fun @public has_env(name: string) -> bool {
+    return getenv(name) as u64 != 0;
+}

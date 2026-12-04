@@ -1,3 +1,35 @@
+// Numeric helpers. Functions on a specific type are also methods:
+// `math::abs(x)` and `x.abs()` are the same thing.
+//
+//     import std/math;
+//
+//     math::gcd(12, 18);    // 6
+//     (-5).abs();           // 5
+//     math::sqrt(2.0);      // 1.414...
+
+// straight from the C math library
+fun @public @native sqrt(x: f64) -> f64;
+fun @public @native pow(base: f64, exponent: f64) -> f64;
+fun @public @native sin(x: f64) -> f64;
+fun @public @native cos(x: f64) -> f64;
+fun @public @native tan(x: f64) -> f64;
+fun @public @native atan2(y: f64, x: f64) -> f64;
+fun @public @native floor(x: f64) -> f64;
+fun @public @native ceil(x: f64) -> f64;
+fun @public @native round(x: f64) -> f64;
+fun @public @native log(x: f64) -> f64;
+fun @public @native exp(x: f64) -> f64;
+
+fun @public pi() -> f64 {
+    return 3.141592653589793;
+}
+
+fun @public e() -> f64 {
+    return 2.718281828459045;
+}
+
+// limits
+
 fun @public i64::max() -> i64 {
     return 9_223_372_036_854_775_807;
 }
@@ -7,30 +39,203 @@ fun @public i64::min() -> i64 {
 }
 
 fun @public i32::max() -> i32 {
-  return 2_147_483_647;
+    return 2_147_483_647;
 }
 
 fun @public i32::min() -> i32 {
-  return -2_147_483_648;
+    return -2_147_483_648;
 }
+
+fun @public u64::max() -> u64 {
+    return ~(0 as u64);
+}
+
+fun @public u32::max() -> u32 {
+    return 4_294_967_295;
+}
+
+// absolute value, minimum, maximum, clamp
+
+fun @public i32::abs(self: i32) -> i32 {
+    if self < 0 {
+        return -self;
+    }
+    return self;
+}
+
+fun @public i64::abs(self: i64) -> i64 {
+    if self < 0 {
+        return -self;
+    }
+    return self;
+}
+
+fun @public f64::abs(self: f64) -> f64 {
+    if self < 0.0 {
+        return -self;
+    }
+    return self;
+}
+
+fun @public abs(x: i32) -> i32 {
+    return x.abs();
+}
+
+fun @public abs(x: i64) -> i64 {
+    return x.abs();
+}
+
+fun @public abs(x: f64) -> f64 {
+    return x.abs();
+}
+
+fun @public i32::min(self: i32, other: i32) -> i32 {
+    if self < other {
+        return self;
+    }
+    return other;
+}
+
+fun @public i32::max(self: i32, other: i32) -> i32 {
+    if self > other {
+        return self;
+    }
+    return other;
+}
+
+fun @public i64::min(self: i64, other: i64) -> i64 {
+    if self < other {
+        return self;
+    }
+    return other;
+}
+
+fun @public i64::max(self: i64, other: i64) -> i64 {
+    if self > other {
+        return self;
+    }
+    return other;
+}
+
+fun @public f64::min(self: f64, other: f64) -> f64 {
+    if self < other {
+        return self;
+    }
+    return other;
+}
+
+fun @public f64::max(self: f64, other: f64) -> f64 {
+    if self > other {
+        return self;
+    }
+    return other;
+}
+
+fun @public min(a: i32, b: i32) -> i32 {
+    return a.min(b);
+}
+
+fun @public min(a: i64, b: i64) -> i64 {
+    return a.min(b);
+}
+
+fun @public min(a: f64, b: f64) -> f64 {
+    return a.min(b);
+}
+
+fun @public max(a: i32, b: i32) -> i32 {
+    return a.max(b);
+}
+
+fun @public max(a: i64, b: i64) -> i64 {
+    return a.max(b);
+}
+
+fun @public max(a: f64, b: f64) -> f64 {
+    return a.max(b);
+}
+
+fun @public i32::clamp(self: i32, low: i32, high: i32) -> i32 {
+    return self.max(low).min(high);
+}
+
+fun @public i64::clamp(self: i64, low: i64, high: i64) -> i64 {
+    return self.max(low).min(high);
+}
+
+fun @public f64::clamp(self: f64, low: f64, high: f64) -> f64 {
+    return self.max(low).min(high);
+}
+
+// powers
+
+// ipow raises base to a non-negative integer power by squaring.
+fun @public ipow(base: i64, exponent: i64) -> i64 {
+    var result: i64 = 1;
+    var b = base;
+    var e = exponent;
+
+    while e > 0 {
+        if (e & 1) == 1 {
+            result *= b;
+        }
+        b *= b;
+        e >>= 1;
+    }
+
+    return result;
+}
+
+// number theory
 
 fun @public fact(n: i64) -> i64 {
     if n < 0 {
         return -1;
     }
 
-    if n == 0 {
-        return 1;
-    }
-
-    if n == 1 {
-        return 1;
-    }
-
     var result: i64 = 1;
-    for n > 1; n = n - 1 {
-        result = result * n;
+    for var i: i64 = 2; i <= n; i += 1 {
+        result *= i;
     }
 
     return result;
+}
+
+fun @public gcd(a: i64, b: i64) -> i64 {
+    var x = a.abs();
+    var y = b.abs();
+
+    while y != 0 {
+        val t = y;
+        y = x % y;
+        x = t;
+    }
+
+    return x;
+}
+
+fun @public lcm(a: i64, b: i64) -> i64 {
+    if a == 0 || b == 0 {
+        return 0;
+    }
+
+    return (a / gcd(a, b) * b).abs();
+}
+
+fun @public is_prime(n: i64) -> bool {
+    if n < 2 {
+        return false;
+    }
+
+    if n % 2 == 0 {
+        return n == 2;
+    }
+
+    for var d: i64 = 3; d * d <= n; d += 2 {
+        if n % d == 0 {
+            return false;
+        }
+    }
+
+    return true;
 }

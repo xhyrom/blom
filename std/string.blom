@@ -1,0 +1,183 @@
+// Working with NUL-terminated strings, and a growable string Builder.
+//
+//     import std/string;
+//
+//     string::len("blom");                // 4
+//     string::equal(a, b);
+//
+//     var text = string::Builder::new();
+//     text.push("x = ");
+//     text.push_i64(42);
+//     io::println(text.as_string());
+//     text.free();
+
+import std/mem;
+
+fun @native strlen(text: string) -> u64;
+fun @native strcmp(a: string, b: string) -> i32;
+fun @native strncmp(a: string, b: string, size: u64) -> i32;
+fun @native strstr(haystack: string, needle: string) -> string;
+fun @native strtol(text: string, end: string*, base: i32) -> i64;
+fun @native snprintf(buffer: u8*, size: u64, format: string, ...) -> i32;
+fun @native toupper(c: i32) -> i32;
+fun @native tolower(c: i32) -> i32;
+
+fun @public len(text: string) -> u64 {
+    return strlen(text);
+}
+
+fun @public equal(a: string, b: string) -> bool {
+    return strcmp(a, b) == 0;
+}
+
+// compare orders strings: negative when a < b, zero when equal, positive
+// when a > b.
+fun @public compare(a: string, b: string) -> i32 {
+    return strcmp(a, b);
+}
+
+fun @public starts_with(text: string, prefix: string) -> bool {
+    return strncmp(text, prefix, strlen(prefix)) == 0;
+}
+
+fun @public ends_with(text: string, suffix: string) -> bool {
+    val length = strlen(text);
+    val suffix_length = strlen(suffix);
+
+    if suffix_length > length {
+        return false;
+    }
+
+    return strcmp(((text as u8*) + (length - suffix_length)) as string, suffix) == 0;
+}
+
+fun @public contains(text: string, needle: string) -> bool {
+    return strstr(text, needle) as u64 != 0;
+}
+
+// index_of returns the position of needle in text, or -1.
+fun @public index_of(text: string, needle: string) -> i64 {
+    val found = strstr(text, needle);
+    if found as u64 == 0 {
+        return -1;
+    }
+    return (found as u64 - text as u64) as i64;
+}
+
+// at returns the byte at index (no bounds check).
+fun @public at(text: string, index: u64) -> char {
+    return *((text as u8*) + index) as char;
+}
+
+// parse_i64 reads a base 10 integer, ignoring leading whitespace.
+fun @public parse_i64(text: string) -> i64 {
+    return strtol(text, 0 as u64 as string*, 10);
+}
+
+// is_digit, is_alpha, is_space classify ASCII characters.
+fun @public is_digit(c: char) -> bool {
+    return c >= '0' && c <= '9';
+}
+
+fun @public is_alpha(c: char) -> bool {
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+}
+
+fun @public is_space(c: char) -> bool {
+    return c == ' ' || c == '\t' || c == '\n' || c == '\r';
+}
+
+fun @public to_upper(c: char) -> char {
+    return toupper(c) as char;
+}
+
+fun @public to_lower(c: char) -> char {
+    return tolower(c) as char;
+}
+
+// copy returns a heap copy of text; free it with mem::free.
+fun @public copy(text: string) -> string {
+    val size = strlen(text) + 1;
+    val buffer = mem::alloc(size);
+    mem::copy(buffer, text as void*, size);
+    return buffer as string;
+}
+
+// Builder accumulates text in a growable heap buffer.
+struct @public Builder {
+    data: u8*,
+    length: u64,
+    capacity: u64,
+}
+
+fun @public Builder::new() -> Builder {
+    return Builder::with_capacity(16);
+}
+
+fun @public Builder::with_capacity(capacity: u64) -> Builder {
+    val data = mem::alloc(capacity) as u8*;
+    *data = 0;
+    return Builder { data: data, length: 0, capacity: capacity };
+}
+
+// reserve makes room for at least extra more bytes.
+fun @public Builder::reserve(self: Builder*, extra: u64) {
+    val needed = self.length + extra + 1;
+    if needed <= self.capacity {
+        return;
+    }
+
+    var capacity = self.capacity * 2;
+    while capacity < needed {
+        capacity *= 2;
+    }
+
+    self.data = mem::resize(self.data, capacity) as u8*;
+    self.capacity = capacity;
+}
+
+fun @public Builder::push(self: Builder*, text: string) {
+    val length = strlen(text);
+    self.reserve(length);
+    mem::copy(self.data + self.length, text as void*, length + 1);
+    self.length += length;
+}
+
+fun @public Builder::push_char(self: Builder*, c: char) {
+    self.reserve(1);
+    *(self.data + self.length) = c as u8;
+    self.length += 1;
+    *(self.data + self.length) = 0;
+}
+
+fun @public Builder::push_i64(self: Builder*, value: i64) {
+    self.reserve(24);
+    val written = snprintf(self.data + self.length, 24, "%ld", value);
+    self.length += written as u64;
+}
+
+fun @public Builder::push_f64(self: Builder*, value: f64) {
+    self.reserve(32);
+    val written = snprintf(self.data + self.length, 32, "%g", value);
+    self.length += written as u64;
+}
+
+fun @public Builder::len(self: Builder*) -> u64 {
+    return self.length;
+}
+
+fun @public Builder::clear(self: Builder*) {
+    self.length = 0;
+    *self.data = 0;
+}
+
+// as_string views the contents; it stays valid until the builder changes.
+fun @public Builder::as_string(self: Builder*) -> string {
+    return self.data as string;
+}
+
+fun @public Builder::free(self: Builder*) {
+    mem::free(self.data);
+    self.length = 0;
+    self.capacity = 0;
+}
