@@ -1,0 +1,7 @@
+// expect-error: Cannot assign twice to immutable variable 'v'
+struct Vec2 { x: f64, y: f64 }
+
+fun @public main() {
+    val v = Vec2 {};
+    v.x = 1.0;
+}

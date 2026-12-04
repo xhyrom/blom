@@ -1,0 +1,7 @@
+3.0 4.0 len 5.0
+scaled 6.0 8.0
+copy 0.0 original 6.0
+particle 7 alive 0 at 0.0,0.0
+moved to 4.0,2.0
+heap 8 at 14.0, stack 7 at 4.0
+sizes 16 40
