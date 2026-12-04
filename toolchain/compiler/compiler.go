@@ -8,27 +8,39 @@ import (
 	"blom/compiler/resolver"
 )
 
+// Options configure how a program is compiled.
+type Options struct {
+	// StdPath is the directory holding the standard library (`std/io.blom`
+	// is imported from `<StdPath>/io.blom`).
+	StdPath string
+	// SearchPaths are extra directories searched for imported modules after
+	// the directory of the importing file.
+	SearchPaths []string
+}
+
 type Compiler struct {
 	sourceFile string
 	codegen    *codegen.Codegen
+	options    Options
 }
 
-func New(sourceFile string, codegen *codegen.Codegen) *Compiler {
+func New(sourceFile string, codegen *codegen.Codegen, options Options) *Compiler {
 	return &Compiler{
 		sourceFile: sourceFile,
 		codegen:    codegen,
+		options:    options,
 	}
 }
 
-func (c *Compiler) Compile(program *ast.Program) string {
-	modules := resolver.NewModuleResolver(
-		"/home/hyro/Workspace/blom/", // standard library path
-		resolver.MergeModules,        // merge imported modules
-	)
+func (c *Compiler) Compile(program *ast.Program) (string, error) {
+	modules := resolver.NewModuleResolver(c.options.StdPath, resolver.MergeModules)
+	for _, path := range c.options.SearchPaths {
+		modules.AddSearchPath(path)
+	}
 
 	program, err := modules.ResolveProgram(c.sourceFile, program)
 	if err != nil {
-		panic(err)
+		return "", err
 	}
 
 	analyzer := analyzer.New(c.sourceFile, program)
@@ -40,5 +52,5 @@ func (c *Compiler) Compile(program *ast.Program) string {
 	demangler := mangling.NewNativeDemangler()
 	demangler.Demangle(program, analyzer.GetAnalysisContext())
 
-	return c.codegen.Generate(program)
+	return c.codegen.Generate(program), nil
 }
