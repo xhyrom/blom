@@ -2,7 +2,9 @@ package parser
 
 import (
 	"blom/ast"
+	"blom/debug"
 	"blom/tokens"
+	"errors"
 	"fmt"
 	"math"
 	"strconv"
@@ -48,55 +50,55 @@ func (p *Parser) parseLiteral() ast.Node {
 
 func parseInt(p *Parser) ast.Node {
 	token := p.Consume()
-	value := token.Value
-	cleanValue := strings.Replace(value, "_", "", -1)
+	value := strings.ReplaceAll(token.Value, "_", "")
 
-	var val int64
-	var err error
-
-	if strings.HasPrefix(cleanValue, "0x") || strings.HasPrefix(cleanValue, "0X") {
-		// hexadecimal
-		val, err = strconv.ParseInt(cleanValue[2:], 16, 64)
-	} else if strings.HasPrefix(cleanValue, "0b") || strings.HasPrefix(cleanValue, "0B") {
-		// binary
-		val, err = strconv.ParseInt(cleanValue[2:], 2, 64)
-	} else if strings.HasPrefix(cleanValue, "0o") || strings.HasPrefix(cleanValue, "0O") {
-		// octal
-		val, err = strconv.ParseInt(cleanValue[2:], 8, 64)
-	} else if strings.ContainsAny(cleanValue, "eE") {
-		// scientific notation
-		f, err := strconv.ParseFloat(cleanValue, 64)
-		if err != nil {
-			panic(fmt.Sprintf("invalid scientific notation number: %s", value))
+	digits, base := value, 10
+	if len(value) > 2 && value[0] == '0' {
+		switch value[1] {
+		case 'x', 'X':
+			digits, base = value[2:], 16
+		case 'b', 'B':
+			digits, base = value[2:], 2
+		case 'o', 'O':
+			digits, base = value[2:], 8
 		}
-
-		// check if it's a whole number
-		if f == math.Trunc(f) {
-			val = int64(f)
-		} else {
-			return &ast.FloatLiteral{
-				Value: f,
-				Loc:   token.Location,
-			}
-		}
-
-		return &ast.IntLiteral{
-			Value: val,
-			Loc:   token.Location,
-		}
-	} else {
-		// regular decimal integer
-		val, err = strconv.ParseInt(cleanValue, 10, 64)
 	}
 
+	if base == 10 && strings.ContainsAny(value, "eE") {
+		// scientific notation: an integer when it is a whole number
+		f, err := strconv.ParseFloat(value, 64)
+		if err != nil {
+			invalidNumber(p, token, err)
+		}
+
+		if f == math.Trunc(f) && math.Abs(f) <= math.MaxInt64 {
+			return &ast.IntLiteral{Value: int64(f), Loc: token.Location}
+		}
+
+		return &ast.FloatLiteral{Value: f, Loc: token.Location}
+	}
+
+	// literals up to u64::max are allowed; above i64::max they keep their
+	// bit pattern and fit an unsigned 64-bit type
+	parsed, err := strconv.ParseUint(digits, base, 64)
 	if err != nil {
-		panic(fmt.Sprintf("invalid integer: %s (%s)", value, err))
+		invalidNumber(p, token, err)
 	}
 
 	return &ast.IntLiteral{
-		Value: val,
+		Value: int64(parsed),
 		Loc:   token.Location,
 	}
+}
+
+func invalidNumber(p *Parser, token tokens.Token, err error) {
+	reason := "it is not a valid number"
+	if errors.Is(err, strconv.ErrRange) {
+		reason = "it does not fit in 64 bits"
+	}
+
+	dbg := debug.NewSourceLocationAt(p.Source(), token.Location)
+	dbg.ThrowError(fmt.Sprintf("Invalid number literal '%s': %s", token.Value, reason), true)
 }
 
 func parseFloat(p *Parser) ast.Node {
@@ -106,7 +108,7 @@ func parseFloat(p *Parser) ast.Node {
 	val, err := strconv.ParseFloat(cleanValue, 64)
 
 	if err != nil {
-		panic(fmt.Sprintf("invalid floating-point number: %s (%s)", value, err))
+		invalidNumber(p, token, err)
 	}
 
 	return &ast.FloatLiteral{
