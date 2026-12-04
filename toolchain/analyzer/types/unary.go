@@ -71,6 +71,8 @@ func isAddressable(node ast.Node) bool {
 		return isAddressable(node.Expression)
 	case *ast.UnaryExpression:
 		return node.Operator == tokens.Asterisk
+	case *ast.Field:
+		return true
 	}
 
 	return false

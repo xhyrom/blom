@@ -20,8 +20,10 @@ func (a *TypeAnalyzer) analyzeFunctionDeclaration(function *ast.FunctionDeclarat
 	defer func() { a.currentFunction = previous }()
 
 	for _, param := range function.Params {
+		a.validateType(param.Type, &param.Name)
 		a.Scopes.Set(param.Name.Value, &Variable{Type: param.Type, Mutable: true})
 	}
+	a.validateType(function.Return, function)
 
 	for _, statement := range function.Block.Body {
 		a.analyzeStatement(statement)

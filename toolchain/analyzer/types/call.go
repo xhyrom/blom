@@ -98,11 +98,6 @@ func (a *TypeAnalyzer) analyzeFunctionCall(call *ast.FunctionCall) ast.Type {
 	return function.Return
 }
 
-func (a *TypeAnalyzer) analyzeMethodCall(call *ast.MethodCall) ast.Type {
-	// TODO: implement method call
-	panic("not implemented method call")
-}
-
 func (a *TypeAnalyzer) analyzeInfixCall(call *ast.InfixCall) ast.Type {
 	if call.FunctionCall != nil {
 		return a.analyzeFunctionCall(call.FunctionCall)
