@@ -32,6 +32,9 @@ type module struct {
 	// declared maps a function path local to the module ("i64.max") to
 	// whether any declaration with that path is public.
 	declared map[string]bool
+	// types maps struct names declared in the module to whether they are
+	// public.
+	types map[string]bool
 }
 
 func NewModuleResolver(stdLibPath string, mode ResolveMode) *ModuleResolver {
@@ -87,13 +90,17 @@ func (r *ModuleResolver) load(file string, program *ast.Program, namespace []str
 		program:   program,
 		imports:   make(map[string]*module),
 		declared:  make(map[string]bool),
+		types:     make(map[string]bool),
 	}
 	r.modules[abs] = mod
 
 	for _, node := range program.Body {
-		if fn, ok := node.(*ast.FunctionDeclaration); ok {
-			key := fn.Path.Dotify()
-			mod.declared[key] = mod.declared[key] || fn.HasAnnotation(ast.Public)
+		switch node := node.(type) {
+		case *ast.FunctionDeclaration:
+			key := node.Path.Dotify()
+			mod.declared[key] = mod.declared[key] || node.HasAnnotation(ast.Public)
+		case *ast.StructDeclaration:
+			mod.types[node.Path.Dotify()] = node.HasAnnotation(ast.Public)
 		}
 	}
 
@@ -183,19 +190,89 @@ func (r *ModuleResolver) namespaceFor(importPath string, file string) []string {
 // every call path in it.
 func (r *ModuleResolver) qualify(mod *module) {
 	for _, node := range mod.program.Body {
-		fn, ok := node.(*ast.FunctionDeclaration)
-		if !ok {
-			continue
-		}
-
-		fn.Path = withNamespace(mod.namespace, fn.Path)
-
-		if fn.Block != nil {
-			walk(fn.Block, func(call *ast.FunctionCall) {
-				call.Path = r.resolveCall(mod, call.Path)
-			})
+		switch node := node.(type) {
+		case *ast.StructDeclaration:
+			node.Path = withNamespace(mod.namespace, node.Path)
+			for i := range node.Fields {
+				node.Fields[i].Type = r.resolveType(mod, node.Fields[i].Type, node)
+			}
+		case *ast.FunctionDeclaration:
+			r.qualifyFunction(mod, node)
 		}
 	}
+}
+
+func (r *ModuleResolver) qualifyFunction(mod *module, fn *ast.FunctionDeclaration) {
+	fn.Path = withNamespace(mod.namespace, fn.Path)
+
+	for i := range fn.Params {
+		fn.Params[i].Type = r.resolveType(mod, fn.Params[i].Type, fn)
+	}
+	fn.Return = r.resolveType(mod, fn.Return, fn)
+
+	if fn.Block == nil {
+		return
+	}
+
+	ast.Inspect(fn.Block, func(node ast.Node) bool {
+		switch node := node.(type) {
+		case *ast.FunctionCall:
+			node.Path = r.resolveCall(mod, node.Path)
+		case *ast.VariableDeclaration:
+			node.Type = r.resolveType(mod, node.Type, node)
+		case *ast.Cast:
+			node.Type = r.resolveType(mod, node.Type, node)
+		case *ast.SizeOf:
+			node.Type = r.resolveType(mod, node.Type, node)
+		case *ast.StructLiteral:
+			node.Type = r.resolveType(mod, node.Type, node).(ast.StructType)
+		}
+
+		return true
+	})
+}
+
+// resolveType qualifies the struct names inside t as seen from mod.
+func (r *ModuleResolver) resolveType(mod *module, t ast.Type, at ast.Node) ast.Type {
+	switch t := t.(type) {
+	case ast.PointerType:
+		return ast.NewPointer(r.resolveType(mod, t.Inner, at))
+	case ast.StructType:
+		if _, ok := mod.types[t.Name]; ok {
+			return ast.StructType{Name: strings.Join(append(append([]string{}, mod.namespace...), t.Name), ".")}
+		}
+
+		alias, local, qualified := strings.Cut(t.Name, ".")
+		if !qualified {
+			return t
+		}
+
+		dependency, ok := mod.imports[alias]
+		if !ok {
+			return t
+		}
+
+		public, declared := dependency.types[local]
+		display := strings.ReplaceAll(local, ".", "::")
+
+		if !declared {
+			dbg := debug.NewSourceLocationFromNode(mod.file, at)
+			dbg.ThrowError(fmt.Sprintf("Module '%s' has no type '%s'", alias, display), true)
+		}
+
+		if !public {
+			dbg := debug.NewSourceLocationFromNode(mod.file, at)
+			dbg.ThrowError(
+				fmt.Sprintf("Type '%s' is private to module '%s'", display, alias),
+				true,
+				debug.NewHint("Mark the struct with '@public' to use it from other modules", ""),
+			)
+		}
+
+		return ast.StructType{Name: strings.Join(append(append([]string{}, dependency.namespace...), local), ".")}
+	}
+
+	return t
 }
 
 // resolveCall maps a call path written in mod to the qualified path of the
