@@ -127,8 +127,27 @@ func alwaysReturns(node ast.Node) bool {
 		return node.Else != nil && alwaysReturns(node.Then) && alwaysReturns(node.Else)
 	case *ast.WhileLoop:
 		literal, ok := node.Condition.(*ast.BooleanLiteral)
-		return ok && literal.Value
+		return ok && literal.Value && !breaksOut(node.Block)
 	}
 
 	return false
+}
+
+// breaksOut reports whether block contains a `break` for its own loop (one
+// that is not inside a nested loop).
+func breaksOut(block *ast.Block) bool {
+	found := false
+
+	ast.Inspect(block, func(node ast.Node) bool {
+		switch node.(type) {
+		case *ast.Break:
+			found = true
+		case *ast.WhileLoop:
+			return false
+		}
+
+		return !found
+	})
+
+	return found
 }

@@ -10,6 +10,19 @@ func (a *TypeAnalyzer) analyzeVariableDeclarationStatement(statement *ast.Variab
 	if statement.Init != nil {
 		valueType := a.analyzeExpression(statement.Init)
 
+		if statement.Type == nil {
+			// `var x = value;` takes the type of the value
+			if valueType == ast.Void || valueType == ast.Null {
+				dbg := debug.NewSourceLocationFromNode(a.Source, statement.Init)
+				dbg.ThrowError(
+					fmt.Sprintf("Cannot infer the type of '%s' from a value of type '%s'", statement.Name.Value, valueType),
+					true,
+				)
+			}
+
+			statement.Type = valueType
+		}
+
 		if !a.isAssignable(statement.Init, valueType, statement.Type) {
 			dbg := debug.NewSourceLocationFromNode(a.Source, statement.Init)
 			dbg.ThrowError(
@@ -39,8 +52,27 @@ func (a *TypeAnalyzer) analyzeAssignment(assignment *ast.Assignment) ast.Type {
 		}
 	}
 
+	if !isAddressable(assignment.Left) {
+		dbg := debug.NewSourceLocationFromNode(a.Source, assignment.Left)
+		dbg.ThrowError("Cannot assign to this expression", true)
+	}
+
 	leftType := a.analyzeExpression(assignment.Left)
 	rightType := a.analyzeExpression(assignment.Right)
+
+	if assignment.IsCompound() {
+		// `a op= b` must type check as `a = a op b`
+		result := a.binaryResult(assignment, assignment.Operator, assignment.Left, leftType, assignment.Right, rightType)
+		if !a.isAssignable(assignment.Right, result, leftType) {
+			dbg := debug.NewSourceLocationFromNode(a.Source, assignment.Right)
+			dbg.ThrowError(
+				fmt.Sprintf("Cannot store the '%s' result of '%s=' in '%s'", result, assignment.Operator, leftType),
+				true,
+			)
+		}
+
+		return leftType
+	}
 
 	if !a.isAssignable(assignment.Right, rightType, leftType) {
 		dbg := debug.NewSourceLocationFromNode(a.Source, assignment.Right)

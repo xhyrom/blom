@@ -20,7 +20,14 @@ func (a *TypeAnalyzer) analyzeUnaryExpression(expression *ast.UnaryExpression) a
 	case tokens.Tilde:
 		expectsType(a, expression, operand, "an integer", isInteger)
 		return operand
+	case tokens.Not:
+		expectsType(a, expression, operand, "a 'bool'", isBoolean)
+		return ast.Boolean
 	case tokens.Ampersand: // address of
+		if !isAddressable(expression.Operand) {
+			dbg := debug.NewSourceLocationFromNode(a.Source, expression.Operand)
+			dbg.ThrowError("Cannot take the address of a temporary value", true, debug.NewHint("Store it in a variable first", ""))
+		}
 		return ast.NewPointer(operand)
 	case tokens.Asterisk: // dereference
 		expectsType(a, expression, operand, "a pointer", isPointer)
@@ -53,6 +60,24 @@ func isNumeric(t ast.Type) bool {
 
 func isInteger(t ast.Type) bool {
 	return t.IsInteger()
+}
+
+// isAddressable reports whether node names a memory location.
+func isAddressable(node ast.Node) bool {
+	switch node := node.(type) {
+	case *ast.IdentifierLiteral:
+		return true
+	case *ast.GroupedExpression:
+		return isAddressable(node.Expression)
+	case *ast.UnaryExpression:
+		return node.Operator == tokens.Asterisk
+	}
+
+	return false
+}
+
+func isBoolean(t ast.Type) bool {
+	return t == ast.Boolean
 }
 
 func isPointer(t ast.Type) bool {
