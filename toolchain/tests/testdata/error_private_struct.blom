@@ -1,0 +1,6 @@
+// expect-error: Type 'Secret' is private to module 'hidden'
+import modules/hidden;
+
+fun @public main() {
+    var s: hidden::Secret;
+}

@@ -1,0 +1,68 @@
+fun @native printf(format: string, ...) -> i32;
+fun @native sqrt(x: f64) -> f64;
+fun @native malloc(size: u64) -> void*;
+fun @native free(pointer: void*);
+
+struct Vec2 {
+    x: f64,
+    y: f64,
+}
+
+struct Particle {
+    id: i32,
+    alive: bool,
+    position: Vec2,
+    velocity: Vec2,
+}
+
+fun Vec2::new(x: f64, y: f64) -> Vec2 {
+    return Vec2 { x: x, y: y };
+}
+
+fun Vec2::length(self: Vec2) -> f64 {
+    return sqrt(self.x * self.x + self.y * self.y);
+}
+
+fun Vec2::add(self: Vec2, other: Vec2) -> Vec2 {
+    return Vec2 { x: self.x + other.x, y: self.y + other.y };
+}
+
+fun Vec2::scale(self: Vec2*, factor: f64) {
+    self.x *= factor;
+    self.y *= factor;
+}
+
+fun Particle::step(self: Particle*) {
+    self.position = self.position.add(self.velocity);
+}
+
+fun @public main() {
+    var v = Vec2::new(3.0, 4.0);
+    printf("%.1f %.1f len %.1f\n", v.x, v.y, v.length());
+
+    v.scale(2.0);
+    printf("scaled %.1f %.1f\n", v.x, v.y);
+
+    // copies are independent
+    var copy = v;
+    copy.x = 0.0;
+    printf("copy %.1f original %.1f\n", copy.x, v.x);
+
+    // missing fields are zero
+    var p = Particle { id: 7, velocity: Vec2 { x: 1.0, y: 0.5 } };
+    printf("particle %d alive %d at %.1f,%.1f\n", p.id, p.alive, p.position.x, p.position.y);
+
+    for var i = 0; i < 4; i += 1 {
+        p.step();
+    }
+    printf("moved to %.1f,%.1f\n", p.position.x, p.position.y);
+
+    // through pointers, on the heap
+    val heap = malloc(sizeof(Particle)) as Particle*;
+    *heap = p;
+    heap.id = 8;
+    heap.position.x += 10.0;
+    printf("heap %d at %.1f, stack %d at %.1f\n", heap.id, heap.position.x, p.id, p.position.x);
+    printf("sizes %lu %lu\n", sizeof(Vec2), sizeof(Particle));
+    free(heap);
+}

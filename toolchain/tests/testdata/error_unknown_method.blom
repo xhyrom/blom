@@ -1,0 +1,7 @@
+// expect-error: Type 'Vec2' has no method 'normalize'
+struct Vec2 { x: f64, y: f64 }
+
+fun @public main() {
+    var v = Vec2 {};
+    v.normalize();
+}

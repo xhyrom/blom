@@ -1,0 +1,7 @@
+// expect-error: Struct 'Vec2' has no field 'z'
+struct Vec2 { x: f64, y: f64 }
+
+fun @public main() {
+    val v = Vec2 { x: 1.0 };
+    val z = v.z;
+}

@@ -1,0 +1,4 @@
+// expect-error: Unknown type 'Missing'
+fun @public main() {
+    var m: Missing;
+}

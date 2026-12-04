@@ -1,0 +1,24 @@
+struct @public Point {
+    x: i32,
+    y: i32,
+}
+
+fun @public Point::origin() -> Point {
+    return Point {};
+}
+
+fun @public Point::move_by(self: Point*, dx: i32, dy: i32) {
+    self.x += dx;
+    self.y += dy;
+}
+
+fun @public Point::manhattan(self: Point) -> i32 {
+    return abs(self.x) + abs(self.y);
+}
+
+fun abs(n: i32) -> i32 {
+    if n < 0 {
+        return -n;
+    }
+    return n;
+}
