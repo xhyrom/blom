@@ -212,12 +212,15 @@ func (kind TokenKind) Precedence() Precedence {
 type Location struct {
 	Row    uint64
 	Column uint64
+	// File is the source file the location points into ("" when unknown).
+	File string
 }
 
 func (l *Location) Copy() Location {
 	return Location{
 		Row:    l.Row,
 		Column: l.Column,
+		File:   l.File,
 	}
 }
 
@@ -228,5 +231,7 @@ func (l Location) String() string {
 type Token struct {
 	Kind     TokenKind
 	Location Location
-	Value    string
+	// End is the location of the token's last character.
+	End   Location
+	Value string
 }

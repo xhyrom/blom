@@ -18,11 +18,22 @@ func New(file string, content string) *Lexer {
 		location: &tokens.Location{
 			Row:    1,
 			Column: 0,
+			File:   file,
 		},
 	}
 }
 
+// Next returns the next token; at the end of input it keeps returning Eof.
 func (lex *Lexer) Next() *tokens.Token {
+	token := lex.next()
+	if token.End == (tokens.Location{}) {
+		token.End = lex.location.Copy()
+	}
+
+	return token
+}
+
+func (lex *Lexer) next() *tokens.Token {
 	char, err := lex.Reader.Read()
 	if err != nil {
 		return &tokens.Token{
@@ -30,6 +41,7 @@ func (lex *Lexer) Next() *tokens.Token {
 			Location: tokens.Location{
 				Row:    lex.Location().Row,
 				Column: lex.Location().Column + 1,
+				File:   lex.Location().File,
 			},
 		}
 	}
@@ -180,7 +192,7 @@ func (lex *Lexer) Next() *tokens.Token {
 			return lex.Next()
 		} else if unicode.IsDigit(char) {
 			return consumers.ConsumeNumber(lex)
-		} else if unicode.IsLetter(char) {
+		} else if unicode.IsLetter(char) || char == '_' {
 			return consumers.ConsumeIdentifier(lex)
 		}
 
@@ -188,7 +200,11 @@ func (lex *Lexer) Next() *tokens.Token {
 	}
 
 	if kind == tokens.Illegal {
-		return nil
+		return &tokens.Token{
+			Kind:     tokens.Illegal,
+			Value:    string(char),
+			Location: lex.location.Copy(),
+		}
 	}
 
 	return &tokens.Token{

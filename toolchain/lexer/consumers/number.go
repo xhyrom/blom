@@ -2,163 +2,113 @@ package consumers
 
 import (
 	"blom/tokens"
-	"unicode"
 )
 
+// ConsumeNumber lexes a number literal whose first digit was just read:
+//
+//	42  1_000  0xff  0b1010  0o17  3.14  1e9  2.5e-3
+//
+// It never reads past the literal, so `1..5` and `5.abs()` lex as expected.
 func ConsumeNumber(lex Lexer) *tokens.Token {
-	startLocation := lex.Location()
-	value := ""
-	isFloat := false
+	start := lex.Location().Copy()
+	first := lex.CurrentChar()
+	value := string(first)
 
-	if lex.CurrentChar() == '0' {
-		value += string(lex.CurrentChar())
-		lex.Advance()
-
-		if lex.IsEof() {
-			return &tokens.Token{
-				Kind:     tokens.IntLiteral,
-				Value:    value,
-				Location: startLocation.Copy(),
-			}
-		}
-
-		switch lex.CurrentChar() {
-		case 'x', 'X': // hexadecimal
-			value += string(lex.CurrentChar())
+	take := func(accept func(rune) bool) {
+		for accept(peek(lex, 1)) {
 			lex.Advance()
-
-			for !lex.IsEof() && (unicode.IsDigit(lex.CurrentChar()) ||
-				('a' <= lex.CurrentChar() && lex.CurrentChar() <= 'f') ||
-				('A' <= lex.CurrentChar() && lex.CurrentChar() <= 'F') ||
-				lex.CurrentChar() == '_') {
-				if lex.CurrentChar() != '_' {
-					value += string(lex.CurrentChar())
-				}
-				lex.Advance()
-			}
-
-			lex.Rewind()
-			return &tokens.Token{
-				Kind:     tokens.IntLiteral,
-				Value:    value,
-				Location: startLocation.Copy(),
-			}
-
-		case 'b', 'B': // binary
-			value += string(lex.CurrentChar())
-			lex.Advance()
-
-			for !lex.IsEof() && (lex.CurrentChar() == '0' || lex.CurrentChar() == '1' || lex.CurrentChar() == '_') {
-				if lex.CurrentChar() != '_' {
-					value += string(lex.CurrentChar())
-				}
-				lex.Advance()
-			}
-
-			lex.Rewind()
-			return &tokens.Token{
-				Kind:     tokens.IntLiteral,
-				Value:    value,
-				Location: startLocation.Copy(),
-			}
-
-		case 'o', 'O': // octal
-			value += string(lex.CurrentChar())
-			lex.Advance()
-
-			for !lex.IsEof() && ('0' <= lex.CurrentChar() && lex.CurrentChar() <= '7' || lex.CurrentChar() == '_') {
-				if lex.CurrentChar() != '_' {
-					value += string(lex.CurrentChar())
-				}
-				lex.Advance()
-			}
-
-			lex.Rewind()
-			return &tokens.Token{
-				Kind:     tokens.IntLiteral,
-				Value:    value,
-				Location: startLocation.Copy(),
-			}
-
-		default:
-			if !unicode.IsDigit(lex.CurrentChar()) {
-				lex.Rewind()
-				return &tokens.Token{
-					Kind:     tokens.IntLiteral,
-					Value:    value,
-					Location: startLocation.Copy(),
-				}
+			if char := lex.CurrentChar(); char != '_' {
+				value += string(char)
 			}
 		}
 	}
 
-	for !lex.IsEof() && (unicode.IsDigit(lex.CurrentChar()) || lex.CurrentChar() == '.' || lex.CurrentChar() == '_') {
-		if lex.CurrentChar() == '.' {
-			if isFloat {
-				break
-			}
+	if first == '0' {
+		var digits func(rune) bool
 
-			isFloat = true
+		switch peek(lex, 1) {
+		case 'x', 'X':
+			digits = isHexDigit
+		case 'b', 'B':
+			digits = func(r rune) bool { return r == '0' || r == '1' || r == '_' }
+		case 'o', 'O':
+			digits = func(r rune) bool { return ('0' <= r && r <= '7') || r == '_' }
 		}
 
-		if lex.CurrentChar() != '_' {
-			value += string(lex.CurrentChar())
-		}
-
-		lex.Advance()
-	}
-
-	// handle scientific notation
-	if !lex.IsEof() && (lex.CurrentChar() == 'e' || lex.CurrentChar() == 'E') {
-		value += string(lex.CurrentChar())
-		lex.Advance()
-
-		if !lex.IsEof() && (lex.CurrentChar() == '+' || lex.CurrentChar() == '-') {
-			value += string(lex.CurrentChar())
+		if digits != nil {
 			lex.Advance()
-		}
+			value += string(lex.CurrentChar())
+			take(digits)
 
-		hasExponentDigits := false
-
-		for !lex.IsEof() && (unicode.IsDigit(lex.CurrentChar()) || lex.CurrentChar() == '_') {
-			if lex.CurrentChar() != '_' {
-				value += string(lex.CurrentChar())
-				hasExponentDigits = true
-			}
-			lex.Advance()
+			return &tokens.Token{Kind: tokens.IntLiteral, Value: value, Location: start}
 		}
-
-		if !hasExponentDigits {
-			for value[len(value)-1] == 'e' || value[len(value)-1] == 'E' ||
-				value[len(value)-1] == '+' || value[len(value)-1] == '-' {
-				value = value[:len(value)-1]
-				lex.Rewind()
-			}
-		}
-	} else {
-		lex.Rewind()
 	}
 
-	// handle trailing dot
-	if len(value) > 0 && value[len(value)-1] == '.' {
-		value = value[:len(value)-1]
-		isFloat = false
-		lex.Rewind()
-	}
+	take(isDecimalDigit)
 
 	kind := tokens.IntLiteral
-	if isFloat {
+
+	// fraction: only when a digit follows the dot
+	if peek(lex, 1) == '.' && isDigit(peek(lex, 2)) {
+		lex.Advance()
+		value += "."
+		take(isDecimalDigit)
 		kind = tokens.FloatLiteral
 	}
 
-	loc := startLocation.Copy()
-	if lex.CurrentChar() == '\n' {
-		loc.Column-- // remove the newline character from the column
+	// exponent: e, optional sign, at least one digit
+	if next := peek(lex, 1); next == 'e' || next == 'E' {
+		sign := peek(lex, 2)
+		hasSign := sign == '+' || sign == '-'
+
+		if isDigit(sign) || (hasSign && isDigit(peek(lex, 3))) {
+			lex.Advance()
+			value += string(lex.CurrentChar())
+
+			if hasSign {
+				lex.Advance()
+				value += string(lex.CurrentChar())
+			}
+
+			take(isDecimalDigit)
+		}
 	}
 
-	return &tokens.Token{
-		Kind:     kind,
-		Value:    value,
-		Location: loc,
+	return &tokens.Token{Kind: kind, Value: value, Location: start}
+}
+
+// peek returns the n-th not yet read character (1 = the next one), or 0 at
+// the end of the input, without consuming anything.
+func peek(lex Lexer, n int) rune {
+	advanced := 0
+	var char rune
+
+	for advanced < n {
+		if lex.IsEof() {
+			char = 0
+			break
+		}
+
+		lex.Advance()
+		advanced++
+		char = lex.CurrentChar()
 	}
+
+	for range advanced {
+		lex.Rewind()
+	}
+
+	return char
+}
+
+func isDigit(r rune) bool {
+	return '0' <= r && r <= '9'
+}
+
+func isDecimalDigit(r rune) bool {
+	return isDigit(r) || r == '_'
+}
+
+func isHexDigit(r rune) bool {
+	return isDigit(r) || ('a' <= r && r <= 'f') || ('A' <= r && r <= 'F') || r == '_'
 }

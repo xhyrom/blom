@@ -6,7 +6,7 @@ import (
 )
 
 func ConsumeIdentifier(lex Lexer) *tokens.Token {
-	startLocation := lex.Location()
+	startLocation := lex.Location().Copy()
 	value := ""
 
 	var err error
@@ -31,13 +31,13 @@ func ConsumeIdentifier(lex Lexer) *tokens.Token {
 		return &tokens.Token{
 			Kind:     tokens.Identifier,
 			Value:    value,
-			Location: startLocation.Copy(),
+			Location: startLocation,
 		}
 	} else {
 		return &tokens.Token{
 			Kind:     token,
 			Value:    value,
-			Location: startLocation.Copy(),
+			Location: startLocation,
 		}
 	}
 }

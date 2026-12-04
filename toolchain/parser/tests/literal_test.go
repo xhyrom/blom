@@ -10,142 +10,39 @@ import (
 	"github.com/gookit/goutil/dump"
 )
 
-func TestIdentifierLiteral(t *testing.T) {
-	parser := parser.New("test.blom")
-	program := *parser.AST("test.blom", "i32;")
-	expected := ast.Program{
-		Body: []ast.Node{
-			&ast.IdentifierLiteral{
-				Value: "i32",
-				Loc: tokens.Location{
-					Row:    1,
-					Column: 3,
-				},
-			},
-		},
+func TestLiterals(t *testing.T) {
+	at := func(column uint64) tokens.Location {
+		return tokens.Location{Row: 1, Column: column, File: "test.blom"}
 	}
 
-	if !reflect.DeepEqual(program, expected) {
-		t.Errorf("expected %v, got %v", dump.Format(expected), dump.Format(program))
-	}
-}
-
-func TestCharLiteral(t *testing.T) {
-	parser := parser.New("test.blom")
-	program := *parser.AST("test.blom", "'a';")
-	expected := ast.Program{
-		Body: []ast.Node{
-			&ast.CharLiteral{
-				Value: 'a',
-				Loc: tokens.Location{
-					Row:    1,
-					Column: 3,
-				},
-			},
-		},
-	}
-
-	if !reflect.DeepEqual(program, expected) {
-		t.Errorf("expected %v, got %v", dump.Format(expected), dump.Format(program))
-	}
-}
-
-func TestStringLiteral(t *testing.T) {
-	parser := parser.New("test.blom")
-	program := *parser.AST("test.blom", "\"a\";")
-	expected := ast.Program{
-		Body: []ast.Node{
-			&ast.StringLiteral{
-				Value: "a",
-				Loc: tokens.Location{
-					Row:    1,
-					Column: 3,
-				},
-			},
-		},
+	tests := []struct {
+		source string
+		want   ast.Node
+	}{
+		{"i32;", &ast.IdentifierLiteral{Value: "i32", Loc: at(1)}},
+		{"_hidden;", &ast.IdentifierLiteral{Value: "_hidden", Loc: at(1)}},
+		{"'a';", &ast.CharLiteral{Value: 'a', Loc: at(1)}},
+		{"\"a\";", &ast.StringLiteral{Value: "a", Loc: at(1)}},
+		{"1;", &ast.IntLiteral{Value: 1, Loc: at(1)}},
+		{"  1_000;", &ast.IntLiteral{Value: 1000, Loc: at(3)}},
+		{"0xff;", &ast.IntLiteral{Value: 255, Loc: at(1)}},
+		{"0b101;", &ast.IntLiteral{Value: 5, Loc: at(1)}},
+		{"0o17;", &ast.IntLiteral{Value: 15, Loc: at(1)}},
+		{"1e3;", &ast.IntLiteral{Value: 1000, Loc: at(1)}},
+		{"1.5;", &ast.FloatLiteral{Value: 1.5, Loc: at(1)}},
+		{"2.5e-3;", &ast.FloatLiteral{Value: 0.0025, Loc: at(1)}},
+		{"true;", &ast.BooleanLiteral{Value: true, Loc: at(1)}},
+		{"false;", &ast.BooleanLiteral{Value: false, Loc: at(1)}},
 	}
 
-	if !reflect.DeepEqual(program, expected) {
-		t.Errorf("expected %v, got %v", dump.Format(expected), dump.Format(program))
-	}
-}
+	for _, test := range tests {
+		t.Run(test.source, func(t *testing.T) {
+			program := *parser.New("test.blom").AST("test.blom", test.source)
+			expected := ast.Program{Body: []ast.Node{test.want}}
 
-func TestIntLiteral(t *testing.T) {
-	parser := parser.New("test.blom")
-	program := *parser.AST("test.blom", "1;")
-	expected := ast.Program{
-		Body: []ast.Node{
-			&ast.IntLiteral{
-				Value: 1,
-				Loc: tokens.Location{
-					Row:    1,
-					Column: 1,
-				},
-			},
-		},
-	}
-
-	if !reflect.DeepEqual(program, expected) {
-		t.Errorf("expected %v, got %v", dump.Format(expected), dump.Format(program))
-	}
-}
-
-func TestFloatLiteral(t *testing.T) {
-	parser := parser.New("test.blom")
-	program := *parser.AST("test.blom", "1.5;")
-	expected := ast.Program{
-		Body: []ast.Node{
-			&ast.FloatLiteral{
-				Value: 1.5,
-				Loc: tokens.Location{
-					Row:    1,
-					Column: 3,
-				},
-			},
-		},
-	}
-
-	if !reflect.DeepEqual(program, expected) {
-		t.Errorf("expected %v, got %v", dump.Format(expected), dump.Format(program))
-	}
-}
-
-func TestBooleanTrueLiteral(t *testing.T) {
-	parser := parser.New("test.blom")
-	program := *parser.AST("test.blom", "true;")
-	expected := ast.Program{
-		Body: []ast.Node{
-			&ast.BooleanLiteral{
-				Value: true,
-				Loc: tokens.Location{
-					Row:    1,
-					Column: 4,
-				},
-			},
-		},
-	}
-
-	if !reflect.DeepEqual(program, expected) {
-		t.Errorf("expected %v, got %v", dump.Format(expected), dump.Format(program))
-	}
-}
-
-func TestBooleanFalseLiteral(t *testing.T) {
-	parser := parser.New("test.blom")
-	program := *parser.AST("test.blom", "false;")
-	expected := ast.Program{
-		Body: []ast.Node{
-			&ast.BooleanLiteral{
-				Value: false,
-				Loc: tokens.Location{
-					Row:    1,
-					Column: 5,
-				},
-			},
-		},
-	}
-
-	if !reflect.DeepEqual(program, expected) {
-		t.Errorf("expected %v, got %v", dump.Format(expected), dump.Format(program))
+			if !reflect.DeepEqual(program, expected) {
+				t.Errorf("expected %v, got %v", dump.Format(expected), dump.Format(program))
+			}
+		})
 	}
 }
