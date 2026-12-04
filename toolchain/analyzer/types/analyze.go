@@ -5,7 +5,6 @@ import (
 	"blom/ast"
 	"blom/debug"
 	"blom/scope"
-	"fmt"
 )
 
 type TypeAnalyzer struct {
@@ -14,10 +13,13 @@ type TypeAnalyzer struct {
 	Scopes          *scope.Scopes[*Variable]
 	FunctionManager *manager.FunctionManager
 	Context         *AnalysisContext
+
+	currentFunction *ast.FunctionDeclaration
 }
 
 type Variable struct {
-	Type ast.Type
+	Type    ast.Type
+	Mutable bool
 }
 
 func New(file string, program *ast.Program, functionManager *manager.FunctionManager) *TypeAnalyzer {
@@ -44,16 +46,15 @@ func (a *TypeAnalyzer) analyzeStatement(statement ast.Node) (ast.Type, bool) {
 		a.analyzeVariableDeclarationStatement(statement)
 	case *ast.WhileLoop:
 		a.analyzeWhileLoopStatement(statement)
+	case *ast.Return:
+		a.analyzeReturn(statement)
 	case *ast.FunctionCall, *ast.MethodCall, *ast.InfixCall:
 		a.analyzeCall(statement.(ast.Call))
 	default:
 		if statement.Kind() != ast.IfNode && statement.Kind() != ast.AssignmentNode && statement.Kind() != ast.BlockNode {
-			dbg := debug.NewSourceLocation(a.Source, statement.Location().Row, statement.Location().Column)
+			dbg := debug.NewSourceLocationAt(a.Source, statement.Location())
 			dbg.ThrowWarning(
-				fmt.Sprintf(
-					"The statement '%T' has no effect on the program's behavior.",
-					statement.Kind(),
-				),
+				"This expression has no effect on the program's behavior.",
 				true,
 				debug.NewHint(
 					"Consider removing this statement as it does not affect the program's behavior.",
@@ -100,6 +101,8 @@ func (a *TypeAnalyzer) analyzeExpression(expression ast.Node) ast.Type {
 	case *ast.Block:
 		blockStatement := expression.(*ast.Block)
 		return a.analyzeBlock(blockStatement)
+	case *ast.GroupedExpression:
+		return a.analyzeExpression(expression.(*ast.GroupedExpression).Expression)
 	}
 
 	return ast.Void

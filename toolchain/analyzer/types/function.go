@@ -3,41 +3,132 @@ package types
 import (
 	"blom/ast"
 	"blom/debug"
+	"blom/tokens"
 	"fmt"
 )
 
 func (a *TypeAnalyzer) analyzeFunctionDeclaration(function *ast.FunctionDeclaration) {
-	a.Scopes.Append()
-
-	for _, param := range function.Params {
-		a.Scopes.Set(param.Name.Value, &Variable{Type: param.Type})
-	}
-
 	if function.HasAnnotation(ast.Native) {
 		return
 	}
 
-	for _, statement := range function.Block.Body {
-		if statement.Kind() == ast.ReturnNode {
-			ret := statement.(*ast.Return)
-			returnType := a.analyzeExpression(ret.Value)
+	a.Scopes.Append()
+	defer a.Scopes.Pop()
 
-			if returnType != function.Return && (ret.Value.Kind() != ast.IntNode && !a.canBeImplicitlyCast(returnType, function.Return)) {
-				dbg := debug.NewSourceLocationFromNode(a.Source, ret)
-				dbg.ThrowError(
-					fmt.Sprintf(
-						"Function '%s' returns '%s', but declared to return '%s'",
-						function.Name,
-						returnType,
-						function.Return,
-					),
-					true,
-				)
-			}
-		} else {
-			a.analyzeStatement(statement)
-		}
+	previous := a.currentFunction
+	a.currentFunction = function
+	defer func() { a.currentFunction = previous }()
+
+	for _, param := range function.Params {
+		a.Scopes.Set(param.Name.Value, &Variable{Type: param.Type, Mutable: true})
 	}
 
-	a.Scopes.Pop()
+	for _, statement := range function.Block.Body {
+		a.analyzeStatement(statement)
+	}
+
+	if function.Return != ast.Void && !isMain(function) && !alwaysReturns(function.Block) {
+		dbg := debug.NewSourceLocationFromNode(a.Source, function)
+		dbg.ThrowError(
+			fmt.Sprintf(
+				"Function '%s' must return a value of type '%s' on every path",
+				function.Path.Dotify(),
+				function.Return,
+			),
+			true,
+			debug.NewHint("Add a return statement at the end of the function, or declare it as '-> void'", ""),
+		)
+	}
+}
+
+func (a *TypeAnalyzer) analyzeReturn(ret *ast.Return) {
+	function := a.currentFunction
+	if function == nil {
+		dbg := debug.NewSourceLocationFromNode(a.Source, ret)
+		dbg.ThrowError("Return statement outside of a function", true)
+		return
+	}
+
+	name := function.Path.Dotify()
+
+	if ret.Value == nil {
+		if function.Return != ast.Void {
+			dbg := debug.NewSourceLocationFromNode(a.Source, ret)
+			dbg.ThrowError(
+				fmt.Sprintf("Function '%s' must return a value of type '%s'", name, function.Return),
+				true,
+			)
+		}
+
+		return
+	}
+
+	returnType := a.analyzeExpression(ret.Value)
+
+	if function.Return == ast.Void {
+		dbg := debug.NewSourceLocationFromNode(a.Source, ret.Value)
+		dbg.ThrowError(
+			fmt.Sprintf("Function '%s' is declared as 'void' but returns '%s'", name, returnType),
+			true,
+			debug.NewHint("Remove the returned value, or declare a return type", ""),
+		)
+	}
+
+	if !returnType.Equal(function.Return) && !isNumericLiteral(ret.Value) && !a.canBeImplicitlyCast(returnType, function.Return) {
+		dbg := debug.NewSourceLocationFromNode(a.Source, ret.Value)
+		dbg.ThrowError(
+			fmt.Sprintf(
+				"Function '%s' returns '%s', but is declared to return '%s'",
+				name,
+				returnType,
+				function.Return,
+			),
+			true,
+		)
+	}
+}
+
+func isMain(function *ast.FunctionDeclaration) bool {
+	return function.Path.Dotify() == "main"
+}
+
+func isNumericLiteral(node ast.Node) bool {
+	switch node := node.(type) {
+	case *ast.IntLiteral, *ast.FloatLiteral:
+		return true
+	case *ast.UnaryExpression:
+		return node.Operator != tokens.Ampersand && node.Operator != tokens.Asterisk && isNumericLiteral(node.Operand)
+	case *ast.GroupedExpression:
+		return isNumericLiteral(node.Expression)
+	}
+
+	return false
+}
+
+// alwaysReturns reports whether every control-flow path through node ends in
+// a return statement (or never finishes, like `while true {}`).
+func alwaysReturns(node ast.Node) bool {
+	switch node := node.(type) {
+	case *ast.Return:
+		return true
+	case *ast.Block:
+		if node == nil {
+			return false
+		}
+
+		for _, statement := range node.Body {
+			if alwaysReturns(statement) {
+				return true
+			}
+		}
+
+		return false
+	case *ast.If:
+		return node.Else != nil && alwaysReturns(node.Then) && alwaysReturns(node.Else)
+	case *ast.WhileLoop:
+		literal, ok := node.Condition.(*ast.BooleanLiteral)
+		return ok && literal.Value
+	}
+
+	return false
 }

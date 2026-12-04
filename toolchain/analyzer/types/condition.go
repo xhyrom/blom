@@ -25,7 +25,7 @@ func (a *TypeAnalyzer) analyzeIf(expression *ast.If) ast.Type {
 		elseReturnType := a.analyzeBlock(expression.Else)
 
 		if returnType != elseReturnType {
-			dbg := debug.NewSourceLocation(a.Source, expression.Location().Row, expression.Location().Column)
+			dbg := debug.NewSourceLocationAt(a.Source, expression.Location())
 			dbg.ThrowError(
 				fmt.Sprintf(
 					"Branched blocks must have the same return type, but got '%s' and '%s'",
