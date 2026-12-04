@@ -6,31 +6,112 @@ import (
 	"github.com/xhyrom/blom/qbe/ir"
 )
 
-func (c *Codegen) compileStatement(statement ast.Node, function *ir.Function, vtype ir.Type, isReturn bool) *ir.TypedValue {
-	switch statement := statement.(type) {
+func (c *Codegen) statement(node ast.Node) {
+	switch node := node.(type) {
 	case *ast.VariableDeclaration:
-		return c.compileVariableDeclaration(statement, function, isReturn)
-	case *ast.Assignment:
-		return c.compileAssignmentStatement(statement, function, isReturn)
-	case *ast.IdentifierLiteral, *ast.IntLiteral, *ast.FloatLiteral, *ast.CharLiteral, *ast.StringLiteral, *ast.BooleanLiteral:
-		return c.compileLiteral(statement, function, vtype, isReturn)
-	case *ast.FunctionCall, *ast.MethodCall, *ast.InfixCall:
-		return c.compileCall(statement.(ast.Call), function, vtype)
-	case *ast.If:
-		return c.compileCondition(statement, function, vtype, isReturn)
-	case *ast.WhileLoop:
-		return c.compileLoop(statement, function, vtype, isReturn)
-	case *ast.Return:
-		return c.compileReturnStatement(statement, function, vtype)
-	case *ast.BinaryExpression:
-		return c.compileBinaryExpression(statement, function, vtype, isReturn)
-	case *ast.UnaryExpression:
-		return c.compileUnaryExpression(statement, function, vtype, isReturn)
+		slot := c.local(node.Name.Value, node.Type)
+
+		value := operand{value: zero(node.Type), typ: node.Type}
+		if node.Init != nil {
+			value = c.convert(c.expr(node.Init, node.Type), node.Type)
+		}
+
+		c.b.Store(memory(node.Type), value.value, slot)
 	case *ast.Block:
-		return c.compileBlock(statement, function, vtype, isReturn)
-	case *ast.GroupedExpression:
-		return c.compileStatement(statement.Expression, function, vtype, isReturn)
+		c.block(node)
+	case *ast.If:
+		c.ifStatement(node)
+	case *ast.WhileLoop:
+		c.whileLoop(node)
+	case *ast.Return:
+		c.returnStatement(node)
+	default:
+		c.expr(node, nil)
+	}
+}
+
+func (c *Codegen) block(block *ast.Block) {
+	c.scopes.Append()
+	defer c.scopes.Pop()
+
+	for _, statement := range block.Body {
+		c.statement(statement)
+	}
+}
+
+// condition compiles node to a word that is non-zero when it holds.
+func (c *Codegen) condition(node ast.Node) ir.Value {
+	return c.convert(c.expr(node, ast.Boolean), ast.Boolean).value
+}
+
+func (c *Codegen) ifStatement(node *ast.If) {
+	then := c.b.Label("if.then")
+	end := c.b.Label("if.end")
+
+	otherwise := end
+	if node.Else != nil {
+		otherwise = c.b.Label("if.else")
 	}
 
-	return nil
+	c.b.Jnz(c.condition(node.Condition), then, otherwise)
+
+	c.b.StartBlock(then)
+	c.block(node.Then)
+	c.jumpUnlessTerminated(end)
+
+	if node.Else != nil {
+		c.b.StartBlock(otherwise)
+		c.block(node.Else)
+		c.jumpUnlessTerminated(end)
+	}
+
+	c.b.StartBlock(end)
+}
+
+func (c *Codegen) whileLoop(node *ast.WhileLoop) {
+	cond := c.b.Label("loop.cond")
+	body := c.b.Label("loop.body")
+	end := c.b.Label("loop.end")
+
+	next := cond
+	step := ""
+	if node.Step != nil {
+		step = c.b.Label("loop.step")
+		next = step
+	}
+
+	c.jumpUnlessTerminated(cond)
+	c.b.StartBlock(cond)
+	c.b.Jnz(c.condition(node.Condition), body, end)
+
+	c.b.StartBlock(body)
+	c.loops = append(c.loops, loop{continueLabel: next, breakLabel: end})
+	c.block(node.Block)
+	c.loops = c.loops[:len(c.loops)-1]
+
+	if node.Step != nil {
+		c.jumpUnlessTerminated(step)
+		c.b.StartBlock(step)
+		c.expr(node.Step, nil)
+	}
+
+	c.jumpUnlessTerminated(cond)
+	c.b.StartBlock(end)
+}
+
+func (c *Codegen) returnStatement(node *ast.Return) {
+	if node.Value == nil {
+		c.b.Ret(nil)
+		return
+	}
+
+	returnType := c.function.Return
+	value := c.convert(c.expr(node.Value, returnType), returnType)
+	c.b.Ret(value.value)
+}
+
+func (c *Codegen) jumpUnlessTerminated(label string) {
+	if !c.b.Terminated() {
+		c.b.Jmp(label)
+	}
 }
