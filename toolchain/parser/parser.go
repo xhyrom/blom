@@ -6,6 +6,8 @@ import (
 	"blom/lexer"
 	"blom/tokens"
 	"fmt"
+	"strings"
+	"unicode/utf8"
 )
 
 type Parser struct {
@@ -32,7 +34,7 @@ func (p *Parser) AST(file string, code string) *ast.Program {
 
 		if token.Kind == tokens.Illegal {
 			dbg := debug.NewSourceLocationFromToken(p.Source(), *token)
-			dbg.ThrowError(fmt.Sprintf("Unexpected character '%s'", token.Value), true)
+			dbg.ThrowError(illegalTokenMessage(token.Value), true)
 		}
 
 		p.tokens = append(p.tokens, *token)
@@ -230,5 +232,18 @@ func (p *Parser) parseBinaryExpression(left ast.Node) ast.Node {
 		Operator: operator.Kind,
 		Right:    right,
 		Loc:      right.Location(),
+	}
+}
+
+// illegalTokenMessage explains an Illegal token: the lexer stores either the
+// offending character, an unknown escape like `\q`, or a description.
+func illegalTokenMessage(value string) string {
+	switch {
+	case utf8.RuneCountInString(value) == 1:
+		return fmt.Sprintf("Unexpected character '%s'", value)
+	case strings.HasPrefix(value, "\\"):
+		return fmt.Sprintf("Unknown escape sequence '%s'", value)
+	default:
+		return strings.ToUpper(value[:1]) + value[1:]
 	}
 }

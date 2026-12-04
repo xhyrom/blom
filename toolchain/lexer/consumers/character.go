@@ -2,48 +2,35 @@ package consumers
 
 import "blom/tokens"
 
+// ConsumeCharacter lexes a character literal whose opening quote was just
+// read: 'a', '\n', '\x41'.
 func ConsumeCharacter(lex Lexer) *tokens.Token {
-	startLocation := lex.Location().Copy()
+	start := lex.Location().Copy()
+
+	if lex.IsEof() {
+		return &tokens.Token{Kind: tokens.Illegal, Value: "unterminated character literal", Location: start}
+	}
 
 	lex.Advance()
-	value := lex.CurrentChar()
+	value := string(lex.CurrentChar())
 
-	lex.Advance()
-
-	if value == '\\' {
-		switch lex.CurrentChar() {
-		case 'a':
-			value = '\x07'
-		case 'b':
-			value = '\x08'
-		case 'f':
-			value = '\x0C'
-		case 'n':
-			value = '\x0A'
-		case 'r':
-			value = '\x0D'
-		case 't':
-			value = '\x09'
-		case 'v':
-			value = '\x0B'
-		case '0':
-			value = '\x00'
-		case '\'':
-			value = '\''
-		default:
-			panic("Invalid escape sequence")
+	if value == "\\" {
+		if lex.IsEof() {
+			return &tokens.Token{Kind: tokens.Illegal, Value: "unterminated character literal", Location: start}
 		}
 
 		lex.Advance()
+		decoded, ok := decodeEscape(lex)
+		if !ok {
+			return &tokens.Token{Kind: tokens.Illegal, Value: "\\" + string(lex.CurrentChar()), Location: lex.Location().Copy()}
+		}
+		value = decoded
 	}
 
-	if lex.CurrentChar() != '\'' {
-		panic("Character literal must contain only one character")
+	if peek(lex, 1) != '\'' {
+		return &tokens.Token{Kind: tokens.Illegal, Value: "character literal must contain exactly one character", Location: start}
 	}
+	lex.Advance()
 
-	return &tokens.Token{
-		Kind:     tokens.CharLiteral,
-		Value:    string(value),
-		Location: startLocation,
-	}
+	return &tokens.Token{Kind: tokens.CharLiteral, Value: value, Location: start}
 }
