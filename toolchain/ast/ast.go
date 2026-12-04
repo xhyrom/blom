@@ -33,6 +33,9 @@ const (
 	FieldNode
 	PathNode
 	GroupedExpressionNode
+	BreakNode
+	ContinueNode
+	CastNode
 )
 
 type Node interface {

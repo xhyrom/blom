@@ -59,6 +59,8 @@ func children(node Node) []Node {
 		return []Node{n.Operand}
 	case *GroupedExpression:
 		return []Node{n.Expression}
+	case *Cast:
+		return []Node{n.Value}
 	case *Field:
 		return []Node{n.Base}
 	case *FunctionCall:

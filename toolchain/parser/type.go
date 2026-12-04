@@ -8,7 +8,8 @@ import (
 
 // Parses a type, for example:
 // - i32
-// - i64
+// - u8*
+// - i64**
 func (p *Parser) parseType() (ast.Type, tokens.Location) {
 	if p.Current().Kind != tokens.Identifier {
 		dbg := debug.NewSourceLocationFromToken(p.Source(), p.Previous())
@@ -19,7 +20,9 @@ func (p *Parser) parseType() (ast.Type, tokens.Location) {
 
 	str := token.Value
 
-	if p.Current().Kind == tokens.Asterisk {
+	// `*` after a type makes it a pointer, unless an operand follows: then it
+	// is a multiplication, as in `x as i64 * 2`
+	for p.Current().Kind == tokens.Asterisk && !startsOperand(p.Peek(1).Kind) {
 		str += "*"
 		token = p.Consume()
 	}
@@ -31,4 +34,14 @@ func (p *Parser) parseType() (ast.Type, tokens.Location) {
 	}
 
 	return ty, token.Location
+}
+
+func startsOperand(kind tokens.TokenKind) bool {
+	switch kind {
+	case tokens.Identifier, tokens.IntLiteral, tokens.FloatLiteral, tokens.CharLiteral,
+		tokens.StringLiteral, tokens.BooleanLiteral, tokens.LeftParenthesis:
+		return true
+	}
+
+	return false
 }

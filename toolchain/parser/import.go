@@ -21,10 +21,6 @@ func (p *Parser) parseImport() *ast.Import {
 		p.Current().Kind == tokens.Dot ||
 		p.Current().Kind == tokens.Slash) {
 
-		if p.Current().Kind == tokens.Identifier && p.Current().Value == "as" && path.Len() > 0 {
-			break
-		}
-
 		switch p.Current().Kind {
 		case tokens.Identifier:
 			path.WriteString(p.Consume().Value)
@@ -44,7 +40,7 @@ func (p *Parser) parseImport() *ast.Import {
 	}
 
 	alias := ""
-	if p.Current().Kind == tokens.Identifier && p.Current().Value == "as" {
+	if p.Current().Kind == tokens.As {
 		p.Consume()
 
 		if p.Current().Kind != tokens.Identifier {

@@ -31,10 +31,34 @@ func (u UnaryExpression) Location() tokens.Location {
 	return u.Loc
 }
 
+// Assignment stores Right into Left. A compound assignment (`a += b`) has
+// Operator set to its binary operator (`+`); plain `=` leaves it zero.
 type Assignment struct {
-	Left  Node
-	Right Node
+	Left     Node
+	Right    Node
+	Operator tokens.TokenKind
+	Loc      tokens.Location
+}
+
+// IsCompound reports whether the assignment is a compound one like `+=`.
+func (a Assignment) IsCompound() bool {
+	var plain tokens.TokenKind
+	return a.Operator != plain
+}
+
+// Cast converts Value to Type: `x as i64`.
+type Cast struct {
+	Value Node
+	Type  Type
 	Loc   tokens.Location
+}
+
+func (c Cast) Kind() NodeKind {
+	return CastNode
+}
+
+func (c Cast) Location() tokens.Location {
+	return c.Loc
 }
 
 func (a Assignment) Kind() NodeKind {
