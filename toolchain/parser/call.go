@@ -101,42 +101,30 @@ func (p *Parser) parseMethodCall(left *ast.Field) *ast.MethodCall {
 
 // Parses an infix call that can have a form:
 // <left> <name> <right>
+//
+// where <name> is a function marked @infix, possibly module qualified:
+// `a max b`, `a math::max b`. Infix calls bind looser than arithmetic and
+// shifts and tighter than comparisons, and associate to the left.
 func (p *Parser) parseInfixCall(left ast.Node) *ast.InfixCall {
-	function := p.parseExpression()
-	right := p.parseExpressionWithPrecedence(tokens.HighestPrecedence)
+	name := p.parseLiteral().(*ast.IdentifierLiteral)
 
-	switch function.Kind() {
-	case ast.IdentifierNode:
-		return &ast.InfixCall{
-			FunctionCall: &ast.FunctionCall{
-				Path: ast.Path{
-					Segments: []ast.IdentifierLiteral{*function.(*ast.IdentifierLiteral)},
-					Loc:      function.Location(),
-				},
-				Args: []ast.Node{left, right},
-				Loc:  function.Location(),
-			},
-		}
-	case ast.PathNode:
-		return &ast.InfixCall{
-			FunctionCall: &ast.FunctionCall{
-				Path: *function.(*ast.Path),
-				Args: []ast.Node{left, right},
-				Loc:  function.Location(),
-			},
-		}
-	case ast.FieldNode:
-		return &ast.InfixCall{
-			MethodCall: &ast.MethodCall{
-				Callee: function,
-				Args:   []ast.Node{left, right},
-				Loc:    function.Location(),
-			},
-		}
-	default:
-		dbg := debug.NewSourceLocation(p.Source(), function.Location().Row, function.Location().Column)
-		dbg.ThrowError("Expected identifier or path", true, debug.NewHint("Did you forget to add a function name?", "fn"))
+	path := &ast.Path{Segments: []ast.IdentifierLiteral{*name}, Loc: name.Loc}
+	if p.Current().Kind == tokens.DoubleColon {
+		path = p.parsePath(name)
 	}
 
-	return nil
+	right := p.parseExpressionWithPrecedence(tokens.InfixPrecedence)
+	if right == nil {
+		dbg := debug.NewSourceLocationFromNode(p.Source(), path)
+		dbg.ThrowError("Expected the right operand of the infix call", true)
+	}
+
+	return &ast.InfixCall{
+		FunctionCall: &ast.FunctionCall{
+			Path: *path,
+			Args: []ast.Node{left, right},
+			Loc:  name.Loc,
+		},
+		Loc: name.Loc,
+	}
 }
