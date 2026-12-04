@@ -2,144 +2,65 @@ package resolver
 
 import (
 	"blom/ast"
-	"strings"
 )
 
-func (r *ModuleResolver) qualifyNode(node ast.Node, importPath string, alias string) ast.Node {
-	if node == nil {
-		return nil
-	}
-
+// walk calls visit for every function call reachable from node.
+func walk(node ast.Node, visit func(*ast.FunctionCall)) {
 	switch n := node.(type) {
-	case *ast.FunctionDeclaration:
-		return r.qualifyFunctionDeclaration(n, importPath, alias)
-	case *ast.Return:
-		n.Value = r.qualifyExpression(n.Value, importPath, alias)
-		return n
+	case nil:
+		return
 	case *ast.Block:
-		for i, stmt := range n.Body {
-			n.Body[i] = r.qualifyNode(stmt, importPath, alias)
+		if n == nil {
+			return
 		}
-		return n
+		for _, statement := range n.Body {
+			walk(statement, visit)
+		}
+	case *ast.Return:
+		walk(n.Value, visit)
 	case *ast.If:
-		n.Condition = r.qualifyExpression(n.Condition, importPath, alias)
-		n.Then = r.qualifyNode(n.Then, importPath, alias).(*ast.Block)
+		walk(n.Condition, visit)
+		if n.Then != nil {
+			walk(n.Then, visit)
+		}
 		if n.Else != nil {
-			n.Else = r.qualifyNode(n.Else, importPath, alias).(*ast.Block)
+			walk(n.Else, visit)
 		}
-		return n
-	case *ast.Assignment:
-		n.Right = r.qualifyExpression(n.Right, importPath, alias)
-		return n
-	case *ast.VariableDeclaration:
-		if n.Init != nil {
-			n.Init = r.qualifyExpression(n.Init, importPath, alias)
-		}
-		return n
 	case *ast.WhileLoop:
-		n.Condition = r.qualifyExpression(n.Condition, importPath, alias)
-		n.Block = r.qualifyNode(n.Block, importPath, alias).(*ast.Block)
-		return n
-	}
-
-	return node
-}
-
-func (r *ModuleResolver) qualifyExpression(expr ast.Node, importPath string, alias string) ast.Node {
-	if expr == nil {
-		return nil
-	}
-
-	switch e := expr.(type) {
-	case *ast.Path:
-		return r.qualifyPath(e, importPath, alias)
-	case *ast.FunctionCall:
-		e.Path = *r.qualifyPath(&e.Path, importPath, alias)
-		for i, arg := range e.Args {
-			e.Args[i] = r.qualifyExpression(arg, importPath, alias)
+		walk(n.Condition, visit)
+		if n.Block != nil {
+			walk(n.Block, visit)
 		}
-		return e
-	case *ast.MethodCall:
-		e.Callee = r.qualifyExpression(e.Callee, importPath, alias).(*ast.Field)
-		for i, arg := range e.Args {
-			e.Args[i] = r.qualifyExpression(arg, importPath, alias)
-		}
-		return e
+	case *ast.VariableDeclaration:
+		walk(n.Init, visit)
+	case *ast.Assignment:
+		walk(n.Left, visit)
+		walk(n.Right, visit)
 	case *ast.BinaryExpression:
-		e.Left = r.qualifyExpression(e.Left, importPath, alias)
-		e.Right = r.qualifyExpression(e.Right, importPath, alias)
-		return e
+		walk(n.Left, visit)
+		walk(n.Right, visit)
 	case *ast.UnaryExpression:
-		e.Operand = r.qualifyExpression(e.Operand, importPath, alias)
-		return e
+		walk(n.Operand, visit)
+	case *ast.GroupedExpression:
+		walk(n.Expression, visit)
 	case *ast.Field:
-		e.Base = r.qualifyExpression(e.Base, importPath, alias)
-		e.Member = r.qualifyExpression(e.Member, importPath, alias)
-		return e
-	}
-
-	return expr
-}
-
-func (r *ModuleResolver) qualifyPath(path *ast.Path, importPath string, alias string) *ast.Path {
-	if len(path.Segments) > 1 {
-		var prefix string
-		if alias != "" {
-			prefix = alias
-		} else {
-			parts := strings.Split(importPath, "/")
-			prefix = parts[len(parts)-1]
+		walk(n.Base, visit)
+	case *ast.FunctionCall:
+		for _, arg := range n.Args {
+			walk(arg, visit)
 		}
-
-		newPath := ast.Path{
-			Segments: make([]ast.IdentifierLiteral, 0),
-			Loc:      path.Loc,
+		visit(n)
+	case *ast.MethodCall:
+		walk(n.Callee, visit)
+		for _, arg := range n.Args {
+			walk(arg, visit)
 		}
-
-		newPath.Segments = append(newPath.Segments, ast.IdentifierLiteral{
-			Value: prefix,
-			Loc:   path.Loc,
-		})
-
-		newPath.Segments = append(newPath.Segments, path.Segments...)
-
-		return &newPath
+	case *ast.InfixCall:
+		if n.FunctionCall != nil {
+			walk(n.FunctionCall, visit)
+		}
+		if n.MethodCall != nil {
+			walk(n.MethodCall, visit)
+		}
 	}
-
-	return path
-}
-
-func (r *ModuleResolver) qualifyFunctionDeclaration(fn *ast.FunctionDeclaration, importPath string, alias string) *ast.FunctionDeclaration {
-	if !fn.HasAnnotation(ast.Public) {
-		return fn
-	}
-
-	var prefix string
-	if alias != "" {
-		prefix = alias
-	} else {
-		parts := strings.Split(importPath, "/")
-		prefix = parts[len(parts)-1]
-	}
-
-	newPath := ast.Path{
-		Segments: make([]ast.IdentifierLiteral, 0),
-		Loc:      fn.Loc,
-	}
-
-	newPath.Segments = append(newPath.Segments, ast.IdentifierLiteral{
-		Value: prefix,
-		Loc:   fn.Loc,
-	})
-
-	newPath.Segments = append(newPath.Segments, fn.Path.Segments...)
-
-	qualified := *fn
-	qualified.Path = newPath
-
-	if qualified.Block != nil {
-		qualified.Block = r.qualifyNode(qualified.Block, importPath, alias).(*ast.Block)
-	}
-
-	return &qualified
 }
