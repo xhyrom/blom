@@ -1,0 +1,15 @@
+import std/io;
+
+fun @public main() {
+    for var i = 1; i <= 30; i += 1 {
+        if i % 15 == 0 {
+            io::println("FizzBuzz");
+        } else if i % 3 == 0 {
+            io::println("Fizz");
+        } else if i % 5 == 0 {
+            io::println("Buzz");
+        } else {
+            io::println(i);
+        }
+    }
+}
