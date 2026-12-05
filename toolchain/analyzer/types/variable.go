@@ -56,6 +56,15 @@ func (a *TypeAnalyzer) analyzeAssignment(assignment *ast.Assignment) ast.Type {
 		}
 	}
 
+	if a.throughReadOnlySelf(assignment.Left) {
+		dbg := debug.NewSourceLocationFromNode(a.Source, assignment.Left)
+		dbg.ThrowError(
+			"Can't change the receiver of a method declared with '&self'",
+			true,
+			debug.NewHint("Declare the method with '&mut self'", ""),
+		)
+	}
+
 	if !isAddressable(assignment.Left) {
 		dbg := debug.NewSourceLocationFromNode(a.Source, assignment.Left)
 		dbg.ThrowError("Cannot assign to this expression", true)

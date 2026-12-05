@@ -1,0 +1,10 @@
+// expect-error: An impl block's type must list exactly its type parameters
+struct Box<T> { value: T }
+
+impl<T> Box<i32> {
+    fun get(self) -> i32 {
+        return self.value;
+    }
+}
+
+fun @public main() {}

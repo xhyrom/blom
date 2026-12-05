@@ -1,0 +1,14 @@
+// expect-error: Method 'bump' takes '&mut self', but this method only has '&self'
+struct Counter { n: i32 }
+
+impl Counter {
+    fun bump(&mut self) {
+        self.n += 1;
+    }
+
+    fun sneaky(&self) {
+        self.bump();
+    }
+}
+
+fun @public main() {}

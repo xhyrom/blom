@@ -21,6 +21,10 @@ type FunctionDeclaration struct {
 	TypeParams  []string
 	OwnerParams int
 
+	// ReadOnlySelf marks a method declared with `&self`: it gets a pointer
+	// to its receiver but may not change it (so it works on `val`s).
+	ReadOnlySelf bool
+
 	Loc tokens.Location
 }
 

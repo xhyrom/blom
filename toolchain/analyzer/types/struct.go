@@ -153,6 +153,15 @@ func (a *TypeAnalyzer) analyzeMethodCall(call *ast.MethodCall) ast.Type {
 	self := methods[0].Params[0].Type
 	argument := receiver
 
+	if self.IsPointer() && !methods[0].ReadOnlySelf && a.throughReadOnlySelf(receiver) {
+		dbg := debug.NewSourceLocationFromNode(a.Source, name)
+		dbg.ThrowError(
+			fmt.Sprintf("Method '%s' takes '&mut self', but this method only has '&self'", name.Value),
+			true,
+			debug.NewHint("Declare this method with '&mut self'", ""),
+		)
+	}
+
 	switch {
 	case self.IsPointer() && !receiverType.IsPointer():
 		if !isAddressable(receiver) {
@@ -164,7 +173,7 @@ func (a *TypeAnalyzer) analyzeMethodCall(call *ast.MethodCall) ast.Type {
 			)
 		}
 
-		if identifier, variable := a.rootVariable(receiver); identifier != nil && !variable.Mutable {
+		if identifier, variable := a.rootVariable(receiver); identifier != nil && !variable.Mutable && !methods[0].ReadOnlySelf {
 			dbg := debug.NewSourceLocationFromNode(a.Source, receiver)
 			dbg.ThrowError(
 				fmt.Sprintf("Method '%s' can change its receiver, but '%s' is immutable", name.Value, identifier.Value),
@@ -225,4 +234,32 @@ func localTypeName(t ast.Type) string {
 	}
 
 	return name
+}
+
+// throughReadOnlySelf reports whether node reaches memory through the
+// receiver of a method declared with `&self`.
+func (a *TypeAnalyzer) throughReadOnlySelf(node ast.Node) bool {
+	if a.currentFunction == nil || !a.currentFunction.ReadOnlySelf {
+		return false
+	}
+
+	for {
+		switch n := node.(type) {
+		case *ast.IdentifierLiteral:
+			return n.Value == "self"
+		case *ast.Field:
+			node = n.Base
+		case *ast.Index:
+			node = n.Base
+		case *ast.GroupedExpression:
+			node = n.Expression
+		case *ast.UnaryExpression:
+			if n.Operator != tokens.Asterisk {
+				return false
+			}
+			node = n.Operand
+		default:
+			return false
+		}
+	}
 }

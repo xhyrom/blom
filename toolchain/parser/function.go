@@ -27,7 +27,14 @@ func (p *Parser) parseFunction() *ast.FunctionDeclaration {
 	p.Consume()
 	p.collectAnnotations()
 
-	path, typeParams, ownerParams := p.parseFunctionName()
+	var path *ast.Path
+	var typeParams []string
+	var ownerParams int
+	if p.impl != nil {
+		path, typeParams, ownerParams = p.parseMethodName()
+	} else {
+		path, typeParams, ownerParams = p.parseFunctionName()
+	}
 
 	if p.Current().Kind != tokens.LeftParenthesis {
 		dbg := debug.NewSourceLocationFromToken(p.Source(), p.Previous())
@@ -43,6 +50,16 @@ func (p *Parser) parseFunction() *ast.FunctionDeclaration {
 	}
 
 	params := make([]ast.Argument, 0)
+	if p.impl != nil {
+		if self, readOnly, ok := p.parseSelf(); ok {
+			params = append(params, self)
+			fun.ReadOnlySelf = readOnly
+			if p.Current().Kind == tokens.Comma {
+				p.Consume()
+			}
+		}
+	}
+
 	for p.Current().Kind != tokens.RightParenthesis {
 		if p.Current().Kind == tokens.Ellipsis {
 			fun.Variadic = true

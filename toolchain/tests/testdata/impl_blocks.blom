@@ -1,0 +1,67 @@
+import std/io::*;
+
+struct Vec2 { x: f64, y: f64 }
+
+impl Vec2 {
+    fun new(x: f64, y: f64) -> Self {
+        return Self { x: x, y: y };
+    }
+
+    fun zero() -> Self {
+        return Self::new(0.0, 0.0);
+    }
+
+    fun length(self) -> f64 {
+        return (self.x * self.x + self.y * self.y);
+    }
+
+    fun dot(&self, other: Vec2) -> f64 {
+        return self.x * other.x + self.y * other.y;
+    }
+
+    fun scale(&mut self, factor: f64) {
+        self.x *= factor;
+        self.y *= factor;
+    }
+}
+
+struct Stack<T> { items: [8]T, len: i64 }
+
+impl<T> Stack<T> {
+    fun new() -> Self {
+        return Self { len: 0 };
+    }
+
+    fun push(&mut self, value: T) {
+        self.items[self.len] = value;
+        self.len += 1;
+    }
+
+    fun peek(&self) -> T {
+        return self.items[self.len - 1];
+    }
+
+    fun size(&self) -> i64 {
+        return self.len;
+    }
+}
+
+impl i32 {
+    fun double(self) -> i32 {
+        return self * 2;
+    }
+}
+
+fun @public main() {
+    val v = Vec2::new(3.0, 4.0);
+    println("{v.length()} {v.dot(Vec2::new(1.0, 1.0))} {Vec2::zero().x}");
+    var w = v;
+    w.scale(2.0);
+    println("{w.x} {w.y}");
+
+    var stack = Stack<string>::new();
+    stack.push("a");
+    stack.push("b");
+    val frozen = stack;
+    println("{frozen.peek()} {frozen.size()} {21.double()}");
+}

@@ -19,6 +19,9 @@ type Parser struct {
 	// noStructLiteral is set while parsing the condition of an if/while/for,
 	// where `name {` starts the body, not a struct literal.
 	noStructLiteral bool
+
+	// impl is the impl block whose methods are being parsed
+	impl *implBlock
 }
 
 func New(file string) *Parser {
@@ -50,6 +53,14 @@ func (p *Parser) AST(file string, code string) *ast.Program {
 
 	prog := ast.NewProgram()
 	for !p.IsEof() {
+		if p.Current().Kind == tokens.Impl {
+			// an impl block is a group of method declarations
+			for _, method := range p.parseImpl() {
+				prog.Body = append(prog.Body, method)
+			}
+			continue
+		}
+
 		stmt := p.parseStatement()
 		prog.Body = append(prog.Body, stmt)
 	}
@@ -105,6 +116,9 @@ func (p *Parser) parseStatement() ast.Node {
 		return p.parseFunction()
 	case tokens.Struct:
 		return p.parseStruct()
+	case tokens.Impl:
+		dbg := debug.NewSourceLocationFromToken(p.Source(), p.Current())
+		dbg.ThrowError("An impl block can only appear at the top level", true)
 	case tokens.Return:
 		statement = p.parseReturn()
 	case tokens.If:

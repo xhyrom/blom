@@ -1,0 +1,13 @@
+// expect-error: Method 'bump' can change its receiver, but 'counter' is immutable
+struct Counter { n: i32 }
+
+impl Counter {
+    fun bump(&mut self) {
+        self.n += 1;
+    }
+}
+
+fun @public main() {
+    val counter = Counter {};
+    counter.bump();
+}

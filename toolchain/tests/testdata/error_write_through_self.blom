@@ -1,0 +1,11 @@
+// expect-error: Can't change the receiver of a method declared with '&self'
+struct Counter { n: i32 }
+
+impl Counter {
+    fun peek(&self) -> i32 {
+        self.n += 1;
+        return self.n;
+    }
+}
+
+fun @public main() {}
