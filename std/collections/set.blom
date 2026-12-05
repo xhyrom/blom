@@ -8,12 +8,11 @@
 //     for word in seen { ... }
 //     seen.free();
 //
-// Elements need `hash()` and `==` like map keys (see std/map). Iteration
-// order is unspecified.
+// Elements must be Hashable, like map keys. Iteration order is unspecified.
 
 import std/collections/map::{Map, MapIterator, Entry};
 
-struct @public Set<T> {
+struct @public Set<T : Hashable> {
     items: Map<T, bool>,
 }
 

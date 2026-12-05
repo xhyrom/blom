@@ -15,8 +15,8 @@
 //     }
 //     ages.free();
 //
-// Keys need a `hash()` method and `==`: std/hash provides hash for the
-// primitives and strings; structs need `hash` and `equals` (see std/hash).
+// Keys must be Hashable: primitives and strings are; a struct declares it
+// (`struct Point : Hashable`) and has `hash` and `equals` (see std/hash).
 // Iteration order is unspecified.
 
 import std/mem;
@@ -27,7 +27,7 @@ struct @public Entry<K, V> {
     value: V,
 }
 
-struct @public Map<K, V> {
+struct @public Map<K : Hashable, V> {
     keys: K*,
     values: V*,
     // 0 = empty, 1 = used, 2 = removed

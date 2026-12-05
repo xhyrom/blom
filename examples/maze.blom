@@ -5,7 +5,7 @@ import std/collections::{Deque, Map};
 import std/hash;
 import std/string;
 
-struct Cell {
+struct Cell : Hashable {
     x: i64,
     y: i64,
 }
