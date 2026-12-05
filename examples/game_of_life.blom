@@ -1,41 +1,25 @@
 // Conway's Game of Life on a wrapping board, seeded with a glider and random
 // noise. Pass `--animate` to watch it evolve in the terminal.
 import std/io;
-import std/mem;
 import std/random;
 import std/string;
 import std/time;
 
 struct Board {
-    width: i32,
-    height: i32,
-    cells: bool*,
+    cells: [16][32]bool,
 }
 
-fun Board::new(width: i32, height: i32) -> Board {
-    val size = (width * height) as u64 * sizeof(bool);
-    return Board { width: width, height: height, cells: mem::zeroed(size) as bool* };
-}
-
-fun Board::index(self: Board*, x: i32, y: i32) -> i32 {
+fun Board::get(self: Board*, x: i64, y: i64) -> bool {
     // wrap around the edges
-    val wx = (x + self.width) % self.width;
-    val wy = (y + self.height) % self.height;
-    return wy * self.width + wx;
+    val rows = self.cells.len();
+    val columns = self.cells[0].len();
+    return self.cells[(y + rows) % rows][(x + columns) % columns];
 }
 
-fun Board::get(self: Board*, x: i32, y: i32) -> bool {
-    return *(self.cells + self.index(x, y));
-}
-
-fun Board::set(self: Board*, x: i32, y: i32, alive: bool) {
-    *(self.cells + self.index(x, y)) = alive;
-}
-
-fun Board::neighbours(self: Board*, x: i32, y: i32) -> i32 {
+fun Board::neighbours(self: Board*, x: i64, y: i64) -> i32 {
     var count = 0;
-    for var dy = -1; dy <= 1; dy += 1 {
-        for var dx = -1; dx <= 1; dx += 1 {
+    for dy in -1..2 {
+        for dx in -1..2 {
             if (dx != 0 || dy != 0) && self.get(x + dx, y + dy) {
                 count += 1;
             }
@@ -44,22 +28,25 @@ fun Board::neighbours(self: Board*, x: i32, y: i32) -> i32 {
     return count;
 }
 
-// step computes the next generation into next.
-fun Board::step(self: Board*, next: Board*) {
-    for var y = 0; y < self.height; y += 1 {
-        for var x = 0; x < self.width; x += 1 {
+// step returns the next generation.
+fun Board::step(self: Board*) -> Board {
+    var next = Board {};
+    for y, row in self.cells {
+        for x, alive in row {
             val n = self.neighbours(x, y);
-            val alive = self.get(x, y);
-            next.set(x, y, n == 3 || (alive && n == 2));
+            next.cells[y][x] = n == 3 || (alive && n == 2);
         }
     }
+    return next;
 }
 
 fun Board::population(self: Board*) -> i32 {
     var count = 0;
-    for var i = 0; i < self.width * self.height; i += 1 {
-        if *(self.cells + i) {
-            count += 1;
+    for row in self.cells {
+        for alive in row {
+            if alive {
+                count += 1;
+            }
         }
     }
     return count;
@@ -67,10 +54,10 @@ fun Board::population(self: Board*) -> i32 {
 
 fun Board::draw(self: Board*) {
     var line = string::Builder::new();
-    for var y = 0; y < self.height; y += 1 {
+    for row in self.cells {
         line.clear();
-        for var x = 0; x < self.width; x += 1 {
-            if self.get(x, y) {
+        for alive in row {
+            if alive {
                 line.push_char('#');
             } else {
                 line.push_char('.');
@@ -81,50 +68,41 @@ fun Board::draw(self: Board*) {
     line.free();
 }
 
-fun @public main(argc: i32, argv: string*) {
-    val animate = argc > 1 && string::equal(*(argv + 1), "--animate");
+fun @public main(args: []string) {
+    val animate = args.len() > 1 && args[1] == "--animate";
     val generations = 40;
 
-    var board = Board::new(32, 16);
-    var next = Board::new(32, 16);
+    var board = Board {};
 
     // a glider in the corner
-    board.set(1, 0, true);
-    board.set(2, 1, true);
-    board.set(0, 2, true);
-    board.set(1, 2, true);
-    board.set(2, 2, true);
+    board.cells[0][1] = true;
+    board.cells[1][2] = true;
+    board.cells[2][0] = true;
+    board.cells[2][1] = true;
+    board.cells[2][2] = true;
 
     // and some deterministic noise in the middle
     var rng = random::Random::new(2024);
-    for var y = 5; y < 11; y += 1 {
-        for var x = 12; x < 20; x += 1 {
+    for y in 5..11 {
+        for x in 12..20 {
             if rng.chance(0.4) {
-                board.set(x, y, true);
+                board.cells[y][x] = true;
             }
         }
     }
 
-    for var generation = 0; generation <= generations; generation += 1 {
+    for generation in 0..generations + 1 {
         if animate {
             io::print("\e[H\e[2J");
             board.draw();
-            io::printf("generation %d, population %d\n", generation, board.population());
+            io::println("generation {generation}, population {board.population()}");
             io::flush();
             time::sleep_ms(100);
         } else if generation % 20 == 0 {
-            io::printf("generation %d, population %d\n", generation, board.population());
+            io::println("generation {generation}, population {board.population()}");
             board.draw();
         }
 
-        board.step(&next);
-
-        // swap the boards
-        val previous = board;
-        board = next;
-        next = previous;
+        board = board.step();
     }
-
-    mem::free(board.cells);
-    mem::free(next.cells);
 }

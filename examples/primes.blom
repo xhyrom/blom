@@ -1,35 +1,28 @@
-// The sieve of Eratosthenes on a heap-allocated table.
+// The sieve of Eratosthenes.
 import std/io;
-import std/mem;
 
-fun sieve(limit: i64) -> bool* {
-    val composite = mem::zeroed((limit + 1) as u64 * sizeof(bool)) as bool*;
+fun @public main() {
+    var composite: [101]bool;
+    val limit = composite.len() - 1;
 
-    for var n: i64 = 2; n * n <= limit; n += 1 {
-        if !*(composite + n) {
-            for var multiple = n * n; multiple <= limit; multiple += n {
-                *(composite + multiple) = true;
+    for n in 2..limit + 1 {
+        if !composite[n] {
+            for multiple in n * n..limit + 1 {
+                if multiple % n == 0 {
+                    composite[multiple] = true;
+                }
             }
         }
     }
 
-    return composite;
-}
-
-fun @public main() {
-    val limit: i64 = 100;
-    val composite = sieve(limit);
-
     var count = 0;
-    for var n: i64 = 2; n <= limit; n += 1 {
-        if !*(composite + n) {
-            io::print(n);
-            io::print(" ");
+    for n, is_composite in composite {
+        if n >= 2 && !is_composite {
+            io::print("{n} ");
             count += 1;
         }
     }
 
     io::println();
-    io::printf("%d primes below %ld\n", count, limit);
-    mem::free(composite);
+    io::println("{count} primes below {limit}");
 }
