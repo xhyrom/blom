@@ -23,7 +23,7 @@ func (c *Codegen) fatType() *ir.Aggregate {
 
 // arrayType is the QBE aggregate of an array type.
 func (c *Codegen) arrayType(t ast.ArrayType) *ir.Aggregate {
-	name := strings.NewReplacer("[", "a", "]", "_", ".", "_", "*", "p").Replace(t.String())
+	name := c.aggregateName(t.String())
 	if existing := c.module.Type(name); existing != nil {
 		return existing
 	}

@@ -9,10 +9,20 @@ import (
 )
 
 type MangledName string
-type Encoder struct{}
+
+type Encoder struct {
+	// short keeps symbols within the 80 byte identifier limit of qbe
+	// releases before 1.3 (see Shorten).
+	short bool
+}
 
 func NewEncoder() *Encoder {
 	return &Encoder{}
+}
+
+// NewShortEncoder returns an encoder that shortens long symbols.
+func NewShortEncoder() *Encoder {
+	return &Encoder{short: true}
 }
 
 // format: _Z + name + paramTypes + _R + returnType, where a nested name is
@@ -48,15 +58,20 @@ func (e *Encoder) EncodeFunctionName(path ast.Path, params []ast.Type, returnTyp
 	sb.WriteString("_R")
 	sb.WriteString(string(e.encodeType(returnType)))
 
-	return MangledName(Shorten(sb.String()))
+	if e.short {
+		return MangledName(Shorten(sb.String()))
+	}
+
+	return MangledName(sb.String())
 }
 
-// MaxSymbolLength keeps symbols within qbe's 80 byte identifier limit.
+// MaxSymbolLength keeps symbols within the 80 byte identifier limit of qbe
+// releases before 1.3.
 const MaxSymbolLength = 72
 
-// Shorten keeps long names (from generics) within MaxSymbolLength: a
+// Shorten keeps a long name (from generics) within MaxSymbolLength: a
 // readable prefix and a hash of the whole name. Shortened symbols can't be
-// demangled.
+// demangled; this is only needed for qbe older than 1.3.
 func Shorten(name string) string {
 	if len(name) <= MaxSymbolLength {
 		return name

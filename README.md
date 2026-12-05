@@ -70,7 +70,7 @@ Strings are `{pointer, length}` views with `s.len()`, `s[i]`, `s[a..b]` and `==`
 
 ## Getting started
 
-You need [Go](https://go.dev), [QBE](https://c9x.me/compile/) and a C compiler (`cc`) for assembling and linking.
+You need [Go](https://go.dev), [QBE](https://c9x.me/compile/) 1.3 or newer and a C compiler (`cc`) for assembling and linking. (QBE 1.2 works too, but limits names to 80 characters, so long generic symbols get shortened.)
 
 ```sh
 go build -o bin/blom ./toolchain/cmd/blom
