@@ -9,13 +9,15 @@ struct WordCount {
     count: i64,
 }
 
-// the most frequent first, ties in alphabetical order (`<` on structs calls
-// compare)
-fun WordCount::compare(self: WordCount, other: WordCount) -> i32 {
-    if self.count != other.count {
-        return (other.count - self.count) as i32;
+impl WordCount {
+    // the most frequent first, ties in alphabetical order (`<` on structs calls
+    // compare)
+    fun compare(self, other: WordCount) -> i32 {
+        if self.count != other.count {
+            return (other.count - self.count) as i32;
+        }
+        return string::compare(self.word, other.word);
     }
-    return string::compare(self.word, other.word);
 }
 
 fun @public main() {

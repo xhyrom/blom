@@ -11,12 +11,14 @@ struct Cell {
     y: i64,
 }
 
-fun Cell::hash(self: Cell) -> u64 {
-    return hash::combine(self.x.hash(), self.y.hash());
-}
+impl Cell {
+    fun hash(self) -> u64 {
+        return hash::combine(self.x.hash(), self.y.hash());
+    }
 
-fun Cell::equals(self: Cell, other: Cell) -> bool {
-    return self.x == other.x && self.y == other.y;
+    fun equals(self, other: Cell) -> bool {
+        return self.x == other.x && self.y == other.y;
+    }
 }
 
 fun @public main() {

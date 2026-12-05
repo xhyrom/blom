@@ -9,63 +9,65 @@ struct Board {
     cells: [16][32]bool,
 }
 
-fun Board::get(self: Board*, x: i64, y: i64) -> bool {
-    // wrap around the edges
-    val rows = self.cells.len();
-    val columns = self.cells[0].len();
-    return self.cells[(y + rows) % rows][(x + columns) % columns];
-}
+impl Board {
+    fun get(&self, x: i64, y: i64) -> bool {
+        // wrap around the edges
+        val rows = self.cells.len();
+        val columns = self.cells[0].len();
+        return self.cells[(y + rows) % rows][(x + columns) % columns];
+    }
 
-fun Board::neighbours(self: Board*, x: i64, y: i64) -> i32 {
-    var count = 0;
-    for dy in -1..2 {
-        for dx in -1..2 {
-            if (dx != 0 || dy != 0) && self.get(x + dx, y + dy) {
-                count += 1;
+    fun neighbours(&self, x: i64, y: i64) -> i32 {
+        var count = 0;
+        for dy in -1..2 {
+            for dx in -1..2 {
+                if (dx != 0 || dy != 0) && self.get(x + dx, y + dy) {
+                    count += 1;
+                }
             }
         }
+        return count;
     }
-    return count;
-}
 
-// step returns the next generation.
-fun Board::step(self: Board*) -> Board {
-    var next = Board {};
-    for y, row in self.cells {
-        for x, alive in row {
-            val n = self.neighbours(x, y);
-            next.cells[y][x] = n == 3 || (alive && n == 2);
-        }
-    }
-    return next;
-}
-
-fun Board::population(self: Board*) -> i32 {
-    var count = 0;
-    for row in self.cells {
-        for alive in row {
-            if alive {
-                count += 1;
+    // step returns the next generation.
+    fun step(&self) -> Self {
+        var next = Board {};
+        for y, row in self.cells {
+            for x, alive in row {
+                val n = self.neighbours(x, y);
+                next.cells[y][x] = n == 3 || (alive && n == 2);
             }
         }
+        return next;
     }
-    return count;
-}
 
-fun Board::draw(self: Board*) {
-    var line = string::Builder::new();
-    for row in self.cells {
-        line.clear();
-        for alive in row {
-            if alive {
-                line.push_char('#');
-            } else {
-                line.push_char('.');
+    fun population(&self) -> i32 {
+        var count = 0;
+        for row in self.cells {
+            for alive in row {
+                if alive {
+                    count += 1;
+                }
             }
         }
-        io::println(line.as_string());
+        return count;
     }
-    line.free();
+
+    fun draw(&self) {
+        var line = string::Builder::new();
+        for row in self.cells {
+            line.clear();
+            for alive in row {
+                if alive {
+                    line.push_char('#');
+                } else {
+                    line.push_char('.');
+                }
+            }
+            io::println(line.as_string());
+        }
+        line.free();
+    }
 }
 
 fun @public main(args: []string) {
