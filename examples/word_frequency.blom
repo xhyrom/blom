@@ -1,0 +1,57 @@
+// Counts the words of a text with a hash map, then sorts them by frequency.
+import std/io;
+import std/list;
+import std/map;
+import std/string;
+
+struct WordCount {
+    word: string,
+    count: i64,
+}
+
+// the most frequent first, ties in alphabetical order (`<` on structs calls
+// compare)
+fun WordCount::compare(self: WordCount, other: WordCount) -> i32 {
+    if self.count != other.count {
+        return (other.count - self.count) as i32;
+    }
+    return string::compare(self.word, other.word);
+}
+
+fun @public main() {
+    val text = "It was the best of times, it was the worst of times, it was the age of wisdom, it was the age of foolishness";
+
+    // lowercase the letters and turn everything else into spaces
+    var clean = string::Builder::new();
+    for c in text {
+        if string::is_alpha(c) {
+            clean.push_char(string::to_lower(c));
+        } else {
+            clean.push_char(' ');
+        }
+    }
+
+    var counts = map::Map<string, i64>::new();
+    var words = clean.as_string().split(" ");
+    var word = "";
+    while words.next(&word) {
+        if word.len() > 0 {
+            *counts.entry(word, 0) += 1;
+        }
+    }
+
+    var ranking = list::List<WordCount>::new();
+    for entry in counts {
+        ranking.push(WordCount { word: entry.key, count: entry.value });
+    }
+    ranking.sort();
+
+    io::println("{counts.len()} different words, the top 5:");
+    for i, item in ranking.as_slice()[..5] {
+        io::println("{i + 1}. {item.word:-8} {item.count}");
+    }
+
+    ranking.free();
+    counts.free();
+    clean.free();
+}
