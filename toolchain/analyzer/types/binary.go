@@ -20,6 +20,14 @@ func (a *TypeAnalyzer) binaryResult(at ast.Node, operator tokens.TokenKind, left
 		a.mismatch(at, operator, left, right)
 	}
 
+	if left == ast.String || right == ast.String {
+		// strings compare by content and support nothing else
+		if left != right || (operator != tokens.Equals && operator != tokens.NotEquals) {
+			a.mismatch(at, operator, left, right)
+		}
+		return ast.Boolean
+	}
+
 	switch operator {
 	case tokens.And, tokens.Or:
 		for _, side := range []struct {

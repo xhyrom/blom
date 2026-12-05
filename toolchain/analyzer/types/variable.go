@@ -61,6 +61,11 @@ func (a *TypeAnalyzer) analyzeAssignment(assignment *ast.Assignment) ast.Type {
 		dbg.ThrowError("Cannot assign to this expression", true)
 	}
 
+	if index, ok := assignment.Left.(*ast.Index); ok && a.analyzeExpression(index.Base) == ast.String {
+		dbg := debug.NewSourceLocationFromNode(a.Source, assignment.Left)
+		dbg.ThrowError("Strings are immutable", true, debug.NewHint("Build a new string with string::Builder", ""))
+	}
+
 	leftType := a.analyzeExpression(assignment.Left)
 	rightType := a.analyzeExpression(assignment.Right)
 
@@ -100,7 +105,24 @@ func (a *TypeAnalyzer) isAssignable(value ast.Node, from ast.Type, to ast.Type) 
 		return true
 	}
 
-	if isNumericLiteral(value) && (to.IsNumeric() || to == ast.Char) {
+	if literal, ok := value.(*ast.ArrayLiteral); ok && a.literalFits(literal, to) {
+		return true
+	}
+
+	// an array can be viewed as a slice
+	if array, ok := from.(ast.ArrayType); ok {
+		if slice, ok := to.(ast.SliceType); ok && slice.Element.Equal(array.Element) {
+			return true
+		}
+	}
+
+	// untyped literals: integers fit any number, fractions only floats
+	if isNumericLiteral(value) && !to.IsPointer() && (to.IsNumeric() || to == ast.Char) {
+		return to.IsFloatingPoint() || !isFloatLiteral(value)
+	}
+
+	// string literals are NUL-terminated, so they double as C strings
+	if _, literal := value.(*ast.StringLiteral); literal && to == ast.CString {
 		return true
 	}
 
