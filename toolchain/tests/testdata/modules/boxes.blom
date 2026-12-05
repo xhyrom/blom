@@ -1,0 +1,19 @@
+struct @public Box<T> {
+    value: T,
+}
+
+fun @public Box<T>::of(value: T) -> Box<T> {
+    return Box<T> { value: value };
+}
+
+fun @public Box<T>::get(self: Box<T>) -> T {
+    return self.value;
+}
+
+fun @public Box<T>::set(self: Box<T>*, value: T) {
+    self.value = value;
+}
+
+fun @public unwrap<T>(box: Box<T>) -> T {
+    return box.value;
+}

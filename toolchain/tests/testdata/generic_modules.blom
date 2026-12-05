@@ -1,0 +1,30 @@
+import std/io;
+import modules/boxes;
+
+fun first<T>(values: []T) -> T {
+    return values[0];
+}
+
+fun count<T>(values: []T, wanted: T) -> i64 {
+    var total: i64 = 0;
+    for value in values {
+        if value == wanted {
+            total += 1;
+        }
+    }
+    return total;
+}
+
+fun @public main() {
+    // generic structs and functions from another module
+    var b = boxes::Box<string>::of("boxed");
+    io::println("{b.get()} {boxes::unwrap(b)}");
+    b.set("changed");
+    io::println(b.get());
+
+    val nested = boxes::Box<boxes::Box<i32>>::of(boxes::Box<i32>::of(42));
+    io::println(nested.get().get());
+
+    // inference through slices and arrays
+    io::println("{first([3, 1, 2])} {first(["x", "y"])} {count([1, 2, 1, 1], 1)}");
+}
