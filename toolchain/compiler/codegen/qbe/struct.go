@@ -29,7 +29,7 @@ func (c *Codegen) layoutOf(t ast.StructType) *layout {
 	}
 
 	l := &layout{
-		aggregate: &ir.Aggregate{Name: aggregateName(t.Key())},
+		aggregate: &ir.Aggregate{Name: c.aggregateName(t.Key())},
 		offsets:   make(map[string]uint64),
 		fields:    make(map[string]ast.Type),
 		align:     1,
@@ -246,7 +246,7 @@ func (c *Codegen) fieldAddress(field *ast.Field) (ir.Value, ast.Type) {
 
 // aggregateName turns a struct key (`std.list.List<i32>`) into a QBE type
 // name.
-func aggregateName(key string) string {
+func (c *Codegen) aggregateName(key string) string {
 	var sb strings.Builder
 	for _, r := range key {
 		switch {
@@ -262,5 +262,8 @@ func aggregateName(key string) string {
 			sb.WriteRune('_')
 		}
 	}
-	return mangling.Shorten(sb.String())
+	if c.ShortSymbols {
+		return mangling.Shorten(sb.String())
+	}
+	return sb.String()
 }
