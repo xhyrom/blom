@@ -1,6 +1,6 @@
 // A growable array.
 //
-//     import std/list::List;
+//     import std/collections::List;
 //
 //     var numbers = List<i64>::new();
 //     numbers.push(3);

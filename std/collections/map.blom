@@ -1,6 +1,6 @@
 // A hash map with open addressing.
 //
-//     import std/map::Map;
+//     import std/collections::Map;
 //
 //     var ages = Map<string, i64>::new();
 //     ages.insert("ada", 36);

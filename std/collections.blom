@@ -1,0 +1,22 @@
+// Generic collections.
+//
+//     import std/collections::{List, Map, Set, Deque};
+//
+//     var numbers = List<i64>::from([3, 1, 2]);
+//     numbers.sort();
+//
+//     var ages = Map<string, i64>::new();
+//     ages.insert("ada", 36);
+//
+// | List<T>      | a growable array (std/collections/list)            |
+// | Map<K, V>    | a hash map (std/collections/map)                    |
+// | Set<T>       | a hash set (std/collections/set)                    |
+// | Deque<T>     | a double-ended queue (std/collections/deque)        |
+//
+// Map and Set keys need `hash()` (see std/hash) and `==`. Every collection
+// works with `for ... in` and must be released with `free()`.
+
+import @public std/collections/list::{List, ListIterator};
+import @public std/collections/map::{Map, MapIterator, Entry};
+import @public std/collections/set::{Set, SetIterator};
+import @public std/collections/deque::{Deque, DequeIterator};

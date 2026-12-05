@@ -1,9 +1,8 @@
 // Finds the shortest way through a maze with a breadth-first search, using
 // a queue (std/deque) and a map of where each cell was reached from.
 import std/io;
-import std/deque::Deque;
+import std/collections::{Deque, Map};
 import std/hash;
-import std/map::Map;
 import std/string;
 
 struct Cell {

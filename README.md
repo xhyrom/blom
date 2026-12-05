@@ -58,13 +58,13 @@ More in [`examples/`](examples): FizzBuzz, an ASCII Mandelbrot, Conway's Game of
 | `std/random` | a seedable xorshift `random::Random` with `range`, `float` and `chance` |
 | `std/time` | monotonic `now_ns`/`now_ms`, `unix`, `sleep_ms` |
 | `std/process` | `exit`, `env` |
-| `std/list` | `List<T>`: a growable array with `push`, `pop`, `insert`, `remove`, `contains`, `sort`, `reverse` and slicing |
-| `std/map` | `Map<K, V>`: a hash map with `insert`, `get`, `get_or`, `entry`, `remove` and iteration over entries |
-| `std/set` | `Set<T>`: a hash set with `union`, `intersection` and `difference` |
-| `std/deque` | `Deque<T>`: a ring buffer with `push_front`/`push_back` and `pop_front`/`pop_back` |
+| `std/collections` | `List<T>`: a growable array with `push`, `pop`, `insert`, `remove`, `contains`, `sort`, `reverse` and slicing |
+| | `Map<K, V>`: a hash map with `insert`, `get`, `get_or`, `entry`, `remove` and iteration over entries |
+| | `Set<T>`: a hash set with `union`, `intersection` and `difference` |
+| | `Deque<T>`: a ring buffer with `push_front`/`push_back` and `pop_front`/`pop_back` |
 | `std/hash` | `hash()` for every primitive and string, and `hash::combine` for your own keys |
 
-Imports can bring names in directly: `import std/map::{Map, Entry};`, `import std/io::*;`, `import std/math::{max as maximum};`. Generics are monomorphized (`struct List<T>`, `fun max<T>(a: T, b: T) -> T`, with inference); on structs `==` and `<` call the `equals` and `compare` methods, and anything with `iter()`/`next()` works in `for ... in`.
+Imports can bring names in directly: `import std/collections::{Map, Entry};`, `import std/io::*;`, `import std/math::{max as maximum};`. Generics are monomorphized (`struct List<T>`, `fun max<T>(a: T, b: T) -> T`, with inference); on structs `==` and `<` call the `equals` and `compare` methods, and anything with `iter()`/`next()` works in `for ... in`.
 
 Strings are `{pointer, length}` views with `s.len()`, `s[i]`, `s[a..b]` and `==` built in; `"x = {x:.2}"` interpolates. Arrays (`[4]i32`) and slices (`[]i32`) are bounds checked. C strings are a separate `cstr` type.
 
