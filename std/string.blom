@@ -1,77 +1,190 @@
-// Working with NUL-terminated strings, and a growable string Builder.
+// Strings are views of UTF-8 bytes: `s.len()`, `s[i]`, `s[a..b]` and `==`
+// are built in. This module adds searching, parsing, conversions to and from
+// C strings, and a growable string Builder.
 //
 //     import std/string;
 //
-//     string::len("blom");                // 4
-//     string::equal(a, b);
+//     val text = "  key = value  ".trim();
+//     if text.starts_with("key") {
+//         val at = text.find("=");
+//         io::println(text[at + 1..].trim());
+//     }
 //
-//     var text = string::Builder::new();
-//     text.push("x = ");
-//     text.push_i64(42);
-//     io::println(text.as_string());
-//     text.free();
+//     var out = string::Builder::new();
+//     out.push("x = ");
+//     out.push_i64(42);
+//     io::println(out.as_string());
+//     out.free();
 
 import std/mem;
 
-fun @native strlen(text: string) -> u64;
-fun @native strcmp(a: string, b: string) -> i32;
-fun @native strncmp(a: string, b: string, size: u64) -> i32;
-fun @native strstr(haystack: string, needle: string) -> string;
-fun @native strtol(text: string, end: string*, base: i32) -> i64;
-fun @native snprintf(buffer: u8*, size: u64, format: string, ...) -> i32;
-fun @native toupper(c: i32) -> i32;
-fun @native tolower(c: i32) -> i32;
+fun @native strlen(text: cstr) -> u64;
+fun @native memcmp(a: void*, b: void*, size: u64) -> i32;
+fun @native snprintf(buffer: u8*, size: u64, format: cstr, ...) -> i32;
 
-fun @public len(text: string) -> u64 {
-    return strlen(text);
+// from_cstr views a C string (without copying it).
+fun @public from_cstr(text: cstr) -> string {
+    return (text as u8*)[0..strlen(text) as i64] as string;
 }
 
-fun @public equal(a: string, b: string) -> bool {
-    return strcmp(a, b) == 0;
+// to_cstr returns a NUL-terminated heap copy for C functions; free it with
+// mem::free.
+fun @public to_cstr(text: string) -> cstr {
+    val buffer = mem::alloc((text.len() + 1) as u64) as u8*;
+    mem::copy(buffer, text.ptr(), text.len() as u64);
+    buffer[text.len()] = 0;
+    return buffer as cstr;
 }
 
-// compare orders strings: negative when a < b, zero when equal, positive
-// when a > b.
+// copy returns a heap copy of text that outlives its source; release it
+// with string::free.
+fun @public copy(text: string) -> string {
+    val buffer = to_cstr(text) as u8*;
+    return buffer[0..text.len()] as string;
+}
+
+// free releases a string returned by copy or Builder::to_string.
+fun @public free(text: string) {
+    mem::free(text.ptr());
+}
+
+// compare orders strings byte by byte: negative when a < b, zero when equal,
+// positive when a > b.
 fun @public compare(a: string, b: string) -> i32 {
-    return strcmp(a, b);
+    val shorter = if_less(a.len(), b.len());
+    val order = memcmp(a.ptr(), b.ptr(), shorter as u64);
+    if order != 0 {
+        return order;
+    }
+    if a.len() < b.len() {
+        return -1;
+    }
+    if a.len() > b.len() {
+        return 1;
+    }
+    return 0;
 }
 
-fun @public starts_with(text: string, prefix: string) -> bool {
-    return strncmp(text, prefix, strlen(prefix)) == 0;
+fun if_less(a: i64, b: i64) -> i64 {
+    if a < b {
+        return a;
+    }
+    return b;
 }
 
-fun @public ends_with(text: string, suffix: string) -> bool {
-    val length = strlen(text);
-    val suffix_length = strlen(suffix);
+fun @public string::starts_with(self: string, prefix: string) -> bool {
+    return self.len() >= prefix.len() && self[..prefix.len()] == prefix;
+}
 
-    if suffix_length > length {
+fun @public string::ends_with(self: string, suffix: string) -> bool {
+    return self.len() >= suffix.len() && self[self.len() - suffix.len()..] == suffix;
+}
+
+// find returns the position of the first needle in self, or -1.
+fun @public string::find(self: string, needle: string) -> i64 {
+    for start in 0..self.len() - needle.len() + 1 {
+        if self[start..start + needle.len()] == needle {
+            return start;
+        }
+    }
+    return -1;
+}
+
+fun @public string::contains(self: string, needle: string) -> bool {
+    return self.find(needle) >= 0;
+}
+
+// count returns how many times c occurs in self.
+fun @public string::count(self: string, c: char) -> i64 {
+    var total: i64 = 0;
+    for byte in self {
+        if byte == c {
+            total += 1;
+        }
+    }
+    return total;
+}
+
+// trim removes surrounding whitespace (a view, nothing is copied).
+fun @public string::trim(self: string) -> string {
+    var start: i64 = 0;
+    var end = self.len();
+
+    while start < end && is_space(self[start]) {
+        start += 1;
+    }
+    while end > start && is_space(self[end - 1]) {
+        end -= 1;
+    }
+
+    return self[start..end];
+}
+
+// parse_i64 reads an optionally signed base 10 integer, ignoring surrounding
+// whitespace, into result. It reports whether the whole string was a number.
+fun @public string::parse_i64(self: string, result: i64*) -> bool {
+    val text = self.trim();
+    if text.len() == 0 {
         return false;
     }
 
-    return strcmp(((text as u8*) + (length - suffix_length)) as string, suffix) == 0;
-}
-
-fun @public contains(text: string, needle: string) -> bool {
-    return strstr(text, needle) as u64 != 0;
-}
-
-// index_of returns the position of needle in text, or -1.
-fun @public index_of(text: string, needle: string) -> i64 {
-    val found = strstr(text, needle);
-    if found as u64 == 0 {
-        return -1;
+    var negative = false;
+    var start: i64 = 0;
+    if text[0] == '-' || text[0] == '+' {
+        negative = text[0] == '-';
+        start = 1;
     }
-    return (found as u64 - text as u64) as i64;
+
+    if start == text.len() {
+        return false;
+    }
+
+    var value: i64 = 0;
+    for c in text[start..] {
+        if !is_digit(c) {
+            return false;
+        }
+        value = value * 10 + (c - '0') as i64;
+    }
+
+    if negative {
+        value = -value;
+    }
+
+    *result = value;
+    return true;
 }
 
-// at returns the byte at index (no bounds check).
-fun @public at(text: string, index: u64) -> char {
-    return *((text as u8*) + index) as char;
+// Splitter walks the pieces of a string between separators:
+//
+//     var parts = "a,b,c".split(",");
+//     var part = "";
+//     while parts.next(&part) { ... }
+struct @public Splitter {
+    rest: string,
+    separator: string,
+    done: bool,
 }
 
-// parse_i64 reads a base 10 integer, ignoring leading whitespace.
-fun @public parse_i64(text: string) -> i64 {
-    return strtol(text, 0 as u64 as string*, 10);
+fun @public string::split(self: string, separator: string) -> Splitter {
+    return Splitter { rest: self, separator: separator, done: false };
+}
+
+fun @public Splitter::next(self: Splitter*, part: string*) -> bool {
+    if self.done {
+        return false;
+    }
+
+    val at = self.rest.find(self.separator);
+    if at < 0 || self.separator.len() == 0 {
+        *part = self.rest;
+        self.done = true;
+        return true;
+    }
+
+    *part = self.rest[..at];
+    self.rest = self.rest[at + self.separator.len()..];
+    return true;
 }
 
 // is_digit, is_alpha, is_space classify ASCII characters.
@@ -88,40 +201,37 @@ fun @public is_space(c: char) -> bool {
 }
 
 fun @public to_upper(c: char) -> char {
-    return toupper(c) as char;
+    if c >= 'a' && c <= 'z' {
+        return c - 32;
+    }
+    return c;
 }
 
 fun @public to_lower(c: char) -> char {
-    return tolower(c) as char;
-}
-
-// copy returns a heap copy of text; free it with mem::free.
-fun @public copy(text: string) -> string {
-    val size = strlen(text) + 1;
-    val buffer = mem::alloc(size);
-    mem::copy(buffer, text as void*, size);
-    return buffer as string;
+    if c >= 'A' && c <= 'Z' {
+        return c + 32;
+    }
+    return c;
 }
 
 // Builder accumulates text in a growable heap buffer.
 struct @public Builder {
     data: u8*,
-    length: u64,
-    capacity: u64,
+    length: i64,
+    capacity: i64,
 }
 
 fun @public Builder::new() -> Builder {
     return Builder::with_capacity(16);
 }
 
-fun @public Builder::with_capacity(capacity: u64) -> Builder {
-    val data = mem::alloc(capacity) as u8*;
-    *data = 0;
+fun @public Builder::with_capacity(capacity: i64) -> Builder {
+    val data = mem::alloc(capacity as u64) as u8*;
     return Builder { data: data, length: 0, capacity: capacity };
 }
 
 // reserve makes room for at least extra more bytes.
-fun @public Builder::reserve(self: Builder*, extra: u64) {
+fun @public Builder::reserve(self: Builder*, extra: i64) {
     val needed = self.length + extra + 1;
     if needed <= self.capacity {
         return;
@@ -132,48 +242,50 @@ fun @public Builder::reserve(self: Builder*, extra: u64) {
         capacity *= 2;
     }
 
-    self.data = mem::resize(self.data, capacity) as u8*;
+    self.data = mem::resize(self.data, capacity as u64) as u8*;
     self.capacity = capacity;
 }
 
 fun @public Builder::push(self: Builder*, text: string) {
-    val length = strlen(text);
-    self.reserve(length);
-    mem::copy(self.data + self.length, text as void*, length + 1);
-    self.length += length;
+    self.reserve(text.len());
+    mem::copy(self.data + self.length, text.ptr(), text.len() as u64);
+    self.length += text.len();
 }
 
 fun @public Builder::push_char(self: Builder*, c: char) {
     self.reserve(1);
-    *(self.data + self.length) = c as u8;
+    self.data[self.length] = c as u8;
     self.length += 1;
-    *(self.data + self.length) = 0;
 }
 
 fun @public Builder::push_i64(self: Builder*, value: i64) {
     self.reserve(24);
     val written = snprintf(self.data + self.length, 24, "%ld", value);
-    self.length += written as u64;
+    self.length += written as i64;
 }
 
 fun @public Builder::push_f64(self: Builder*, value: f64) {
     self.reserve(32);
     val written = snprintf(self.data + self.length, 32, "%g", value);
-    self.length += written as u64;
+    self.length += written as i64;
 }
 
-fun @public Builder::len(self: Builder*) -> u64 {
+fun @public Builder::len(self: Builder*) -> i64 {
     return self.length;
 }
 
 fun @public Builder::clear(self: Builder*) {
     self.length = 0;
-    *self.data = 0;
 }
 
 // as_string views the contents; it stays valid until the builder changes.
 fun @public Builder::as_string(self: Builder*) -> string {
-    return self.data as string;
+    return self.data[0..self.length] as string;
+}
+
+// to_string returns an owned copy; release it with string::free.
+fun @public Builder::to_string(self: Builder*) -> string {
+    return copy(self.as_string());
 }
 
 fun @public Builder::free(self: Builder*) {
