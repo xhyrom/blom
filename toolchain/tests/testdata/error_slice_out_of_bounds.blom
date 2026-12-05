@@ -1,0 +1,5 @@
+// expect-exit: 134
+fun @public main() {
+    val name = "blom";
+    val tail = name[2..9];
+}

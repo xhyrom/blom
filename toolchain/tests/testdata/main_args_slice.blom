@@ -1,0 +1,10 @@
+// args: first second
+// expect-exit: 3
+import std/io;
+
+fun @public main(args: []string) -> i32 {
+    for arg in args[1..] {
+        io::println("{arg} has {arg.len()} letters");
+    }
+    return args.len() as i32;
+}

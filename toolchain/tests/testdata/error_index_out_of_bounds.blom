@@ -1,0 +1,9 @@
+// expect-exit: 134
+import std/io;
+
+fun @public main() {
+    val xs = [1, 2, 3];
+    io::println("before");
+    val i = 3;
+    io::println(xs[i]);
+}

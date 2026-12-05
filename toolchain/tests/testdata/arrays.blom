@@ -1,0 +1,66 @@
+import std/io;
+
+struct Point { x: i32, y: i32 }
+
+fun sum(xs: []i64) -> i64 {
+    var total: i64 = 0;
+    for x in xs {
+        total += x;
+    }
+    return total;
+}
+
+fun reversed(xs: [3]i32) -> [3]i32 {
+    return [xs[2], xs[1], xs[0]];
+}
+
+fun fill(xs: []i32, value: i32) {
+    for i in 0..xs.len() {
+        xs[i] = value;
+    }
+}
+
+fun @public main() {
+    var xs: [5]i64 = [1, 2, 3, 4, 5];
+    xs[0] = 10;
+    io::println("{sum(xs)} {sum(xs[1..3])} {xs.len()}");
+
+    // arrays are values: copies are independent
+    var copy = xs;
+    copy[1] = 0;
+    io::println("{xs[1]} {copy[1]}");
+
+    // a slice is a view: writes go to the array
+    var small = [7, 8, 9];
+    fill(small[1..], 0);
+    io::println("{small[0]} {small[1]} {small[2]}");
+
+    val back = reversed([1, 2, 3]);
+    io::println("{back[0]}{back[1]}{back[2]}");
+
+    val mixed = [1, 2.5, 3];
+    io::println(mixed[1] + mixed[2]);
+
+    var grid: [3][4]i32;
+    grid[1][2] = 7;
+    for row in grid {
+        for v in row {
+            io::print(v);
+        }
+        io::print(" ");
+    }
+    io::println(grid[0].len());
+
+    var points = [Point { x: 1, y: 2 }, Point { x: 3, y: 4 }];
+    points[1].x = 30;
+    for i, p in points {
+        io::print("{i}:({p.x},{p.y}) ");
+    }
+    io::println();
+
+    val words: []string = ["alpha", "beta", "gamma"];
+    for word in words {
+        io::print("{word.len()}");
+    }
+    io::println();
+}

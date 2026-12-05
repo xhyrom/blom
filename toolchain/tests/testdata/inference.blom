@@ -1,4 +1,4 @@
-fun @native printf(format: string, ...) -> i32;
+import std/io;
 
 fun big() -> i64 {
     return 1 << 40;
@@ -13,5 +13,6 @@ fun @public main() {
     val letter = 'b';
     val flag = count > 2;
 
-    printf("%d %.1f %.1f %ld %s %c %d\n", count, ratio, mixed, wide, name, letter, flag);
+    val huge = 3_000_000_000;
+    io::println("{count} {ratio:.1} {mixed:.1} {wide} {name} {letter} {flag} {huge}");
 }

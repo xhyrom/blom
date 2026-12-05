@@ -1,0 +1,5 @@
+// expect-error: An interpolated string is temporary
+fun @public main() {
+    val x = 1;
+    val message = "x = {x}";
+}

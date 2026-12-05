@@ -1,4 +1,4 @@
-fun @native printf(format: string, ...) -> i32;
+fun @native printf(format: cstr, ...) -> i32;
 
 fun greet(times: i32) {
     if times <= 0 {

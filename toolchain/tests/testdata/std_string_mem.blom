@@ -8,7 +8,7 @@ import std/process;
 
 fun @public main() {
     var text = string::Builder::new();
-    for var i = 0; i < 20; i += 1 {
+    for i in 0..20 {
         text.push_i64(i);
         text.push_char(',');
     }
@@ -16,27 +16,42 @@ fun @public main() {
     text.push_f64(2.5);
     io::println(text.as_string());
     io::println(text.len());
-    text.free();
 
-    io::println(string::equal("a", "a"));
-    io::println(string::compare("a", "b") < 0);
-    io::println(string::starts_with("blomster", "blom"));
-    io::println(string::ends_with("blomster", "ster"));
-    io::println(string::contains("blomster", "mst"));
-    io::println(string::index_of("hello world", "world"));
-    io::println(string::index_of("hello world", "mars"));
-    io::println(string::parse_i64("  -1234"));
-    io::println(string::at("abc", 1));
+    val kept = text.to_string();
+    text.free();
+    io::println(kept == "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,done 2.5");
+    string::free(kept);
+
+    io::println(string::compare("a", "b") < 0 && string::compare("b", "a") > 0 && string::compare("ab", "ab") == 0);
+    io::println("blomster".starts_with("blom") && "blomster".ends_with("ster") && "blomster".contains("mst"));
+    io::println("hello world".find("world"));
+    io::println("hello world".find("mars"));
+    io::println("  padded\t\n".trim());
+    io::println("banana".count('a'));
+
+    var number: i64 = 0;
+    io::println(" -1234 ".parse_i64(&number) && number == -1234);
+    io::println("12a".parse_i64(&number) || "".parse_i64(&number) || "-".parse_i64(&number));
+
+    var parts = "a,bb,,c".split(",");
+    var part = "";
+    var pieces = 0;
+    while parts.next(&part) {
+        io::print("<{part}>");
+        pieces += 1;
+    }
+    io::println(" {pieces}");
+
     io::println(string::to_upper('q'));
     io::println(string::is_digit('7') && !string::is_alpha('7') && string::is_space(' '));
 
-    val copy = string::copy("copied");
-    io::println(copy);
-    mem::free(copy as void*);
+    val c = string::to_cstr("to c");
+    io::println(string::from_cstr(c));
+    mem::free(c as void*);
 
     val bytes = mem::zeroed(8) as u8*;
     mem::set(bytes, 7, 4);
-    io::println(*(bytes + 3) as i32 + *(bytes + 4) as i32);
+    io::println(bytes[3] as i32 + bytes[4] as i32);
     io::println(mem::is_null(mem::null()));
     mem::free(bytes);
 
@@ -44,7 +59,7 @@ fun @public main() {
     var again = random::Random::new(7);
     var sum: i64 = 0;
     var same = true;
-    for var i = 0; i < 1000; i += 1 {
+    for i in 0..1000 {
         val roll = rng.range(1, 7);
         if roll < 1 || roll > 6 {
             io::println("out of range");
@@ -59,6 +74,6 @@ fun @public main() {
     io::println(time::now_ms() - start >= 20);
     io::println(time::unix() > 1_700_000_000);
 
-    io::println(process::has_env("BLOM_SURELY_UNSET") || string::equal(process::env("BLOM_SURELY_UNSET"), ""));
+    io::println(!process::has_env("BLOM_SURELY_UNSET") && process::env("BLOM_SURELY_UNSET") == "");
     process::exit(3);
 }

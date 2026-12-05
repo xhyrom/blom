@@ -1,4 +1,4 @@
-fun @native printf(format: string, ...) -> i32;
+fun @native printf(format: cstr, ...) -> i32;
 fun @native malloc(size: u64) -> void*;
 fun @native free(pointer: void*);
 

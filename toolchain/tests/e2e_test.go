@@ -28,6 +28,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -192,6 +193,9 @@ func TestPrograms(t *testing.T) {
 					t.Fatalf("running program: %v", err)
 				}
 				exit = exitErr.ExitCode()
+				if status, ok := exitErr.Sys().(syscall.WaitStatus); ok && status.Signaled() {
+					exit = 128 + int(status.Signal()) // like a shell reports it
+				}
 			}
 
 			if exit != exp.exit {
