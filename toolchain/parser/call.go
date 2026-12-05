@@ -38,6 +38,11 @@ func (p *Parser) parseFunctionCall(left ast.Node) *ast.FunctionCall {
 
 	args := make([]ast.Node, 0)
 
+	// parentheses lift the condition restriction on struct literals
+	previous := p.noStructLiteral
+	p.noStructLiteral = false
+	defer func() { p.noStructLiteral = previous }()
+
 	for p.Current().Kind != tokens.RightParenthesis {
 		arg := p.parseExpression()
 		if arg == nil {
@@ -71,6 +76,11 @@ func (p *Parser) parseMethodCall(left *ast.Field) *ast.MethodCall {
 	p.Consume()
 
 	args := make([]ast.Node, 0)
+
+	// parentheses lift the condition restriction on struct literals
+	previous := p.noStructLiteral
+	p.noStructLiteral = false
+	defer func() { p.noStructLiteral = previous }()
 
 	for p.Current().Kind != tokens.RightParenthesis {
 		arg := p.parseExpression()

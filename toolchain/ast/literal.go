@@ -6,7 +6,15 @@ import (
 
 type IdentifierLiteral struct {
 	Value string
-	Loc   tokens.Location
+	// TypeArgs are explicit type arguments in a path: `List<i32>::new`,
+	// `max<i64>(a, b)`.
+	TypeArgs []Type
+	Loc      tokens.Location
+}
+
+// Display formats the segment with its type arguments.
+func (l IdentifierLiteral) Display() string {
+	return l.Value + InternTypeArgs(l.TypeArgs).String()
 }
 
 func (l IdentifierLiteral) Kind() NodeKind {

@@ -22,7 +22,13 @@ func (p *Parser) parseStruct() *ast.StructDeclaration {
 
 	name := p.Consume()
 
+	var typeParams []string
+	if p.Current().Kind == tokens.LessThan {
+		typeParams = p.parseTypeParams()
+	}
+
 	declaration := &ast.StructDeclaration{
+		TypeParams: typeParams,
 		Path: ast.Path{
 			Segments: []ast.IdentifierLiteral{{Value: name.Value, Loc: name.Location}},
 			Loc:      name.Location,
@@ -88,7 +94,7 @@ func (p *Parser) parseStructLiteral(name ast.Node) ast.Node {
 	}
 
 	literal := &ast.StructLiteral{
-		Type: ast.StructType{Name: path.Dotify()},
+		Type: ast.StructType{Name: path.Plain(), Args: ast.InternTypeArgs(path.Last().TypeArgs)},
 		Loc:  path.Segments[0].Loc,
 	}
 
