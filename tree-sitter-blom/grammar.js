@@ -43,6 +43,7 @@ const PRIMITIVE_TYPES = [
   "bool",
   "char",
   "string",
+  "cstr",
   "void",
 ];
 
@@ -151,6 +152,7 @@ module.exports = grammar({
         $.if_statement,
         $.while_statement,
         $.for_statement,
+        $.for_in_statement,
         $.break_statement,
         $.continue_statement,
         $.return_statement,
@@ -196,6 +198,23 @@ module.exports = grammar({
         field("body", $.block),
       ),
 
+    // for i in 0..10 { }
+    // for c in text { }
+    // for i, x in xs { }
+    for_in_statement: ($) =>
+      seq(
+        "for",
+        optional(seq(field("index", $.identifier), ",")),
+        field("value", $.identifier),
+        "in",
+        field("iterable", choice($._expression, $.range_expression)),
+        field("body", $.block),
+      ),
+
+    // A half-open range, only valid as the iterable of a for-in loop.
+    range_expression: ($) =>
+      seq(field("start", $._expression), "..", field("end", $._expression)),
+
     break_statement: (_) => seq("break", ";"),
 
     continue_statement: (_) => seq("continue", ";"),
@@ -215,8 +234,11 @@ module.exports = grammar({
         $.cast_expression,
         $.unary_expression,
         $.call_expression,
+        $.index_expression,
+        $.slice_expression,
         $.field_expression,
         $.struct_expression,
+        $.array_expression,
         $.sizeof_expression,
         $.parenthesized_expression,
         $.scoped_identifier,
@@ -322,6 +344,32 @@ module.exports = grammar({
     argument_list: ($) =>
       seq("(", optional(commaSep1($._expression)), optional(","), ")"),
 
+    // a[i]
+    index_expression: ($) =>
+      prec(
+        PREC.call,
+        seq(
+          field("value", $._expression),
+          "[",
+          field("index", $._expression),
+          "]",
+        ),
+      ),
+
+    // s[a..b], s[a..], s[..b], s[..]
+    slice_expression: ($) =>
+      prec(
+        PREC.call,
+        seq(
+          field("value", $._expression),
+          "[",
+          optional(field("start", $._expression)),
+          "..",
+          optional(field("end", $._expression)),
+          "]",
+        ),
+      ),
+
     field_expression: ($) =>
       prec.left(
         PREC.member,
@@ -371,6 +419,10 @@ module.exports = grammar({
         field("value", $._expression),
       ),
 
+    // [1, 2, 3]
+    array_expression: ($) =>
+      seq("[", optional(commaSep1($._expression)), optional(","), "]"),
+
     sizeof_expression: ($) =>
       seq("sizeof", "(", field("type", $._type), ")"),
 
@@ -384,6 +436,8 @@ module.exports = grammar({
         alias($.identifier, $.type_identifier),
         $.scoped_type_identifier,
         $.pointer_type,
+        $.array_type,
+        $.slice_type,
       ),
 
     primitive_type: (_) => choice(...PRIMITIVE_TYPES),
@@ -399,6 +453,23 @@ module.exports = grammar({
     // Pointers are postfix: `i32*`, `u8**`, `geo::Vec2*`.
     pointer_type: ($) =>
       prec.dynamic(-1, prec(PREC.cast, seq(field("type", $._type), "*"))),
+
+    // A fixed-size array: `[3]i32`. A trailing `*` belongs to the element
+    // type (`[3]i32*` is an array of pointers).
+    array_type: ($) =>
+      prec(
+        PREC.cast - 1,
+        seq(
+          "[",
+          field("length", $.integer_literal),
+          "]",
+          field("element", $._type),
+        ),
+      ),
+
+    // A slice: `[]u8`.
+    slice_type: ($) =>
+      prec(PREC.cast - 1, seq("[", "]", field("element", $._type))),
 
     // Literals
 
@@ -433,18 +504,35 @@ module.exports = grammar({
         token.immediate("'"),
       ),
 
-    // strings may span lines
+    // Strings may span lines and embed `{expression}` or
+    // `{expression:spec}`; `{{` and `}}` are literal braces.
     string_literal: ($) =>
       seq(
         '"',
         repeat(
           choice(
-            alias(token.immediate(prec(1, /[^"\\]+/)), $.string_content),
+            alias(token.immediate(prec(1, /[^"\\{}]+/)), $.string_content),
             $.escape_sequence,
+            alias(token.immediate(choice("{{", "}}")), $.escape_sequence),
+            $.interpolation,
           ),
         ),
         token.immediate('"'),
       ),
+
+    // The compiler reads an interpolation up to the first `}`, so the
+    // expression can't hold braces (struct literals, nested interpolations);
+    // the format spec follows a single `:`.
+    interpolation: ($) =>
+      seq(
+        token.immediate("{"),
+        field("expression", $._expression),
+        optional(seq(":", field("format_spec", $.format_spec))),
+        "}",
+      ),
+
+    // printf-like: `.2`, `5`, `-8`, `x`, `o`, `e`
+    format_spec: (_) => token.immediate(/[^}"\n]+/),
 
     boolean_literal: (_) => choice("true", "false"),
 
