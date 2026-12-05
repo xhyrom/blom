@@ -18,6 +18,7 @@ const (
 	TypeCodeFloat32 TypeCode = "f"
 	TypeCodeFloat64 TypeCode = "d"
 	TypeCodeString  TypeCode = "S"
+	TypeCodeCString TypeCode = "K"
 	TypeCodeNull    TypeCode = "n"
 
 	// compound types
@@ -40,6 +41,7 @@ var TypeCodeMap = map[string]TypeCode{
 	"f32":    TypeCodeFloat32,
 	"f64":    TypeCodeFloat64,
 	"string": TypeCodeString,
+	"cstr":   TypeCodeCString,
 	"null":   TypeCodeNull,
 }
 
@@ -58,5 +60,6 @@ var ReverseTypeCodeMap = map[TypeCode]string{
 	TypeCodeFloat32: "f32",
 	TypeCodeFloat64: "f64",
 	TypeCodeString:  "string",
+	TypeCodeCString: "cstr",
 	TypeCodeNull:    "null",
 }

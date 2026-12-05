@@ -135,7 +135,6 @@ func printHelp() {
 	fmt.Println()
 	fmt.Println("Options:")
 	fmt.Println("  -compact     Display AST in a more compact format")
-	fmt.Println("  -pretty      Display AST in a tree-like structure")
 	fmt.Println("  -analyze     Run semantic analysis before displaying AST")
 	fmt.Println("  -no-color    Disable colored output")
 	fmt.Println("  -stdin       Read from standard input instead of files")

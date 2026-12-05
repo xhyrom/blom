@@ -18,7 +18,7 @@ type operand struct {
 // class is the QBE base type a value of t lives in.
 func class(t ast.Type) ir.Basic {
 	switch t {
-	case ast.Int64, ast.UnsignedInt64, ast.String:
+	case ast.Int64, ast.UnsignedInt64, ast.String, ast.CString:
 		return ir.Long
 	case ast.Float32:
 		return ir.Single
@@ -27,7 +27,7 @@ func class(t ast.Type) ir.Basic {
 	}
 
 	// structs are handled by address, like QBE aggregates
-	if t.IsPointer() || t.IsFunction() || isStruct(t) {
+	if t.IsPointer() || t.IsFunction() || isAggregate(t) {
 		return ir.Long
 	}
 
@@ -70,12 +70,29 @@ func isFloat(t ast.Type) bool {
 }
 
 func isAddress(t ast.Type) bool {
-	return t.IsPointer() || t == ast.String || t.IsFunction()
+	return t.IsPointer() || t == ast.CString || t.IsFunction()
 }
 
 func isStruct(t ast.Type) bool {
 	_, ok := t.(ast.StructType)
 	return ok
+}
+
+// isFat reports whether t is a {pointer, length} pair (strings).
+func isFat(t ast.Type) bool {
+	_, slice := t.(ast.SliceType)
+	return t == ast.String || slice
+}
+
+func isArray(t ast.Type) bool {
+	_, ok := t.(ast.ArrayType)
+	return ok
+}
+
+// isAggregate reports whether values of t live in memory and are handled by
+// address (structs and fat pointers).
+func isAggregate(t ast.Type) bool {
+	return isStruct(t) || isFat(t) || isArray(t)
 }
 
 // rank orders numeric types for the usual arithmetic conversions.
@@ -130,6 +147,16 @@ func (c *Codegen) convert(op operand, to ast.Type) operand {
 	from := op.typ
 	if from.Equal(to) {
 		return op
+	}
+
+	// strings and byte slices share a representation
+	if isFat(from) && isFat(to) {
+		return operand{value: op.value, typ: to}
+	}
+
+	// an array viewed as a slice
+	if array, ok := from.(ast.ArrayType); ok && isFat(to) {
+		return c.makeFat(op.value, ir.Int(int64(array.Length)), to)
 	}
 
 	result := func(v ir.Value) operand { return operand{value: v, typ: to} }

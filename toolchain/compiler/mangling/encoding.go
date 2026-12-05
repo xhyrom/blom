@@ -70,6 +70,13 @@ func (e *Encoder) encodeType(t ast.Type) string {
 		return sb.String()
 	}
 
+	switch t := t.(type) {
+	case ast.SliceType:
+		return "Q" + e.encodeType(t.Element)
+	case ast.ArrayType:
+		return fmt.Sprintf("A%d_%s", t.Length, e.encodeType(t.Element))
+	}
+
 	// structs: X<length><dotted name>, symbols can't contain '::'
 	if structType, ok := t.(ast.StructType); ok {
 		return fmt.Sprintf("X%d%s", len(structType.Name), structType.Name)
