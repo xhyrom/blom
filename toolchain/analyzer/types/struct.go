@@ -34,7 +34,10 @@ func (a *TypeAnalyzer) validateType(t ast.Type, at ast.Node) {
 	case ast.SliceType:
 		a.validateType(t.Element, at)
 	case ast.StructType:
-		if _, ok := a.StructManager.Get(t); !ok {
+		for _, arg := range t.Args.List() {
+			a.validateType(arg, at)
+		}
+		if _, ok := a.lookupStruct(t, at); !ok {
 			dbg := debug.NewSourceLocationFromNode(a.Source, at)
 			dbg.ThrowError(fmt.Sprintf("Unknown type '%s'", t), true)
 		}
@@ -42,7 +45,7 @@ func (a *TypeAnalyzer) validateType(t ast.Type, at ast.Node) {
 }
 
 func (a *TypeAnalyzer) structOf(t ast.StructType, at ast.Node) *ast.StructDeclaration {
-	declaration, ok := a.StructManager.Get(t)
+	declaration, ok := a.lookupStruct(t, at)
 	if !ok {
 		dbg := debug.NewSourceLocationFromNode(a.Source, at)
 		dbg.ThrowError(fmt.Sprintf("Unknown type '%s'", t), true)
@@ -124,6 +127,9 @@ func (a *TypeAnalyzer) analyzeMethodCall(call *ast.MethodCall) ast.Type {
 	}
 
 	methods := a.StructManager.Methods(receiverType, name.Value)
+	if len(methods) == 0 {
+		methods = a.genericMethods(receiverType, name.Value, name)
+	}
 
 	if len(methods) == 0 {
 		if structType, ok := manager.Receiver(receiverType).(ast.StructType); ok {
