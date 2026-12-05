@@ -1,0 +1,117 @@
+================================================================================
+Primitive types
+================================================================================
+
+fun f(a: i8, b: u8, c: i16, d: u16, e: i32, f: u32, g: i64, h: u64, i: f32, j: f64, k: bool, l: char, m: string) -> void {
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list
+      (parameter
+        name: (identifier)
+        type: (primitive_type))
+      (parameter
+        name: (identifier)
+        type: (primitive_type))
+      (parameter
+        name: (identifier)
+        type: (primitive_type))
+      (parameter
+        name: (identifier)
+        type: (primitive_type))
+      (parameter
+        name: (identifier)
+        type: (primitive_type))
+      (parameter
+        name: (identifier)
+        type: (primitive_type))
+      (parameter
+        name: (identifier)
+        type: (primitive_type))
+      (parameter
+        name: (identifier)
+        type: (primitive_type))
+      (parameter
+        name: (identifier)
+        type: (primitive_type))
+      (parameter
+        name: (identifier)
+        type: (primitive_type))
+      (parameter
+        name: (identifier)
+        type: (primitive_type))
+      (parameter
+        name: (identifier)
+        type: (primitive_type))
+      (parameter
+        name: (identifier)
+        type: (primitive_type)))
+    return_type: (primitive_type)
+    body: (block)))
+
+================================================================================
+Pointer types
+================================================================================
+
+fun f(a: i32*, b: u8**, c: void*, d: Vec2*) {
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list
+      (parameter
+        name: (identifier)
+        type: (pointer_type
+          type: (primitive_type)))
+      (parameter
+        name: (identifier)
+        type: (pointer_type
+          type: (pointer_type
+            type: (primitive_type))))
+      (parameter
+        name: (identifier)
+        type: (pointer_type
+          type: (primitive_type)))
+      (parameter
+        name: (identifier)
+        type: (pointer_type
+          type: (type_identifier))))
+    body: (block)))
+
+================================================================================
+Struct types
+================================================================================
+
+fun f(a: Vec2, b: geo::Vec2, c: a::b::Point*) {
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list
+      (parameter
+        name: (identifier)
+        type: (type_identifier))
+      (parameter
+        name: (identifier)
+        type: (scoped_type_identifier
+          path: (identifier)
+          name: (type_identifier)))
+      (parameter
+        name: (identifier)
+        type: (pointer_type
+          type: (scoped_type_identifier
+            path: (scoped_identifier
+              path: (identifier)
+              name: (identifier))
+            name: (type_identifier)))))
+    body: (block)))

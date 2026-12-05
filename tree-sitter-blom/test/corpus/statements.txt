@@ -1,0 +1,220 @@
+================================================================================
+Variable declarations
+================================================================================
+
+fun f() {
+    var x: i32 = 5;
+    var y = 2.5;
+    var z: i64;
+    val name = "blom";
+    var p: Node* = &node;
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (variable_declaration
+        name: (identifier)
+        type: (primitive_type)
+        value: (integer_literal))
+      (variable_declaration
+        name: (identifier)
+        value: (float_literal))
+      (variable_declaration
+        name: (identifier)
+        type: (primitive_type))
+      (variable_declaration
+        name: (identifier)
+        value: (string_literal
+          (string_content)))
+      (variable_declaration
+        name: (identifier)
+        type: (pointer_type
+          type: (type_identifier))
+        value: (unary_expression
+          operand: (identifier))))))
+
+================================================================================
+If, else if, else
+================================================================================
+
+fun f() {
+    if a < b {
+        x = 1;
+    } else if a == b {
+        x = 2;
+    } else {
+        x = 3;
+    }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (if_statement
+        condition: (binary_expression
+          left: (identifier)
+          right: (identifier))
+        consequence: (block
+          (expression_statement
+            (assignment_expression
+              left: (identifier)
+              right: (integer_literal))))
+        alternative: (if_statement
+          condition: (binary_expression
+            left: (identifier)
+            right: (identifier))
+          consequence: (block
+            (expression_statement
+              (assignment_expression
+                left: (identifier)
+                right: (integer_literal))))
+          alternative: (block
+            (expression_statement
+              (assignment_expression
+                left: (identifier)
+                right: (integer_literal)))))))))
+
+================================================================================
+While loop
+================================================================================
+
+fun f() {
+    while running {
+        tick();
+    }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (while_statement
+        condition: (identifier)
+        body: (block
+          (expression_statement
+            (call_expression
+              function: (identifier)
+              arguments: (argument_list))))))))
+
+================================================================================
+For loops
+================================================================================
+
+fun f() {
+    for var i = 0; i < 10; i += 1 {
+        continue;
+    }
+    for i < 10; i += 1 {
+        break;
+    }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (for_statement
+        initializer: (variable_declaration
+          name: (identifier)
+          value: (integer_literal))
+        condition: (binary_expression
+          left: (identifier)
+          right: (integer_literal))
+        update: (compound_assignment_expression
+          left: (identifier)
+          right: (integer_literal))
+        body: (block
+          (continue_statement)))
+      (for_statement
+        condition: (binary_expression
+          left: (identifier)
+          right: (integer_literal))
+        update: (compound_assignment_expression
+          left: (identifier)
+          right: (integer_literal))
+        body: (block
+          (break_statement))))))
+
+================================================================================
+Return, nested blocks and expression statements
+================================================================================
+
+fun f() -> i32 {
+    {
+        val inner = 1;
+        g(inner);
+    }
+    return;
+    return 42;
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    return_type: (primitive_type)
+    body: (block
+      (block
+        (variable_declaration
+          name: (identifier)
+          value: (integer_literal))
+        (expression_statement
+          (call_expression
+            function: (identifier)
+            arguments: (argument_list
+              (identifier)))))
+      (return_statement)
+      (return_statement
+        (integer_literal)))))
+
+================================================================================
+Struct literal in a parenthesized condition
+================================================================================
+
+fun f() {
+    if (Vec2 { x: 1.0 }).x > 0.0 {
+    }
+    while ready {
+    }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (if_statement
+        condition: (binary_expression
+          left: (field_expression
+            value: (parenthesized_expression
+              (struct_expression
+                name: (type_identifier)
+                body: (field_initializer_list
+                  (field_initializer
+                    name: (field_identifier)
+                    value: (float_literal)))))
+            field: (field_identifier))
+          right: (float_literal))
+        consequence: (block))
+      (while_statement
+        condition: (identifier)
+        body: (block)))))
