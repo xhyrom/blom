@@ -3,6 +3,7 @@ package mangling
 import (
 	"blom/ast"
 	"fmt"
+	"hash/fnv"
 	"strconv"
 	"strings"
 )
@@ -14,21 +15,24 @@ func NewEncoder() *Encoder {
 	return &Encoder{}
 }
 
-// format: _Z + nameLength + name + paramTypes + _R + returnType
-func (e *Encoder) EncodeFunctionName(name string, params []ast.Type, returnType ast.Type) MangledName {
+// format: _Z + name + paramTypes + _R + returnType, where a nested name is
+// N<length><component>...E and a component with type arguments is followed
+// by I<types>E (`List<i32>::push` -> N4ListIiE4pushE).
+func (e *Encoder) EncodeFunctionName(path ast.Path, params []ast.Type, returnType ast.Type) MangledName {
 	var sb strings.Builder
 
 	sb.WriteString("_Z")
 
-	components := strings.Split(name, ".")
-	if len(components) > 1 {
+	if len(path.Segments) > 1 || path.HasTypeArgs() {
 		sb.WriteString("N")
-		for _, component := range components {
-			sb.WriteString(strconv.Itoa(len(component)))
-			sb.WriteString(component)
+		for _, segment := range path.Segments {
+			sb.WriteString(strconv.Itoa(len(segment.Value)))
+			sb.WriteString(segment.Value)
+			sb.WriteString(e.encodeArgs(segment.TypeArgs))
 		}
 		sb.WriteString("E")
 	} else {
+		name := path.Plain()
 		sb.WriteString(strconv.Itoa(len(name)))
 		sb.WriteString(name)
 	}
@@ -44,7 +48,39 @@ func (e *Encoder) EncodeFunctionName(name string, params []ast.Type, returnType 
 	sb.WriteString("_R")
 	sb.WriteString(string(e.encodeType(returnType)))
 
-	return MangledName(sb.String())
+	return MangledName(Shorten(sb.String()))
+}
+
+// MaxSymbolLength keeps symbols within qbe's 80 byte identifier limit.
+const MaxSymbolLength = 72
+
+// Shorten keeps long names (from generics) within MaxSymbolLength: a
+// readable prefix and a hash of the whole name. Shortened symbols can't be
+// demangled.
+func Shorten(name string) string {
+	if len(name) <= MaxSymbolLength {
+		return name
+	}
+
+	hash := fnv.New64a()
+	hash.Write([]byte(name))
+	suffix := fmt.Sprintf(".h%016x", hash.Sum64())
+
+	return name[:MaxSymbolLength-len(suffix)] + suffix
+}
+
+func (e *Encoder) encodeArgs(args []ast.Type) string {
+	if len(args) == 0 {
+		return ""
+	}
+
+	var sb strings.Builder
+	sb.WriteString("I")
+	for _, arg := range args {
+		sb.WriteString(e.encodeType(arg))
+	}
+	sb.WriteString("E")
+	return sb.String()
 }
 
 func (e *Encoder) encodeType(t ast.Type) string {
@@ -79,7 +115,7 @@ func (e *Encoder) encodeType(t ast.Type) string {
 
 	// structs: X<length><dotted name>, symbols can't contain '::'
 	if structType, ok := t.(ast.StructType); ok {
-		return fmt.Sprintf("X%d%s", len(structType.Name), structType.Name)
+		return fmt.Sprintf("X%d%s", len(structType.Name), structType.Name) + e.encodeArgs(structType.Args.List())
 	}
 
 	// basic type

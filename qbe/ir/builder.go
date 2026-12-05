@@ -71,6 +71,10 @@ func sanitize(hint, fallback string) string {
 	if s == "" {
 		return fallback
 	}
+	// qbe limits identifiers to 80 bytes; leave room for the ".N" suffix
+	if len(s) > 48 {
+		s = s[:48]
+	}
 	return s
 }
 
