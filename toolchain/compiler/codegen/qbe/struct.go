@@ -2,6 +2,7 @@ package qbe
 
 import (
 	"blom/ast"
+	"blom/compiler/mangling"
 	"fmt"
 	"strings"
 
@@ -18,17 +19,17 @@ type layout struct {
 }
 
 func (c *Codegen) layoutOf(t ast.StructType) *layout {
-	if l, ok := c.layouts[t.Name]; ok {
+	if l, ok := c.layouts[t.Key()]; ok {
 		return l
 	}
 
-	declaration, ok := c.structs[t.Name]
+	declaration, ok := c.structs[t.Key()]
 	if !ok {
 		panic(fmt.Sprintf("codegen: unknown struct %s (this is a compiler bug)", t))
 	}
 
 	l := &layout{
-		aggregate: &ir.Aggregate{Name: strings.ReplaceAll(t.Name, ".", "_")},
+		aggregate: &ir.Aggregate{Name: c.aggregateName(t.Key())},
 		offsets:   make(map[string]uint64),
 		fields:    make(map[string]ast.Type),
 		align:     1,
@@ -53,7 +54,7 @@ func (c *Codegen) layoutOf(t ast.StructType) *layout {
 		l.aggregate.Fields = []ir.Field{{Type: ir.Byte}}
 	}
 
-	c.layouts[t.Name] = l
+	c.layouts[t.Key()] = l
 	c.module.AddType(l.aggregate)
 	return l
 }
@@ -186,7 +187,7 @@ func (c *Codegen) zeroFill(t ast.Type, address ir.Value) {
 	}
 
 	l := c.layoutOf(s)
-	for _, field := range c.structs[s.Name].Fields {
+	for _, field := range c.structs[s.Key()].Fields {
 		c.zeroFill(field.Type, c.offset(address, l.offsets[field.Name.Value]))
 	}
 }
@@ -208,7 +209,7 @@ func (c *Codegen) structLiteral(literal *ast.StructLiteral) operand {
 		given[field.Name.Value] = true
 	}
 
-	for _, field := range c.structs[literal.Type.Name].Fields {
+	for _, field := range c.structs[literal.Type.Key()].Fields {
 		if !given[field.Name.Value] {
 			c.zeroFill(field.Type, c.offset(address, l.offsets[field.Name.Value]))
 		}
@@ -241,4 +242,28 @@ func (c *Codegen) fieldAddress(field *ast.Field) (ir.Value, ast.Type) {
 	name := field.Member.(*ast.IdentifierLiteral).Value
 
 	return c.offset(base.value, l.offsets[name]), l.fields[name]
+}
+
+// aggregateName turns a struct key (`std.list.List<i32>`) into a QBE type
+// name.
+func (c *Codegen) aggregateName(key string) string {
+	var sb strings.Builder
+	for _, r := range key {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '_':
+			sb.WriteRune(r)
+		case r == '*':
+			sb.WriteString("_p")
+		case r == '<':
+			sb.WriteString("_L")
+		case r == '>':
+			sb.WriteString("_J")
+		default:
+			sb.WriteRune('_')
+		}
+	}
+	if c.ShortSymbols {
+		return mangling.Shorten(sb.String())
+	}
+	return sb.String()
 }

@@ -45,7 +45,7 @@ fun @public main() {
 }
 ```
 
-More in [`examples/`](examples): FizzBuzz, an ASCII Mandelbrot, Conway's Game of Life (`blom run examples/game_of_life.blom --animate`), a prime sieve, bouncing particles and a word counter.
+More in [`examples/`](examples): FizzBuzz, an ASCII Mandelbrot, Conway's Game of Life (`blom run examples/game_of_life.blom --animate`), a prime sieve, bouncing particles, word statistics, word frequencies with a hash map and a maze solved by breadth-first search.
 
 ## Standard library
 
@@ -58,12 +58,19 @@ More in [`examples/`](examples): FizzBuzz, an ASCII Mandelbrot, Conway's Game of
 | `std/random` | a seedable xorshift `random::Random` with `range`, `float` and `chance` |
 | `std/time` | monotonic `now_ns`/`now_ms`, `unix`, `sleep_ms` |
 | `std/process` | `exit`, `env` |
+| `std/list` | `list::List<T>`: a growable array with `push`, `pop`, `insert`, `remove`, `contains`, `sort`, `reverse` and slicing |
+| `std/map` | `map::Map<K, V>`: a hash map with `insert`, `get`, `get_or`, `entry`, `remove` and iteration over entries |
+| `std/set` | `set::Set<T>`: a hash set with `union`, `intersection` and `difference` |
+| `std/deque` | `deque::Deque<T>`: a ring buffer with `push_front`/`push_back` and `pop_front`/`pop_back` |
+| `std/hash` | `hash()` for every primitive and string, and `hash::combine` for your own keys |
+
+Generics are monomorphized (`struct List<T>`, `fun max<T>(a: T, b: T) -> T`, with inference); on structs `==` and `<` call the `equals` and `compare` methods, and anything with `iter()`/`next()` works in `for ... in`.
 
 Strings are `{pointer, length}` views with `s.len()`, `s[i]`, `s[a..b]` and `==` built in; `"x = {x:.2}"` interpolates. Arrays (`[4]i32`) and slices (`[]i32`) are bounds checked. C strings are a separate `cstr` type.
 
 ## Getting started
 
-You need [Go](https://go.dev), [QBE](https://c9x.me/compile/) and a C compiler (`cc`) for assembling and linking.
+You need [Go](https://go.dev), [QBE](https://c9x.me/compile/) 1.3 or newer and a C compiler (`cc`) for assembling and linking. (QBE 1.2 works too, but limits names to 80 characters, so long generic symbols get shortened.)
 
 ```sh
 go build -o bin/blom ./toolchain/cmd/blom

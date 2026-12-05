@@ -1,0 +1,84 @@
+import std/io;
+import std/list;
+import std/map;
+import std/set;
+import std/deque;
+import std/hash;
+
+struct Point { x: i32, y: i32 }
+
+fun Point::hash(self: Point) -> u64 {
+    return hash::combine(self.x.hash(), self.y.hash());
+}
+
+fun Point::equals(self: Point, other: Point) -> bool {
+    return self.x == other.x && self.y == other.y;
+}
+
+fun @public main() {
+    var numbers = list::List<i64>::from([5, 3, 9, 1, 7]);
+    numbers.push(4);
+    numbers.sort();
+    for i, n in numbers {
+        io::print("{i}:{n} ");
+    }
+    io::println("| len {numbers.len()} contains 9: {numbers.contains(9)} index of 7: {numbers.index_of(7)}");
+    numbers.insert(0, 100);
+    numbers.remove(1);
+    numbers.reverse();
+    io::println("first {numbers.first()} last {numbers.last()} pop {numbers.pop()}");
+    numbers.free();
+
+    var words = list::List<string>::from(["pear", "apple", "fig", "banana"]);
+    words.sort();
+    for w in words { io::print("{w} "); }
+    io::println();
+
+    var counts = map::Map<string, i64>::new();
+    val text = "the cat and the dog and the bird";
+    var parts = text.split(" ");
+    var word = "";
+    while parts.next(&word) {
+        *counts.entry(word, 0) += 1;
+    }
+    io::println("the={counts.get_or("the", 0)} and={counts.get_or("and", 0)} fish={counts.get_or("fish", 0)} len={counts.len()}");
+    var total: i64 = 0;
+    for entry in counts {
+        total += entry.value;
+    }
+    io::println("total {total}");
+    counts.remove("the");
+    io::println("{counts.contains("the")} {counts.len()}");
+
+    var big = map::Map<i64, i64>::new();
+    for i in 0..10000 {
+        big.insert(i, i * i);
+    }
+    for i in 0..5000 {
+        big.remove(i * 2);
+    }
+    io::println("big {big.len()} {big.get_or(9999, -1)} {big.get_or(9998, -1)}");
+    big.free();
+
+    var visited = set::Set<Point>::new();
+    visited.insert(Point { x: 1, y: 2 });
+    visited.insert(Point { x: 1, y: 2 });
+    visited.insert(Point { x: 3, y: 4 });
+    io::println("points {visited.len()} {visited.contains(Point { x: 3, y: 4 })} {visited.contains(Point { x: 0, y: 0 })}");
+
+    var a = set::Set<i32>::from([1, 2, 3, 4]);
+    var b = set::Set<i32>::from([3, 4, 5]);
+    var both = a.intersection(&b);
+    var either = a.union(&b);
+    var only = a.difference(&b);
+    io::println("sets {both.len()} {either.len()} {only.len()} {only.contains(1)}");
+
+    var queue = deque::Deque<i32>::new();
+    for i in 0..5 {
+        queue.push_back(i);
+        queue.push_front(-i);
+    }
+    io::print("deque ");
+    for x in queue { io::print("{x} "); }
+    io::println("| {queue.pop_front()} {queue.pop_back()} {queue.len()}");
+}

@@ -1,0 +1,65 @@
+import std/io;
+import std/mem;
+
+struct Pair<A, B> {
+    first: A,
+    second: B,
+}
+
+fun Pair<A, B>::swap(self: Pair<A, B>) -> Pair<B, A> {
+    return Pair<B, A> { first: self.second, second: self.first };
+}
+
+fun max<T>(a: T, b: T) -> T {
+    if a > b {
+        return a;
+    }
+    return b;
+}
+
+struct Stack<T> {
+    items: T*,
+    len: i64,
+    cap: i64,
+}
+
+fun Stack<T>::new() -> Stack<T> {
+    return Stack<T> { items: mem::alloc(4 * sizeof(T)) as T*, len: 0, cap: 4 };
+}
+
+fun Stack<T>::push(self: Stack<T>*, value: T) {
+    if self.len == self.cap {
+        self.cap *= 2;
+        self.items = mem::resize(self.items, self.cap as u64 * sizeof(T)) as T*;
+    }
+    self.items[self.len] = value;
+    self.len += 1;
+}
+
+fun Stack<T>::pop(self: Stack<T>*) -> T {
+    self.len -= 1;
+    return self.items[self.len];
+}
+
+fun @public main() {
+    val p = Pair<i32, string> { first: 1, second: "one" };
+    val q = p.swap();
+    io::println("{q.first} {q.second}");
+    io::println("{max(3, 9)} {max(2.5, 1.0)} {max<i64>(1, 2)} {max(4, 7.5)}");
+
+    var numbers = Stack<i64>::new();
+    for i in 0..10 {
+        numbers.push(i * i);
+    }
+    io::println("{numbers.pop()} {numbers.pop()} {numbers.len}");
+
+    var words = Stack<string>::new();
+    words.push("hello");
+    words.push("world");
+    io::println("{words.pop()} {words.pop()}");
+
+    var nested = Stack<Pair<i32, f64>>::new();
+    nested.push(Pair<i32, f64> { first: 7, second: 0.5 });
+    val top = nested.pop();
+    io::println("{top.first} {top.second}");
+}

@@ -1,0 +1,10 @@
+0:1 1:3 2:4 3:5 4:7 5:9 | len 6 contains 9: true index of 7: 4
+first 9 last 100 pop 100
+apple banana fig pear 
+the=3 and=2 fish=0 len=5
+total 8
+false 4
+big 5000 99980001 -1
+points 2 true false
+sets 2 5 2 true
+deque -4 -3 -2 -1 0 0 1 2 3 4 | -4 4 8

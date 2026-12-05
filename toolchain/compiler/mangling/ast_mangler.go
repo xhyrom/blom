@@ -12,9 +12,16 @@ type ASTMangler struct {
 	functionNameMap map[*ast.FunctionDeclaration]string
 }
 
-func NewASTMangler() *ASTMangler {
+// NewASTMangler returns a mangler; short shortens long symbols for qbe
+// releases before 1.3.
+func NewASTMangler(short bool) *ASTMangler {
+	encoder := NewEncoder()
+	if short {
+		encoder = NewShortEncoder()
+	}
+
 	return &ASTMangler{
-		encoder:         NewEncoder(),
+		encoder:         encoder,
 		functionNameMap: make(map[*ast.FunctionDeclaration]string),
 	}
 }
@@ -31,7 +38,7 @@ func (m *ASTMangler) Mangle(program *ast.Program, analysisContext *types.Analysi
 			paramTypes[i] = param.Type
 		}
 
-		m.functionNameMap[fn] = string(m.encoder.EncodeFunctionName(fn.Path.Dotify(), paramTypes, fn.Return))
+		m.functionNameMap[fn] = string(m.encoder.EncodeFunctionName(fn.Path, paramTypes, fn.Return))
 	}
 
 	// rename calls first: they are looked up by their declaration

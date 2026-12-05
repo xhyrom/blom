@@ -1,0 +1,7 @@
+// expect-error: Operator '<' on 'Point' needs a method 'compare'
+struct Point { x: i32 }
+
+fun @public main() {
+    val a = Point { x: 1 };
+    val smaller = a < a;
+}

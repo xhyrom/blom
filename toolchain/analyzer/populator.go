@@ -36,6 +36,16 @@ func (a *Analyzer) populate() {
 }
 
 func (a *Analyzer) populateFunction(statement *ast.FunctionDeclaration) {
+	if statement.IsGeneric() {
+		if statement.Path.Plain() == "main" {
+			dbg := debug.NewSourceLocationFromNode(a.Source, statement)
+			dbg.ThrowError("'main' can't be generic", true)
+		}
+
+		a.Templates.AddFunction(statement)
+		return
+	}
+
 	fun, exists := a.FunctionManager.GetByDeclaration(statement)
 
 	if exists {
@@ -85,6 +95,16 @@ func (a *Analyzer) populateFunction(statement *ast.FunctionDeclaration) {
 }
 
 func (a *Analyzer) populateStruct(statement *ast.StructDeclaration) {
+	if statement.IsGeneric() {
+		if a.Templates.IsStruct(statement.Path.Plain()) {
+			dbg := debug.NewSourceLocationFromNode(a.Source, statement)
+			dbg.ThrowError(fmt.Sprintf("Struct '%s' has already been declared", statement.Type()), true)
+		}
+
+		a.Templates.AddStruct(statement)
+		return
+	}
+
 	if existing, exists := a.StructManager.Get(statement.Type()); exists {
 		dbg := debug.NewSourceLocationFromNode(a.Source, statement)
 		dbg.ThrowError(

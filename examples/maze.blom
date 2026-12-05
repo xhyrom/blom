@@ -1,0 +1,102 @@
+// Finds the shortest way through a maze with a breadth-first search, using
+// a queue (std/deque) and a map of where each cell was reached from.
+import std/io;
+import std/deque;
+import std/hash;
+import std/map;
+import std/string;
+
+struct Cell {
+    x: i64,
+    y: i64,
+}
+
+fun Cell::hash(self: Cell) -> u64 {
+    return hash::combine(self.x.hash(), self.y.hash());
+}
+
+fun Cell::equals(self: Cell, other: Cell) -> bool {
+    return self.x == other.x && self.y == other.y;
+}
+
+fun @public main() {
+    val rows = [
+        "##########",
+        "#S   #   #",
+        "# ## # # #",
+        "#  #   # #",
+        "## ##### #",
+        "#      # #",
+        "# #### # #",
+        "#    #  E#",
+        "##########",
+    ];
+
+    var start = Cell {};
+    var end = Cell {};
+    for y, row in rows {
+        for x, c in row {
+            if c == 'S' {
+                start = Cell { x: x, y: y };
+            } else if c == 'E' {
+                end = Cell { x: x, y: y };
+            }
+        }
+    }
+
+    // came_from remembers the cell each visited cell was reached from
+    var came_from = map::Map<Cell, Cell>::new();
+    var queue = deque::Deque<Cell>::new();
+    came_from.insert(start, start);
+    queue.push_back(start);
+
+    val directions = [Cell { x: 1 }, Cell { x: -1 }, Cell { y: 1 }, Cell { y: -1 }];
+
+    while !queue.is_empty() {
+        val cell = queue.pop_front();
+        if cell == end {
+            break;
+        }
+
+        for direction in directions {
+            val next = Cell { x: cell.x + direction.x, y: cell.y + direction.y };
+            if rows[next.y][next.x] != '#' && !came_from.contains(next) {
+                came_from.insert(next, cell);
+                queue.push_back(next);
+            }
+        }
+    }
+
+    if !came_from.contains(end) {
+        io::println("no way out");
+        return;
+    }
+
+    // walk back from the end, marking the path
+    var path = map::Map<Cell, bool>::new();
+    var steps = 0;
+    var cell = end;
+    while cell != start {
+        cell = came_from.get_or(cell, start);
+        path.insert(cell, true);
+        steps += 1;
+    }
+
+    for y, row in rows {
+        var line = string::Builder::new();
+        for x, c in row {
+            if c == ' ' && path.contains(Cell { x: x, y: y }) {
+                line.push_char('.');
+            } else {
+                line.push_char(c);
+            }
+        }
+        io::println(line.as_string());
+        line.free();
+    }
+    io::println("{steps} steps");
+
+    path.free();
+    queue.free();
+    came_from.free();
+}

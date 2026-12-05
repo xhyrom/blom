@@ -152,7 +152,7 @@ func (p *Parser) parseExpressionWithPrecedence(precedence tokens.Precedence) ast
 	switch p.Current().Kind {
 	case tokens.Identifier:
 		left = p.parseLiteral()
-		if p.Current().Kind == tokens.DoubleColon {
+		if p.Current().Kind == tokens.DoubleColon || p.typeArgsAhead() {
 			left = p.parsePath(left)
 		}
 		if p.atStructLiteral() {
