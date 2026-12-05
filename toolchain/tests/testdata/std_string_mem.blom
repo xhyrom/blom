@@ -1,0 +1,64 @@
+// expect-exit: 3
+import std/io;
+import std/mem;
+import std/string;
+import std/random;
+import std/time;
+import std/process;
+
+fun @public main() {
+    var text = string::Builder::new();
+    for var i = 0; i < 20; i += 1 {
+        text.push_i64(i);
+        text.push_char(',');
+    }
+    text.push("done ");
+    text.push_f64(2.5);
+    io::println(text.as_string());
+    io::println(text.len());
+    text.free();
+
+    io::println(string::equal("a", "a"));
+    io::println(string::compare("a", "b") < 0);
+    io::println(string::starts_with("blomster", "blom"));
+    io::println(string::ends_with("blomster", "ster"));
+    io::println(string::contains("blomster", "mst"));
+    io::println(string::index_of("hello world", "world"));
+    io::println(string::index_of("hello world", "mars"));
+    io::println(string::parse_i64("  -1234"));
+    io::println(string::at("abc", 1));
+    io::println(string::to_upper('q'));
+    io::println(string::is_digit('7') && !string::is_alpha('7') && string::is_space(' '));
+
+    val copy = string::copy("copied");
+    io::println(copy);
+    mem::free(copy as void*);
+
+    val bytes = mem::zeroed(8) as u8*;
+    mem::set(bytes, 7, 4);
+    io::println(*(bytes + 3) as i32 + *(bytes + 4) as i32);
+    io::println(mem::is_null(mem::null()));
+    mem::free(bytes);
+
+    var rng = random::Random::new(7);
+    var again = random::Random::new(7);
+    var sum: i64 = 0;
+    var same = true;
+    for var i = 0; i < 1000; i += 1 {
+        val roll = rng.range(1, 7);
+        if roll < 1 || roll > 6 {
+            io::println("out of range");
+        }
+        same = same && again.range(1, 7) == roll;
+        sum += roll;
+    }
+    io::println(sum > 3200 && sum < 3800 && same);
+
+    val start = time::now_ms();
+    time::sleep_ms(20);
+    io::println(time::now_ms() - start >= 20);
+    io::println(time::unix() > 1_700_000_000);
+
+    io::println(process::has_env("BLOM_SURELY_UNSET") || string::equal(process::env("BLOM_SURELY_UNSET"), ""));
+    process::exit(3);
+}

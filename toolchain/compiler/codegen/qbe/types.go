@@ -59,8 +59,10 @@ func isSigned(t ast.Type) bool {
 	return false
 }
 
+// isInteger reports whether t is an integer-like scalar. (ast pointer types
+// answer IsInteger for their pointee, so they are excluded explicitly.)
 func isInteger(t ast.Type) bool {
-	return t.IsInteger() || t == ast.Char || t == ast.Boolean
+	return !t.IsPointer() && (t.IsInteger() || t == ast.Char || t == ast.Boolean)
 }
 
 func isFloat(t ast.Type) bool {

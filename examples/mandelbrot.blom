@@ -1,0 +1,42 @@
+// Renders the Mandelbrot set as ASCII art.
+import std/io;
+
+
+fun escape_time(cr: f64, ci: f64, limit: i32) -> i32 {
+    var zr = 0.0;
+    var zi = 0.0;
+
+    for var i = 0; i < limit; i += 1 {
+        if zr * zr + zi * zi > 4.0 {
+            return i;
+        }
+
+        val next = zr * zr - zi * zi + cr;
+        zi = 2.0 * zr * zi + ci;
+        zr = next;
+    }
+
+    return limit;
+}
+
+fun @public main() {
+    val width = 72;
+    val height = 28;
+    val limit = 64;
+    val palette = " .:-=+*#%@";
+
+    for var row = 0; row < height; row += 1 {
+        for var column = 0; column < width; column += 1 {
+            val cr = -2.2 + 3.2 * column as f64 / width as f64;
+            val ci = -1.2 + 2.4 * row as f64 / height as f64;
+            val steps = escape_time(cr, ci, limit);
+
+            if steps == limit {
+                io::print(' ');
+            } else {
+                io::print(*((palette as u8*) + steps % 10) as char);
+            }
+        }
+        io::println();
+    }
+}
