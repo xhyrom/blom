@@ -39,6 +39,8 @@ const (
 
 	Function
 	Pointer
+	// CString is a NUL-terminated C string (char*), for calling C.
+	CString
 )
 
 var types = []string{
@@ -59,6 +61,7 @@ var types = []string{
 	Null:          "null",
 	Pointer:       "ptr",
 	Function:      "fun",
+	CString:       "cstr",
 }
 
 func ParseType(str string) (Type, error) {
@@ -125,7 +128,7 @@ func (t TypeId) Weight() uint8 {
 		return 4
 	case Float32:
 		return 3
-	case Int64, UnsignedInt64, String, Function:
+	case Int64, UnsignedInt64, String, Function, CString:
 		return 2
 	case Int32:
 		return 1

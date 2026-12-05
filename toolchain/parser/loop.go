@@ -29,7 +29,11 @@ func (p *Parser) parseWhileLoop() *ast.WhileLoop {
 // for <declaration>; <condition>; <step> { <block> }
 // for <condition>; <step> { <block> }
 func (p *Parser) parseForLoop() ast.Node {
-	p.Consume()
+	keyword := p.Consume()
+
+	if p.atForIn() {
+		return p.parseForIn(keyword)
+	}
 
 	var declaration *ast.VariableDeclaration
 	var condition ast.Node
