@@ -1,0 +1,7 @@
+// Imported into every module: what you can use without an import.
+//
+//     Option<T>      Some(value), None
+//     Result<T, E>   Ok(value), Err(error)
+
+import @public std/option::Option;
+import @public std/result::Result;
