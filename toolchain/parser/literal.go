@@ -24,12 +24,7 @@ func (p *Parser) parseLiteral() ast.Node {
 			Loc:   token.Location,
 		}
 	case tokens.StringLiteral:
-		token := p.Consume()
-		value := token.Value
-		return &ast.StringLiteral{
-			Value: value,
-			Loc:   token.Location,
-		}
+		return p.parseStringLiteral(p.Consume())
 	case tokens.IntLiteral:
 		return parseInt(p)
 	case tokens.FloatLiteral:

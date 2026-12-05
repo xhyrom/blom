@@ -29,7 +29,10 @@ type MethodCall struct {
 	Callee   Node
 	Args     []Node
 	Resolved *FunctionCall
-	Loc      tokens.Location
+	// Builtin names a method the compiler provides itself (`len` on
+	// strings); Resolved is nil then.
+	Builtin string
+	Loc     tokens.Location
 }
 
 func (m MethodCall) Kind() NodeKind {
