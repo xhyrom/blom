@@ -15,6 +15,11 @@ func (a *TypeAnalyzer) analyzeBinaryExpression(expression *ast.BinaryExpression)
 	left := a.analyzeExpression(expression.Left)
 	right := a.analyzeExpression(expression.Right)
 
+	if resolved, ok := a.unitEnumEquality(expression, left, right); ok {
+		expression.Resolved = resolved
+		return a.analyzeExpression(resolved)
+	}
+
 	if resolved, ok := a.operatorMethod(expression, left, right); ok {
 		expression.Resolved = resolved
 		return a.analyzeExpression(resolved)

@@ -1,0 +1,18 @@
+import std/io::*;
+import modules/geo::{Shape, Named, unit};
+
+fun show<T : Named>(value: T) {
+    println(value.name());
+}
+
+fun @public main() {
+    val s = Shape::Circle(2.0);
+    show(s);
+    show(unit());
+    var named: Named = &s;
+    println(named.name());
+    match s {
+        Shape::Circle(r) => println("r={r}"),
+        Shape::Square(_) => println("square"),
+    }
+}

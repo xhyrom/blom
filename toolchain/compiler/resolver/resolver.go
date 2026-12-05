@@ -186,11 +186,17 @@ func (r *ModuleResolver) load(file string, program *ast.Program, namespace []str
 		}
 	}
 
+	imports := []*ast.Import{}
 	for _, node := range program.Body {
-		imp, ok := node.(*ast.Import)
-		if !ok {
-			continue
+		if imp, ok := node.(*ast.Import); ok {
+			imports = append(imports, imp)
 		}
+	}
+	if prelude := r.prelude(abs); prelude != nil {
+		imports = append(imports, prelude)
+	}
+
+	for _, imp := range imports {
 
 		dependency, err := r.loadImport(file, imp)
 		if err != nil {
@@ -238,6 +244,32 @@ func (r *ModuleResolver) load(file string, program *ast.Program, namespace []str
 
 	r.order = append(r.order, mod)
 	return mod, nil
+}
+
+// prelude returns the import every module gets implicitly
+// (`import std/prelude::*;`), or nil for the files the prelude is made of
+// and when there is no standard library.
+func (r *ModuleResolver) prelude(file string) *ast.Import {
+	if r.StandardLibPath == "" {
+		return nil
+	}
+
+	std, err := filepath.Abs(r.StandardLibPath)
+	if err != nil {
+		return nil
+	}
+
+	if _, err := os.Stat(filepath.Join(std, "prelude.blom")); err != nil {
+		return nil
+	}
+
+	for _, part := range []string{"prelude", "option", "result"} {
+		if file == filepath.Join(std, part+".blom") {
+			return nil
+		}
+	}
+
+	return &ast.Import{Path: "std/prelude", Glob: true}
 }
 
 // importItems makes the named public items of dependency usable directly.
@@ -344,6 +376,11 @@ func (r *ModuleResolver) qualify(mod *module) {
 			for i := range node.Implements {
 				node.Implements[i] = r.resolveType(mod, node.Implements[i], node)
 			}
+			for i := range node.Variants {
+				for j := range node.Variants[i].Fields {
+					node.Variants[i].Fields[j] = r.resolveType(mod, node.Variants[i].Fields[j], node)
+				}
+			}
 			r.params = nil
 		case *ast.InterfaceDeclaration:
 			r.params = setOf(node.TypeParams)
@@ -382,8 +419,17 @@ func (r *ModuleResolver) qualifyFunction(mod *module, fn *ast.FunctionDeclaratio
 
 	ast.Inspect(fn.Block, func(node ast.Node) bool {
 		switch node := node.(type) {
+		case *ast.Path:
+			// a unit enum variant: Direction::North
+			node.Segments = r.resolveTypePrefix(mod, *node, node).Segments
+			r.resolveSegmentArgs(mod, node, node)
 		case *ast.FunctionCall:
+			before := node.Path.Plain()
 			node.Path = r.resolveCall(mod, node.Path)
+			if node.Path.Plain() == before {
+				// not a function: maybe an enum variant, Shape::Circle(1.0)
+				node.Path = r.resolveTypePrefix(mod, node.Path, node)
+			}
 			for i := range node.Path.Segments {
 				for j, arg := range node.Path.Segments[i].TypeArgs {
 					node.Path.Segments[i].TypeArgs[j] = r.resolveType(mod, arg, node)
@@ -555,6 +601,49 @@ func (r *ModuleResolver) resolveCall(mod *module, path ast.Path) ast.Path {
 	}
 
 	return withNamespace(dependency.namespace, local)
+}
+
+// resolveTypePrefix qualifies the type in a path naming an enum variant
+// (`Shape::Circle`, `Option<i32>::None`) when the path isn't a function.
+func (r *ModuleResolver) resolveTypePrefix(mod *module, path ast.Path, at ast.Node) ast.Path {
+	if len(path.Segments) < 2 {
+		return path
+	}
+
+	if _, declared := mod.declared[path.Plain()]; declared {
+		return path
+	}
+
+	typePath := ast.Path{Segments: path.Segments[:len(path.Segments)-1]}
+	name := typePath.Plain()
+	resolved := r.resolveStructName(mod, name, at)
+
+	_, local := mod.types[name]
+	if resolved == name && !local {
+		return path
+	}
+
+	typeSegment := path.Segments[len(path.Segments)-2]
+	var segments []ast.IdentifierLiteral
+	for i, part := range strings.Split(resolved, ".") {
+		segment := ast.IdentifierLiteral{Value: part, Loc: typeSegment.Loc}
+		if i == len(strings.Split(resolved, "."))-1 {
+			segment.TypeArgs = typeSegment.TypeArgs
+		}
+		segments = append(segments, segment)
+	}
+	segments = append(segments, path.Segments[len(path.Segments)-1])
+
+	return ast.Path{Segments: segments, Loc: path.Loc}
+}
+
+// resolveSegmentArgs resolves the type arguments written in a path.
+func (r *ModuleResolver) resolveSegmentArgs(mod *module, path *ast.Path, at ast.Node) {
+	for i := range path.Segments {
+		for j, arg := range path.Segments[i].TypeArgs {
+			path.Segments[i].TypeArgs[j] = r.resolveType(mod, arg, at)
+		}
+	}
 }
 
 func withNamespace(namespace []string, path ast.Path) ast.Path {

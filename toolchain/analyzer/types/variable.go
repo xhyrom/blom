@@ -24,6 +24,10 @@ func (a *TypeAnalyzer) analyzeVariableDeclarationStatement(statement *ast.Variab
 				)
 			}
 
+			if a.isOpenEnum(valueType) {
+				a.cantInfer(valueType, statement.Init)
+			}
+
 			statement.Type = valueType
 		}
 
@@ -104,6 +108,11 @@ func (a *TypeAnalyzer) analyzeAssignment(assignment *ast.Assignment) ast.Type {
 // of type to. Numeric literals are untyped: they fit any numeric or char type.
 func (a *TypeAnalyzer) isAssignable(value ast.Node, from ast.Type, to ast.Type) bool {
 	if from.Equal(to) {
+		return true
+	}
+
+	// a variant constructor takes its type arguments from the context
+	if a.adoptVariant(value, from, to) {
 		return true
 	}
 

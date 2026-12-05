@@ -1,0 +1,72 @@
+// An optional value: Some(value) or None. Part of the prelude, so `Option`,
+// `Some` and `None` need no import.
+//
+//     fun find(name: string) -> Option<i64> {
+//         if name == "ada" {
+//             return Some(36);
+//         }
+//         return None;
+//     }
+//
+//     match find("ada") {
+//         Some(age) => io::println("{age}"),
+//         None => io::println("unknown"),
+//     }
+
+fun @native dprintf(descriptor: i32, format: cstr, ...) -> i32;
+fun @native fflush(stream: void*) -> i32;
+fun @native abort();
+
+// None comes first: a zero-initialized Option is None.
+enum @public Option<T> {
+    None,
+    Some(T),
+}
+
+fun @public Option<T>::is_some(self: Option<T>) -> bool {
+    return match self {
+        Some(_) => true,
+        None => false,
+    };
+}
+
+fun @public Option<T>::is_none(self: Option<T>) -> bool {
+    return !self.is_some();
+}
+
+// unwrap returns the value, and aborts the program for None.
+fun @public Option<T>::unwrap(self: Option<T>) -> T {
+    match self {
+        Some(value) => {
+            return value;
+        }
+        None => {
+            fail("called unwrap on None");
+        }
+    }
+
+    var unreachable: T;
+    return unreachable;
+}
+
+// expect returns the value, and aborts with message for None.
+fun @public Option<T>::expect(self: Option<T>, message: string) -> T {
+    if self.is_none() {
+        fail(message);
+    }
+    return self.unwrap();
+}
+
+// unwrap_or returns the value, or fallback for None.
+fun @public Option<T>::unwrap_or(self: Option<T>, fallback: T) -> T {
+    return match self {
+        Some(value) => value,
+        None => fallback,
+    };
+}
+
+fun fail(message: string) {
+    fflush(0 as u64 as void*);
+    dprintf(2, "blom: %.*s\n", message.len() as i32, message.ptr());
+    abort();
+}

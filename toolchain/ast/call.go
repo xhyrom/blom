@@ -10,7 +10,9 @@ type Call interface {
 type FunctionCall struct {
 	Path Path
 	Args []Node
-	Loc  tokens.Location
+	// Variant is set when the call constructs an enum variant.
+	Variant *VariantRef
+	Loc     tokens.Location
 }
 
 func (f FunctionCall) Kind() NodeKind {

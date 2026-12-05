@@ -1,0 +1,6 @@
+// expect-error: 'Shape' is an enum: construct one of its variants
+enum Shape { Circle(f64), Rect(f64, f64), Empty }
+
+fun @public main() {
+    val s = Shape { };
+}

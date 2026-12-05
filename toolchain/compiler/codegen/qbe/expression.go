@@ -46,6 +46,9 @@ func (c *Codegen) expr(node ast.Node, hint ast.Type) operand {
 	case *ast.ArrayLiteral:
 		return c.arrayLiteral(node, hint)
 	case *ast.IdentifierLiteral:
+		if node.Variant != nil {
+			return c.variant(node.Variant, nil)
+		}
 		variable := c.lookup(node.Value, node)
 		return operand{value: c.load(variable.typ, variable.slot), typ: variable.typ}
 	case *ast.GroupedExpression:
@@ -75,7 +78,16 @@ func (c *Codegen) expr(node ast.Node, hint ast.Type) operand {
 	case *ast.SizeOf:
 		return operand{value: ir.Int(int64(c.size(node.Type))), typ: ast.UnsignedInt64}
 	case *ast.FunctionCall:
+		if node.Variant != nil {
+			return c.variant(node.Variant, node.Args)
+		}
 		return c.call(node)
+	case *ast.Path:
+		if node.Variant != nil {
+			return c.variant(node.Variant, nil)
+		}
+	case *ast.Match:
+		return c.match(node)
 	case *ast.InfixCall:
 		if node.FunctionCall != nil {
 			return c.call(node.FunctionCall)

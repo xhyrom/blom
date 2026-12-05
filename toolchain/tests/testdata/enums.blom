@@ -1,0 +1,74 @@
+import std/io::*;
+
+enum Direction { North, East, South, West }
+
+enum Shape {
+    Circle(f64),
+    Rect(f64, f64),
+    Empty,
+}
+
+fun Shape::area(self: Shape) -> f64 {
+    return match self {
+        Circle(r) => 3.0 * r * r,
+        Rect(w, h) => w * h,
+        Empty => 0.0,
+    };
+}
+
+fun Direction::turn(self: Direction) -> Direction {
+    return match self {
+        North => Direction::East,
+        East => Direction::South,
+        South => Direction::West,
+        West => Direction::North,
+    };
+}
+
+fun find(name: string) -> Option<i64> {
+    if name == "ada" {
+        return Some(36);
+    }
+    return None;
+}
+
+fun parse(text: string) -> Result<i32, string> {
+    if text == "42" {
+        return Ok(42);
+    }
+    return Err("not a number");
+}
+
+fun @public main() {
+    val shapes = [Shape::Circle(1.0), Shape::Rect(2.0, 3.0), Shape::Empty];
+    for s in shapes {
+        println("{s.area()}");
+    }
+
+    var d = Direction::North;
+    d = d.turn().turn();
+    if d == Direction::South {
+        println("south");
+    }
+
+    match find("ada") {
+        Some(age) => println("ada is {age}"),
+        None => println("unknown"),
+    }
+    println("{find("bob").unwrap_or(-1)} {find("ada").is_some()}");
+
+    match parse("x") {
+        Ok(n) => println("ok {n}"),
+        Err(message) => println("error: {message}"),
+    }
+    println("{parse("42").unwrap()}");
+
+    val n = 7;
+    val label = match n {
+        0 => "zero",
+        1 | 2 | 3 => "few",
+        x if x > 5 => "many",
+        _ => "some",
+    };
+    println(label);
+}

@@ -81,7 +81,7 @@ func (a *TypeAnalyzer) analyzeReturn(ret *ast.Return) {
 		)
 	}
 
-	if !returnType.Equal(function.Return) && !isNumericLiteral(ret.Value) && !a.canBeImplicitlyCast(returnType, function.Return) {
+	if !a.isAssignable(ret.Value, returnType, function.Return) && !isNumericLiteral(ret.Value) {
 		dbg := debug.NewSourceLocationFromNode(a.Source, ret.Value)
 		dbg.ThrowError(
 			fmt.Sprintf(
@@ -146,6 +146,14 @@ func alwaysReturns(node ast.Node) bool {
 		return false
 	case *ast.If:
 		return node.Else != nil && alwaysReturns(node.Then) && alwaysReturns(node.Else)
+	case *ast.Match:
+		// a match handles every value, so it returns when every arm does
+		for _, arm := range node.Arms {
+			if !alwaysReturns(arm.Body) {
+				return false
+			}
+		}
+		return true
 	case *ast.WhileLoop:
 		literal, ok := node.Condition.(*ast.BooleanLiteral)
 		return ok && literal.Value && !breaksOut(node.Block)

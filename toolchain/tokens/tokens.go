@@ -87,6 +87,9 @@ const (
 	SizeOf
 	In
 	Interface
+	Enum
+	Match
+	FatArrow
 )
 
 var tokens = []string{
@@ -159,6 +162,9 @@ var tokens = []string{
 	SizeOf:                  "sizeof",
 	In:                      "in",
 	Interface:               "interface",
+	Enum:                    "enum",
+	Match:                   "match",
+	FatArrow:                "=>",
 }
 
 var reserved = []string{
@@ -178,6 +184,8 @@ var reserved = []string{
 	SizeOf:    "sizeof",
 	In:        "in",
 	Interface: "interface",
+	Enum:      "enum",
+	Match:     "match",
 	// word spellings of && and ||
 	And: "and",
 	Or:  "or",

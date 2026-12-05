@@ -68,7 +68,7 @@ func (lex *Lexer) next() *tokens.Token {
 	case '!':
 		kind = lex.choose(tokens.Not, '=', tokens.NotEquals)
 	case '=':
-		kind = lex.choose(tokens.Assign, '=', tokens.Equals)
+		kind = lex.choose(tokens.Assign, '=', tokens.Equals, '>', tokens.FatArrow)
 	case '+':
 		kind = lex.choose(tokens.Plus, '=', tokens.PlusAssign)
 	case '-':

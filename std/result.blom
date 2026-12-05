@@ -1,0 +1,82 @@
+// The result of an operation that can fail: Ok(value) or Err(error). Part
+// of the prelude, so `Result`, `Ok` and `Err` need no import.
+//
+//     fun parse_age(text: string) -> Result<i64, string> {
+//         var age: i64 = 0;
+//         if !text.parse_i64(&age) {
+//             return Err("not a number");
+//         }
+//         return Ok(age);
+//     }
+//
+//     match parse_age("36") {
+//         Ok(age) => io::println("{age}"),
+//         Err(message) => io::println("error: {message}"),
+//     }
+
+import std/option::Option;
+
+fun @native dprintf(descriptor: i32, format: cstr, ...) -> i32;
+fun @native fflush(stream: void*) -> i32;
+fun @native abort();
+
+enum @public Result<T, E> {
+    Ok(T),
+    Err(E),
+}
+
+fun @public Result<T, E>::is_ok(self: Result<T, E>) -> bool {
+    return match self {
+        Ok(_) => true,
+        Err(_) => false,
+    };
+}
+
+fun @public Result<T, E>::is_err(self: Result<T, E>) -> bool {
+    return !self.is_ok();
+}
+
+// unwrap returns the value, and aborts the program for an error.
+fun @public Result<T, E>::unwrap(self: Result<T, E>) -> T {
+    match self {
+        Ok(value) => {
+            return value;
+        }
+        Err(_) => {
+            fail("called unwrap on an error");
+        }
+    }
+
+    var unreachable: T;
+    return unreachable;
+}
+
+// unwrap_or returns the value, or fallback for an error.
+fun @public Result<T, E>::unwrap_or(self: Result<T, E>, fallback: T) -> T {
+    return match self {
+        Ok(value) => value,
+        Err(_) => fallback,
+    };
+}
+
+// ok turns the result into an Option, dropping the error.
+fun @public Result<T, E>::ok(self: Result<T, E>) -> Option<T> {
+    return match self {
+        Ok(value) => Option<T>::Some(value),
+        Err(_) => Option<T>::None,
+    };
+}
+
+// err returns the error as an Option.
+fun @public Result<T, E>::err(self: Result<T, E>) -> Option<E> {
+    return match self {
+        Ok(_) => Option<E>::None,
+        Err(error) => Option<E>::Some(error),
+    };
+}
+
+fun fail(message: string) {
+    fflush(0 as u64 as void*);
+    dprintf(2, "blom: %.*s\n", message.len() as i32, message.ptr());
+    abort();
+}

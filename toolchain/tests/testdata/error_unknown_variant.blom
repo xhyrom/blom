@@ -1,0 +1,6 @@
+// expect-error: Enum 'Shape' has no variant 'Triangle'
+enum Shape { Circle(f64), Rect(f64, f64), Empty }
+
+fun @public main() {
+    val s = Shape::Triangle;
+}

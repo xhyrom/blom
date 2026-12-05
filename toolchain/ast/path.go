@@ -7,7 +7,10 @@ import (
 
 type Path struct {
 	Segments []IdentifierLiteral
-	Loc      tokens.Location
+	// Variant is set when the path names a unit enum variant used as a
+	// value (`Direction::North`).
+	Variant *VariantRef
+	Loc     tokens.Location
 }
 
 func (p Path) Kind() NodeKind {

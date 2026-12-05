@@ -91,6 +91,8 @@ func (c *Codegen) builtinMethod(call *ast.MethodCall) operand {
 	switch call.Builtin {
 	case "len":
 		return operand{value: c.sequenceLength(receiver), typ: ast.Int64}
+	case "variant":
+		return operand{value: c.tag(receiver.value), typ: ast.Int32}
 	case "ptr":
 		element := elementOf(receiver.typ)
 		if element == ast.Char {

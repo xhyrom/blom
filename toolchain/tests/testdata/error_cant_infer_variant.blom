@@ -1,0 +1,6 @@
+// expect-error: Can't infer the type arguments of 'Option' here
+enum Shape { Circle(f64), Rect(f64, f64), Empty }
+
+fun @public main() {
+    var x = None;
+}
