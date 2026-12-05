@@ -1,0 +1,273 @@
+// A growable array.
+//
+//     import std/list;
+//
+//     var numbers = list::List<i64>::new();
+//     numbers.push(3);
+//     numbers.push(1);
+//     numbers.sort();
+//     for n in numbers {
+//         io::println(n);
+//     }
+//     numbers.free();
+//
+// Elements are stored contiguously on the heap; `as_slice()` views them as
+// a `[]T`. contains/index_of/remove_value compare with `==`, sort with `<`
+// (on structs these call the `equals` and `compare` methods).
+
+import std/mem;
+
+struct @public List<T> {
+    items: T*,
+    length: i64,
+    capacity: i64,
+}
+
+fun @public List<T>::new() -> List<T> {
+    return List<T> { items: mem::null() as T*, length: 0, capacity: 0 };
+}
+
+fun @public List<T>::with_capacity(capacity: i64) -> List<T> {
+    var list = List<T>::new();
+    list.reserve(capacity);
+    return list;
+}
+
+// from copies the elements of a slice (or array) into a new list.
+fun @public List<T>::from(values: []T) -> List<T> {
+    var list = List<T>::with_capacity(values.len());
+    for value in values {
+        list.push(value);
+    }
+    return list;
+}
+
+fun @public List<T>::len(self: List<T>*) -> i64 {
+    return self.length;
+}
+
+fun @public List<T>::is_empty(self: List<T>*) -> bool {
+    return self.length == 0;
+}
+
+// reserve makes room for at least capacity elements in total.
+fun @public List<T>::reserve(self: List<T>*, capacity: i64) {
+    if capacity <= self.capacity {
+        return;
+    }
+
+    var grown = self.capacity * 2;
+    if grown < 4 {
+        grown = 4;
+    }
+    while grown < capacity {
+        grown *= 2;
+    }
+
+    if self.capacity == 0 {
+        self.items = mem::alloc(grown as u64 * sizeof(T)) as T*;
+    } else {
+        self.items = mem::resize(self.items, grown as u64 * sizeof(T)) as T*;
+    }
+    self.capacity = grown;
+}
+
+fun @public List<T>::push(self: List<T>*, value: T) {
+    self.reserve(self.length + 1);
+    self.items[self.length] = value;
+    self.length += 1;
+}
+
+// pop removes and returns the last element; the list must not be empty.
+fun @public List<T>::pop(self: List<T>*) -> T {
+    self.check(self.length - 1);
+    self.length -= 1;
+    return self.items[self.length];
+}
+
+// get returns the element at index (bounds checked).
+fun @public List<T>::get(self: List<T>*, index: i64) -> T {
+    return self.as_slice()[index];
+}
+
+fun @public List<T>::set(self: List<T>*, index: i64, value: T) {
+    self.as_slice()[index] = value;
+}
+
+// at returns a pointer to the element at index, to change it in place.
+fun @public List<T>::at(self: List<T>*, index: i64) -> T* {
+    self.check(index);
+    return self.items + index;
+}
+
+fun @public List<T>::first(self: List<T>*) -> T {
+    return self.get(0);
+}
+
+fun @public List<T>::last(self: List<T>*) -> T {
+    return self.get(self.length - 1);
+}
+
+// insert puts value at index, moving later elements back.
+fun @public List<T>::insert(self: List<T>*, index: i64, value: T) {
+    if index != self.length {
+        self.check(index);
+    }
+    self.reserve(self.length + 1);
+    mem::move(self.items + index + 1, self.items + index, (self.length - index) as u64 * sizeof(T));
+    self.items[index] = value;
+    self.length += 1;
+}
+
+// remove takes out the element at index and returns it.
+fun @public List<T>::remove(self: List<T>*, index: i64) -> T {
+    self.check(index);
+    val value = self.items[index];
+    mem::move(self.items + index, self.items + index + 1, (self.length - index - 1) as u64 * sizeof(T));
+    self.length -= 1;
+    return value;
+}
+
+// index_of returns the position of the first element equal to value, or -1.
+fun @public List<T>::index_of(self: List<T>*, value: T) -> i64 {
+    for i, item in self.as_slice() {
+        if item == value {
+            return i;
+        }
+    }
+    return -1;
+}
+
+fun @public List<T>::contains(self: List<T>*, value: T) -> bool {
+    return self.index_of(value) >= 0;
+}
+
+// remove_value removes the first element equal to value, if any.
+fun @public List<T>::remove_value(self: List<T>*, value: T) -> bool {
+    val index = self.index_of(value);
+    if index < 0 {
+        return false;
+    }
+    self.remove(index);
+    return true;
+}
+
+fun @public List<T>::reverse(self: List<T>*) {
+    var low: i64 = 0;
+    var high = self.length - 1;
+    while low < high {
+        swap(self.items + low, self.items + high);
+        low += 1;
+        high -= 1;
+    }
+}
+
+// sort orders the elements with `<` (quicksort, insertion sort for small
+// ranges).
+fun @public List<T>::sort(self: List<T>*) {
+    sort_range(self.items, 0, self.length - 1);
+}
+
+fun @public List<T>::clear(self: List<T>*) {
+    self.length = 0;
+}
+
+// as_slice views the elements; it stays valid until the list grows.
+fun @public List<T>::as_slice(self: List<T>*) -> []T {
+    return self.items[0..self.length];
+}
+
+fun @public List<T>::free(self: List<T>*) {
+    if self.capacity > 0 {
+        mem::free(self.items);
+    }
+    self.items = mem::null() as T*;
+    self.length = 0;
+    self.capacity = 0;
+}
+
+fun @public List<T>::iter(self: List<T>*) -> ListIterator<T> {
+    return ListIterator<T> { list: self, index: 0 };
+}
+
+struct @public ListIterator<T> {
+    list: List<T>*,
+    index: i64,
+}
+
+fun @public ListIterator<T>::next(self: ListIterator<T>*, item: T*) -> bool {
+    if self.index >= self.list.length {
+        return false;
+    }
+    *item = self.list.items[self.index];
+    self.index += 1;
+    return true;
+}
+
+fun List<T>::check(self: List<T>*, index: i64) {
+    // indexing the view reports the error like any out of bounds access
+    if index < 0 || index >= self.length {
+        val _ = self.as_slice()[index];
+    }
+}
+
+fun swap<T>(a: T*, b: T*) {
+    val t = *a;
+    *a = *b;
+    *b = t;
+}
+
+fun sort_range<T>(items: T*, low: i64, high: i64) {
+    var lo = low;
+    var hi = high;
+
+    while hi - lo > 16 {
+        // median of three as the pivot
+        val middle = lo + (hi - lo) / 2;
+        if items[middle] < items[lo] {
+            swap(items + middle, items + lo);
+        }
+        if items[hi] < items[lo] {
+            swap(items + hi, items + lo);
+        }
+        if items[hi] < items[middle] {
+            swap(items + hi, items + middle);
+        }
+        val pivot = items[middle];
+
+        var i = lo;
+        var j = hi;
+        while i <= j {
+            while items[i] < pivot {
+                i += 1;
+            }
+            while pivot < items[j] {
+                j -= 1;
+            }
+            if i <= j {
+                swap(items + i, items + j);
+                i += 1;
+                j -= 1;
+            }
+        }
+
+        // recurse into the smaller half, loop on the larger one
+        if j - lo < hi - i {
+            sort_range(items, lo, j);
+            lo = i;
+        } else {
+            sort_range(items, i, hi);
+            hi = j;
+        }
+    }
+
+    for k in lo + 1..hi + 1 {
+        val value = items[k];
+        var m = k - 1;
+        while m >= lo && value < items[m] {
+            items[m + 1] = items[m];
+            m -= 1;
+        }
+        items[m + 1] = value;
+    }
+}
