@@ -25,6 +25,10 @@ func (a *TypeAnalyzer) analyzeFunctionCall(call *ast.FunctionCall) ast.Type {
 
 	argTypes := make([]ast.Type, 0)
 	for _, arg := range call.Args {
+		// interpolated strings may appear here: they live until the call ends
+		if interpolated, ok := arg.(*ast.InterpolatedString); ok {
+			a.temporaries[interpolated] = true
+		}
 		argTypes = append(argTypes, a.analyzeExpression(arg))
 	}
 
@@ -95,7 +99,32 @@ func (a *TypeAnalyzer) analyzeFunctionCall(call *ast.FunctionCall) ast.Type {
 		}
 	}
 
+	for i := len(function.Params); i < len(call.Args); i++ {
+		a.checkVariadicArgument(call.Args[i], argTypes[i])
+	}
+
 	return function.Return
+}
+
+// checkVariadicArgument rejects values C's variadic functions can't take.
+func (a *TypeAnalyzer) checkVariadicArgument(arg ast.Node, t ast.Type) {
+	if _, literal := arg.(*ast.StringLiteral); literal {
+		return // passed as a cstr
+	}
+
+	if t == ast.String {
+		dbg := debug.NewSourceLocationFromNode(a.Source, arg)
+		dbg.ThrowError(
+			"A string can't be passed to a C variadic function",
+			true,
+			debug.NewHint("Use interpolation instead: io::println(\"... {value} ...\"), or pass s.len() as i32 and s.ptr() to a %.*s format", ""),
+		)
+	}
+
+	if t.IsEntity() {
+		dbg := debug.NewSourceLocationFromNode(a.Source, arg)
+		dbg.ThrowError(fmt.Sprintf("A '%s' can't be passed to a C variadic function", t), true)
+	}
 }
 
 func (a *TypeAnalyzer) analyzeInfixCall(call *ast.InfixCall) ast.Type {
