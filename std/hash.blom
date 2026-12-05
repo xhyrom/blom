@@ -1,0 +1,85 @@
+// Hashing for the keys of map::Map and set::Set.
+//
+// Collections call `key.hash()` and compare keys with `==`. This module gives
+// every primitive and string a hash method. To use your own struct as a key,
+// give it `hash` and `equals` (which `==` calls on structs):
+//
+//     struct Point { x: i32, y: i32 }
+//
+//     fun Point::hash(self: Point) -> u64 {
+//         return hash::combine(self.x.hash(), self.y.hash());
+//     }
+//
+//     fun Point::equals(self: Point, other: Point) -> bool {
+//         return self.x == other.x && self.y == other.y;
+//     }
+
+// mix scrambles the bits of an integer (the splitmix64 finalizer).
+fun @public mix(value: u64) -> u64 {
+    var x = value;
+    x ^= x >> 30;
+    x *= 0xBF58_476D_1CE4_E5B9;
+    x ^= x >> 27;
+    x *= 0x94D0_49BB_1331_11EB;
+    x ^= x >> 31;
+    return x;
+}
+
+// combine merges two hashes, e.g. of the fields of a struct.
+fun @public combine(a: u64, b: u64) -> u64 {
+    return mix(a ^ (b + 0x9E37_79B9_7F4A_7C15 + (a << 6) + (a >> 2)));
+}
+
+// bytes hashes a string's bytes (FNV-1a).
+fun @public bytes(text: string) -> u64 {
+    var hash: u64 = 0xCBF2_9CE4_8422_2325;
+    for c in text {
+        hash ^= c as u64;
+        hash *= 0x0000_0100_0000_01B3;
+    }
+    return hash;
+}
+
+fun @public string::hash(self: string) -> u64 {
+    return bytes(self);
+}
+
+fun @public i8::hash(self: i8) -> u64 {
+    return mix(self as u64);
+}
+
+fun @public u8::hash(self: u8) -> u64 {
+    return mix(self as u64);
+}
+
+fun @public i16::hash(self: i16) -> u64 {
+    return mix(self as u64);
+}
+
+fun @public u16::hash(self: u16) -> u64 {
+    return mix(self as u64);
+}
+
+fun @public i32::hash(self: i32) -> u64 {
+    return mix(self as u64);
+}
+
+fun @public u32::hash(self: u32) -> u64 {
+    return mix(self as u64);
+}
+
+fun @public i64::hash(self: i64) -> u64 {
+    return mix(self as u64);
+}
+
+fun @public u64::hash(self: u64) -> u64 {
+    return mix(self);
+}
+
+fun @public char::hash(self: char) -> u64 {
+    return mix(self as u64);
+}
+
+fun @public bool::hash(self: bool) -> u64 {
+    return mix(self as u64);
+}
