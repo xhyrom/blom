@@ -1,0 +1,5 @@
+plain text with {braces} and 100%
+name=blom pi=3.14 big=18446744073709551615 char=z bool=true
+[   42] [42   ] [00042] [ff] [10] [1.500000e+03] [  blom]
+fields 3,4 method 7 call 6 nested true
+expression 31 cast 3 negative -7

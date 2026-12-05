@@ -66,6 +66,12 @@ func (a *Analyzer) populateFunction(statement *ast.FunctionDeclaration) {
 		)
 	}
 
+	// a @nomangle function keeps its plain name, so it can't be overloaded
+	if statement.HasAnnotation(ast.NoMangle) && len(a.FunctionManager.GetAll(statement.Path.Dotify())) > 0 {
+		dbg := debug.NewSourceLocationFromNode(a.Source, statement)
+		dbg.ThrowError(fmt.Sprintf("'%s' can't be overloaded: it is @nomangle", statement.Path.Dotify()), true)
+	}
+
 	if statement.HasAnnotation(ast.Infix) && len(statement.Params) != 2 {
 		dbg := debug.NewSourceLocationFromNode(a.Source, statement)
 		dbg.ThrowError(

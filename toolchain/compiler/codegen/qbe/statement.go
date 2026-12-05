@@ -24,6 +24,8 @@ func (c *Codegen) statement(node ast.Node) {
 		c.ifStatement(node)
 	case *ast.WhileLoop:
 		c.whileLoop(node)
+	case *ast.ForIn:
+		c.forIn(node)
 	case *ast.Return:
 		c.returnStatement(node)
 	case *ast.Break:

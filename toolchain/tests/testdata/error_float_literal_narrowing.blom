@@ -1,0 +1,4 @@
+// expect-error: Variable 'a' is declared as 'i32', but assigned a value of type 'f64'
+fun @public main() {
+    val a: i32 = 2.5;
+}

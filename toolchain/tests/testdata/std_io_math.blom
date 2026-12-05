@@ -1,7 +1,7 @@
 // stdin: 42 2.5\nfirst line\nsecond
 import std/io;
 import std/math;
-import std/mem;
+import std/string;
 
 fun @public main() {
     io::println("text");
@@ -32,10 +32,10 @@ fun @public main() {
         io::printf("read %ld and %.1f\n", number, ratio);
     }
 
-    val buffer = mem::alloc(64) as u8*;
-    io::read_line(buffer, 64); // the rest of the first line
-    while io::read_line(buffer, 8) >= 0 {
-        io::printf("line '%s'\n", buffer);
+    var line = string::Builder::new();
+    io::read_line(&line); // the rest of the first line
+    while io::read_line(&line) {
+        io::println("line '{line.as_string()}' ({line.len()})");
     }
-    mem::free(buffer);
+    line.free();
 }

@@ -1,4 +1,4 @@
-fun @native printf(format: string, ...) -> i32;
+fun @native printf(format: cstr, ...) -> i32;
 
 fun set(target: i32*, value: i32) {
     *target = value;

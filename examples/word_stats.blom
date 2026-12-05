@@ -1,5 +1,4 @@
-// Counts words and letters in a sentence, building a report with
-// string::Builder.
+// Counts words and letters in a sentence and finds the longest word.
 import std/io;
 import std/string;
 
@@ -8,39 +7,27 @@ fun @public main() {
 
     var words = 0;
     var letters = 0;
-    var longest: u64 = 0;
-    var current: u64 = 0;
-    var in_word = false;
+    var longest = "";
+    var start: i64 = -1;
 
-    for var i: u64 = 0; i < string::len(text); i += 1 {
-        val c = string::at(text, i);
+    // one extra step at the end closes the last word
+    for i in 0..text.len() + 1 {
+        val letter = i < text.len() && string::is_alpha(text[i]);
 
-        if string::is_alpha(c) {
+        if letter {
             letters += 1;
-            current += 1;
-            if !in_word {
+            if start < 0 {
+                start = i;
                 words += 1;
-                in_word = true;
             }
-        } else {
-            in_word = false;
-            current = 0;
-        }
-
-        if current > longest {
-            longest = current;
+        } else if start >= 0 {
+            val word = text[start..i];
+            if word.len() > longest.len() {
+                longest = word;
+            }
+            start = -1;
         }
     }
 
-    var report = string::Builder::new();
-    report.push("words: ");
-    report.push_i64(words);
-    report.push(", letters: ");
-    report.push_i64(letters);
-    report.push(", longest word: ");
-    report.push_i64(longest as i64);
-    report.push(" letters");
-
-    io::println(report.as_string());
-    report.free();
+    io::println("words: {words}, letters: {letters}, longest: \"{longest}\" ({longest.len()} letters)");
 }

@@ -1,0 +1,2 @@
+// expect-error: 'main' takes no parameters
+fun @public main(count: i32) {}

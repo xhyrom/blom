@@ -15,6 +15,12 @@ type Codegen struct {
 	structs   map[string]*ast.StructDeclaration   // by qualified name
 	layouts   map[string]*layout
 	strings   map[string]ir.Global // interned string literals
+	views     map[string]bool      // emitted string values of literals
+	runtime   map[string]bool      // emitted runtime helpers
+	fat       *ir.Aggregate        // the {ptr, len} aggregate
+
+	// heap buffers of interpolated strings, freed after the call using them
+	temporaries []ir.Value
 
 	// state of the function being compiled
 	function *ast.FunctionDeclaration
@@ -41,6 +47,8 @@ func New() *Codegen {
 		structs:   make(map[string]*ast.StructDeclaration),
 		layouts:   make(map[string]*layout),
 		strings:   make(map[string]ir.Global),
+		views:     make(map[string]bool),
+		runtime:   make(map[string]bool),
 	}
 }
 
@@ -80,6 +88,13 @@ func (c *Codegen) compileFunction(declaration *ast.FunctionDeclaration) {
 		Linkage: ir.Linkage{Export: declaration.HasAnnotation(ast.Public)},
 		Name:    declaration.Path.Dotify(),
 		Return:  c.abi(declaration.Return),
+	}
+
+	// `main(args: []string)` sits behind a C main that builds the slice
+	if fn.Name == "main" && len(declaration.Params) == 1 {
+		fn.Name = "blom.main"
+		fn.Linkage.Export = false
+		c.mainWrapper(declaration)
 	}
 
 	c.function = declaration
@@ -149,8 +164,8 @@ func (c *Codegen) slot(hint string, t ast.Type) ir.Value {
 	return slot
 }
 
-// stringLiteral returns the address of a NUL-terminated copy of s.
-func (c *Codegen) stringLiteral(s string) ir.Value {
+// cstrLiteral returns the address of the NUL-terminated bytes of s.
+func (c *Codegen) cstrLiteral(s string) ir.Value {
 	if global, ok := c.strings[s]; ok {
 		return global
 	}
@@ -161,4 +176,66 @@ func (c *Codegen) stringLiteral(s string) ir.Value {
 	global := ir.Global{Name: name}
 	c.strings[s] = global
 	return global
+}
+
+// stringLiteral returns the address of a static string value {ptr, len}
+// viewing the bytes of s; literals cost nothing at runtime.
+func (c *Codegen) stringLiteral(s string) ir.Value {
+	bytes := c.cstrLiteral(s).(ir.Global)
+	name := bytes.Name + ".view"
+
+	if !c.views[name] {
+		c.views[name] = true
+		c.module.AddData(&ir.Data{
+			Name:  name,
+			Align: 8,
+			Items: []ir.DataItem{
+				ir.DataValues{Type: ir.Long, Values: []ir.DataValue{ir.DataSymbol{Name: bytes.Name}}},
+				ir.DataValues{Type: ir.Long, Values: []ir.DataValue{ir.Int(len(s))}},
+			},
+		})
+	}
+
+	return ir.Global{Name: name}
+}
+
+// mainWrapper emits the C entry point for `main(args: []string)`: it turns
+// argc/argv into a slice of strings and calls the Blom main.
+func (c *Codegen) mainWrapper(declaration *ast.FunctionDeclaration) {
+	fn := &ir.Function{Linkage: ir.Linkage{Export: true}, Name: "main", Return: ir.Word}
+	b := ir.NewBuilder(fn)
+
+	argc, argv := b.Temp("argc"), b.Temp("argv")
+	fn.Params = []ir.Param{{Type: ir.Word, Name: argc}, {Type: ir.Long, Name: argv}}
+
+	b.StartBlock("start")
+	count := b.Convert(ir.ExtSW, ir.Long, argc)
+	strings, _ := b.Call(ir.Long, ir.Global{Name: "malloc"}, []ir.Arg{{Type: ir.Long, Value: b.Binary(ir.Long, ir.Mul, count, ir.Int(16))}}, ir.NotVariadic)
+	index := b.Alloc(8, 8)
+	b.Store(ir.Long, ir.Int(0), index)
+
+	cond, body, end := b.Label("cond"), b.Label("body"), b.Label("end")
+	b.Jmp(cond)
+
+	b.StartBlock(cond)
+	i := b.Load(ir.Long, index)
+	b.Jnz(b.Compare(ir.Long, ir.Slt, i, count), body, end)
+
+	b.StartBlock(body)
+	argument := b.Load(ir.Long, b.Binary(ir.Long, ir.Add, argv, b.Binary(ir.Long, ir.Mul, i, ir.Int(8))))
+	length, _ := b.Call(ir.Long, ir.Global{Name: "strlen"}, []ir.Arg{{Type: ir.Long, Value: argument}}, ir.NotVariadic)
+	element := b.Binary(ir.Long, ir.Add, strings, b.Binary(ir.Long, ir.Mul, i, ir.Int(16)))
+	b.Store(ir.Long, argument, element)
+	b.Store(ir.Long, length, b.Binary(ir.Long, ir.Add, element, ir.Int(8)))
+	b.Store(ir.Long, b.Binary(ir.Long, ir.Add, i, ir.Int(1)), index)
+	b.Jmp(cond)
+
+	b.StartBlock(end)
+	slice := b.Alloc(16, 8)
+	b.Store(ir.Long, strings, slice)
+	b.Store(ir.Long, count, b.Binary(ir.Long, ir.Add, slice, ir.Int(8)))
+	result, _ := b.Call(c.abi(declaration.Return), ir.Global{Name: "blom.main"}, []ir.Arg{{Type: c.fatType(), Value: slice}}, ir.NotVariadic)
+	b.Ret(result)
+
+	c.module.AddFunction(fn)
 }

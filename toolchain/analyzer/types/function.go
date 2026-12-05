@@ -25,6 +25,10 @@ func (a *TypeAnalyzer) analyzeFunctionDeclaration(function *ast.FunctionDeclarat
 	}
 	a.validateType(function.Return, function)
 
+	if isMain(function) {
+		a.checkMain(function)
+	}
+
 	for _, statement := range function.Block.Body {
 		a.analyzeStatement(statement)
 	}
@@ -107,6 +111,20 @@ func isNumericLiteral(node ast.Node) bool {
 	return false
 }
 
+// isFloatLiteral reports whether a numeric literal has a fractional form.
+func isFloatLiteral(node ast.Node) bool {
+	switch node := node.(type) {
+	case *ast.FloatLiteral:
+		return true
+	case *ast.UnaryExpression:
+		return isFloatLiteral(node.Operand)
+	case *ast.GroupedExpression:
+		return isFloatLiteral(node.Expression)
+	}
+
+	return false
+}
+
 // alwaysReturns reports whether every control-flow path through node ends in
 // a return statement (or never finishes, like `while true {}`).
 func alwaysReturns(node ast.Node) bool {
@@ -144,7 +162,7 @@ func breaksOut(block *ast.Block) bool {
 		switch node.(type) {
 		case *ast.Break:
 			found = true
-		case *ast.WhileLoop:
+		case *ast.WhileLoop, *ast.ForIn:
 			return false
 		}
 

@@ -14,11 +14,10 @@ fun @native memmove(destination: void*, source: void*, size: u64) -> void*;
 fun @native memset(destination: void*, value: i32, size: u64) -> void*;
 fun @native memcmp(a: void*, b: void*, size: u64) -> i32;
 fun @native abort();
-fun @native fprintf(stream: void*, format: string, ...) -> i32;
-fun @native fdopen(descriptor: i32, mode: string) -> void*;
+fun @native dprintf(descriptor: i32, format: cstr, ...) -> i32;
 
 fun out_of_memory(size: u64) {
-    fprintf(fdopen(2, "w"), "blom: out of memory allocating %lu bytes\n", size);
+    dprintf(2, "blom: out of memory allocating %lu bytes\n", size);
     abort();
 }
 

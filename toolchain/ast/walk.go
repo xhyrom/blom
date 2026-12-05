@@ -61,6 +61,20 @@ func children(node Node) []Node {
 		return []Node{n.Expression}
 	case *Cast:
 		return []Node{n.Value}
+	case *Index:
+		return []Node{n.Base, n.Index}
+	case *Slice:
+		return []Node{n.Base, n.Low, n.High}
+	case *Range:
+		return []Node{n.Low, n.High}
+	case *ForIn:
+		return []Node{n.Iterable, n.Block}
+	case *InterpolatedString:
+		return n.Parts
+	case *ArrayLiteral:
+		return n.Elements
+	case *FormatArgument:
+		return []Node{n.Value}
 	case *Field:
 		return []Node{n.Base}
 	case *FunctionCall:

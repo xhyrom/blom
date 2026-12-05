@@ -3,18 +3,28 @@
 //     import std/io;
 //
 //     io::println("hello");
-//     io::println(42);
-//     io::printf("%d apples\n", 3);
+//     io::println("{count} apples cost {price:.2}");
+//
+//     var line = string::Builder::new();
+//     while io::read_line(&line) {
+//         io::println("you said: {line.as_string()}");
+//     }
 
-fun @public @native printf(format: string, ...) -> i32;
-fun @public @native puts(text: string) -> i32;
+import std/string;
+
+fun @public @native printf(format: cstr, ...) -> i32;
 fun @public @native putchar(c: i32) -> i32;
 fun @public @native getchar() -> i32;
-fun @native scanf(format: string, ...) -> i32;
+fun @native scanf(format: cstr, ...) -> i32;
 fun @native fflush(stream: void*) -> i32;
+fun @native dprintf(descriptor: i32, format: cstr, ...) -> i32;
 
 // print writes a value without a trailing newline.
 fun @public print(text: string) {
+    printf("%.*s", text.len() as i32, text.ptr());
+}
+
+fun @public print(text: cstr) {
     printf("%s", text);
 }
 
@@ -56,7 +66,11 @@ fun @public println() {
 }
 
 fun @public println(text: string) {
-    puts(text);
+    printf("%.*s\n", text.len() as i32, text.ptr());
+}
+
+fun @public println(text: cstr) {
+    printf("%s\n", text);
 }
 
 fun @public println(value: i32) {
@@ -89,6 +103,12 @@ fun @public println(value: char) {
     putchar('\n');
 }
 
+// eprintln writes a line to standard error.
+fun @public eprintln(text: string) {
+    flush();
+    dprintf(2, "%.*s\n", text.len() as i32, text.ptr());
+}
+
 // flush writes out everything buffered for standard output.
 fun @public flush() {
     fflush(0 as u64 as void*);
@@ -106,25 +126,20 @@ fun @public read_f64(result: f64*) -> bool {
     return scanf("%lf", result) == 1;
 }
 
-// read_line reads one line (without the newline) into buffer, which holds
-// size bytes including the terminating NUL. It returns the line's length, or
-// -1 at the end of the input.
-fun @public read_line(buffer: u8*, size: i32) -> i32 {
-    var length = 0;
-    var c = getchar();
+// read_line replaces the contents of line with the next line of standard
+// input (without the newline). It returns false at the end of the input.
+fun @public read_line(line: string::Builder*) -> bool {
+    line.clear();
 
+    var c = getchar();
     if c == -1 {
-        return -1;
+        return false;
     }
 
     while c != -1 && c != '\n' as i32 {
-        if length < size - 1 {
-            *(buffer + length) = c as u8;
-            length += 1;
-        }
+        line.push_char(c as char);
         c = getchar();
     }
 
-    *(buffer + length) = 0;
-    return length;
+    return true;
 }
