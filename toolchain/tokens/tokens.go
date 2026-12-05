@@ -85,6 +85,7 @@ const (
 	As
 	Struct
 	SizeOf
+	In
 )
 
 var tokens = []string{
@@ -155,6 +156,7 @@ var tokens = []string{
 	As:                      "as",
 	Struct:                  "struct",
 	SizeOf:                  "sizeof",
+	In:                      "in",
 }
 
 var reserved = []string{
@@ -172,6 +174,7 @@ var reserved = []string{
 	As:       "as",
 	Struct:   "struct",
 	SizeOf:   "sizeof",
+	In:       "in",
 	// word spellings of && and ||
 	And: "and",
 	Or:  "or",
