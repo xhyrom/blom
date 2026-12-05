@@ -5,20 +5,22 @@
 //     val home = process::env("HOME");
 //     process::exit(1);
 
-fun @native getenv(name: string) -> string;
+import std/string;
+
+fun @native getenv(name: cstr) -> cstr;
 
 fun @public @native exit(code: i32);
 fun @public @native abort();
 
 // env returns the value of an environment variable, or "" when unset.
-fun @public env(name: string) -> string {
+fun @public env(name: cstr) -> string {
     val value = getenv(name);
     if value as u64 == 0 {
         return "";
     }
-    return value;
+    return string::from_cstr(value);
 }
 
-fun @public has_env(name: string) -> bool {
+fun @public has_env(name: cstr) -> bool {
     return getenv(name) as u64 != 0;
 }
