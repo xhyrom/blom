@@ -1,12 +1,11 @@
 // Renders the Mandelbrot set as ASCII art.
 import std/io;
 
-
 fun escape_time(cr: f64, ci: f64, limit: i32) -> i32 {
     var zr = 0.0;
     var zi = 0.0;
 
-    for var i = 0; i < limit; i += 1 {
+    for i in 0..limit {
         if zr * zr + zi * zi > 4.0 {
             return i;
         }
@@ -25,8 +24,8 @@ fun @public main() {
     val limit = 64;
     val palette = " .:-=+*#%@";
 
-    for var row = 0; row < height; row += 1 {
-        for var column = 0; column < width; column += 1 {
+    for row in 0..height {
+        for column in 0..width {
             val cr = -2.2 + 3.2 * column as f64 / width as f64;
             val ci = -1.2 + 2.4 * row as f64 / height as f64;
             val steps = escape_time(cr, ci, limit);
@@ -34,7 +33,7 @@ fun @public main() {
             if steps == limit {
                 io::print(' ');
             } else {
-                io::print(*((palette as u8*) + steps % 10) as char);
+                io::print(palette[steps % palette.len() as i32]);
             }
         }
         io::println();

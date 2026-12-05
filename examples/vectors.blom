@@ -40,14 +40,13 @@ fun @public main() {
     var a = Particle { position: Vec2::new(1.0, 1.0), velocity: Vec2::new(0.5, 0.25) };
     var b = Particle { position: Vec2::new(9.0, 2.0), velocity: Vec2::new(-0.75, 0.5) };
 
-    for var tick = 1; tick <= 40; tick += 1 {
+    for tick in 1..41 {
         a.update(10.0);
         b.update(10.0);
 
         if tick % 10 == 0 {
             val distance = Vec2::new(a.position.x - b.position.x, a.position.y - b.position.y).length();
-            io::printf("tick %2d  a=(%5.2f, %5.2f)  b=(%5.2f, %5.2f)  distance %.2f\n",
-                tick, a.position.x, a.position.y, b.position.x, b.position.y, distance);
+            io::println("tick {tick:2}  a=({a.position.x:5.2}, {a.position.y:5.2})  b=({b.position.x:5.2}, {b.position.y:5.2})  distance {distance:.2}");
         }
     }
 }
