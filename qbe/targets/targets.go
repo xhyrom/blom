@@ -21,11 +21,13 @@ const (
 	ARM64      Target = "arm64"
 	ARM64Apple Target = "arm64_apple"
 	RV64       Target = "rv64"
+	// AMD64Win needs qbe 1.3 or newer.
+	AMD64Win Target = "amd64_win"
 )
 
 // All returns every supported target.
 func All() []Target {
-	return []Target{AMD64SysV, AMD64Apple, ARM64, ARM64Apple, RV64}
+	return []Target{AMD64SysV, AMD64Apple, AMD64Win, ARM64, ARM64Apple, RV64}
 }
 
 // Default returns the target matching the host running the program.
@@ -43,8 +45,11 @@ func forHost(goos, goarch string) Target {
 	case "riscv64":
 		return RV64
 	}
-	if goos == "darwin" {
+	switch goos {
+	case "darwin":
 		return AMD64Apple
+	case "windows":
+		return AMD64Win
 	}
 	return AMD64SysV
 }

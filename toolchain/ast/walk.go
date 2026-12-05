@@ -54,6 +54,9 @@ func children(node Node) []Node {
 	case *Assignment:
 		return []Node{n.Left, n.Right}
 	case *BinaryExpression:
+		if n.Resolved != nil {
+			return []Node{n.Resolved}
+		}
 		return []Node{n.Left, n.Right}
 	case *UnaryExpression:
 		return []Node{n.Operand}
@@ -68,6 +71,9 @@ func children(node Node) []Node {
 	case *Range:
 		return []Node{n.Low, n.High}
 	case *ForIn:
+		if n.Lowered != nil {
+			return []Node{n.Lowered}
+		}
 		return []Node{n.Iterable, n.Block}
 	case *InterpolatedString:
 		return n.Parts

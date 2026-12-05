@@ -362,6 +362,9 @@ func TestCompileModule(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
 			asm, err := targets.Compile(ctx, il, tgt)
+			if err != nil && strings.Contains(err.Error(), "unknown target") {
+				t.Skipf("the installed qbe doesn't support %s", tgt)
+			}
 			if err != nil {
 				t.Fatalf("%v\nIL:\n%s", err, numbered(il))
 			}

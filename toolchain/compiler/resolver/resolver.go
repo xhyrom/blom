@@ -22,6 +22,10 @@ type ModuleResolver struct {
 	modules  map[string]*module // by absolute file path
 	order    []*module          // dependencies first
 	prefixes map[string]string  // namespace -> file, to keep namespaces unique
+
+	// the type parameters of the generic declaration being qualified; they
+	// are left as they are
+	params map[string]bool
 }
 
 type module struct {
@@ -35,6 +39,42 @@ type module struct {
 	// types maps struct names declared in the module to whether they are
 	// public.
 	types map[string]bool
+	// names are items imported by name (`import std/list::List`), by their
+	// local name; globs are modules imported with ::*.
+	names map[string]importedName
+	globs []*module
+}
+
+type importedName struct {
+	module *module
+	name   string
+}
+
+// exports reports whether mod has a public function or type called name
+// (or a public function under it, like `List::new` for `List`).
+func (mod *module) exports(name string) bool {
+	if public, ok := mod.declared[name]; ok && public {
+		return true
+	}
+	if public, ok := mod.types[name]; ok && public {
+		return true
+	}
+	return false
+}
+
+// imported finds what a name used in mod refers to among its imported items.
+func (mod *module) imported(name string) (*module, string, bool) {
+	if item, ok := mod.names[name]; ok {
+		return item.module, item.name, true
+	}
+
+	for _, glob := range mod.globs {
+		if glob.exports(name) {
+			return glob, name, true
+		}
+	}
+
+	return nil, "", false
 }
 
 func NewModuleResolver(stdLibPath string, mode ResolveMode) *ModuleResolver {
@@ -91,16 +131,17 @@ func (r *ModuleResolver) load(file string, program *ast.Program, namespace []str
 		imports:   make(map[string]*module),
 		declared:  make(map[string]bool),
 		types:     make(map[string]bool),
+		names:     make(map[string]importedName),
 	}
 	r.modules[abs] = mod
 
 	for _, node := range program.Body {
 		switch node := node.(type) {
 		case *ast.FunctionDeclaration:
-			key := node.Path.Dotify()
+			key := node.Path.Plain()
 			mod.declared[key] = mod.declared[key] || node.HasAnnotation(ast.Public)
 		case *ast.StructDeclaration:
-			mod.types[node.Path.Dotify()] = node.HasAnnotation(ast.Public)
+			mod.types[node.Path.Plain()] = node.HasAnnotation(ast.Public)
 		}
 	}
 
@@ -113,6 +154,16 @@ func (r *ModuleResolver) load(file string, program *ast.Program, namespace []str
 		dependency, err := r.loadImport(file, imp)
 		if err != nil {
 			return nil, err
+		}
+
+		if imp.Glob {
+			mod.globs = append(mod.globs, dependency)
+			continue
+		}
+
+		if len(imp.Items) > 0 {
+			r.importItems(file, mod, dependency, imp)
+			continue
 		}
 
 		alias := imp.Alias
@@ -134,6 +185,43 @@ func (r *ModuleResolver) load(file string, program *ast.Program, namespace []str
 
 	r.order = append(r.order, mod)
 	return mod, nil
+}
+
+// importItems makes the named public items of dependency usable directly.
+func (r *ModuleResolver) importItems(file string, mod *module, dependency *module, imp *ast.Import) {
+	module := imp.Path[strings.LastIndex(imp.Path, "/")+1:]
+
+	for _, item := range imp.Items {
+		dbg := debug.NewSourceLocationAt(file, item.Loc)
+
+		_, function := dependency.declared[item.Name]
+		_, structure := dependency.types[item.Name]
+		owner := false
+		for declared := range dependency.declared {
+			owner = owner || strings.HasPrefix(declared, item.Name+".")
+		}
+
+		switch {
+		case !function && !structure && !owner:
+			dbg.ThrowError(fmt.Sprintf("Module '%s' has no item '%s'", module, item.Name), true)
+		case !dependency.exports(item.Name) && !owner:
+			dbg.ThrowError(
+				fmt.Sprintf("'%s' is private to module '%s'", item.Name, module),
+				true,
+				debug.NewHint("Mark it with '@public' to import it", ""),
+			)
+		}
+
+		if previous, exists := mod.names[item.LocalName()]; exists && (previous.module != dependency || previous.name != item.Name) {
+			dbg.ThrowError(
+				fmt.Sprintf("'%s' is already imported from another module", item.LocalName()),
+				true,
+				debug.NewHint("Rename one of them", " as other"),
+			)
+		}
+
+		mod.names[item.LocalName()] = importedName{module: dependency, name: item.Name}
+	}
 }
 
 func (r *ModuleResolver) loadImport(importingFile string, imp *ast.Import) (*module, error) {
@@ -192,10 +280,12 @@ func (r *ModuleResolver) qualify(mod *module) {
 	for _, node := range mod.program.Body {
 		switch node := node.(type) {
 		case *ast.StructDeclaration:
+			r.params = setOf(node.TypeParams)
 			node.Path = withNamespace(mod.namespace, node.Path)
 			for i := range node.Fields {
 				node.Fields[i].Type = r.resolveType(mod, node.Fields[i].Type, node)
 			}
+			r.params = nil
 		case *ast.FunctionDeclaration:
 			r.qualifyFunction(mod, node)
 		}
@@ -203,6 +293,9 @@ func (r *ModuleResolver) qualify(mod *module) {
 }
 
 func (r *ModuleResolver) qualifyFunction(mod *module, fn *ast.FunctionDeclaration) {
+	r.params = setOf(fn.TypeParams)
+	defer func() { r.params = nil }()
+
 	fn.Path = withNamespace(mod.namespace, fn.Path)
 
 	for i := range fn.Params {
@@ -218,6 +311,11 @@ func (r *ModuleResolver) qualifyFunction(mod *module, fn *ast.FunctionDeclaratio
 		switch node := node.(type) {
 		case *ast.FunctionCall:
 			node.Path = r.resolveCall(mod, node.Path)
+			for i := range node.Path.Segments {
+				for j, arg := range node.Path.Segments[i].TypeArgs {
+					node.Path.Segments[i].TypeArgs[j] = r.resolveType(mod, arg, node)
+				}
+			}
 		case *ast.VariableDeclaration:
 			node.Type = r.resolveType(mod, node.Type, node)
 		case *ast.Cast:
@@ -242,49 +340,97 @@ func (r *ModuleResolver) resolveType(mod *module, t ast.Type, at ast.Node) ast.T
 	case ast.SliceType:
 		return ast.SliceType{Element: r.resolveType(mod, t.Element, at)}
 	case ast.StructType:
-		if _, ok := mod.types[t.Name]; ok {
-			return ast.StructType{Name: strings.Join(append(append([]string{}, mod.namespace...), t.Name), ".")}
-		}
-
-		alias, local, qualified := strings.Cut(t.Name, ".")
-		if !qualified {
+		if r.params[t.Name] && t.Args == nil {
 			return t
 		}
 
-		dependency, ok := mod.imports[alias]
-		if !ok {
-			return t
+		// resolve the type arguments, then the struct itself
+		var args []ast.Type
+		for _, arg := range t.Args.List() {
+			args = append(args, r.resolveType(mod, arg, at))
 		}
-
-		public, declared := dependency.types[local]
-		display := strings.ReplaceAll(local, ".", "::")
-
-		if !declared {
-			dbg := debug.NewSourceLocationFromNode(mod.file, at)
-			dbg.ThrowError(fmt.Sprintf("Module '%s' has no type '%s'", alias, display), true)
-		}
-
-		if !public {
-			dbg := debug.NewSourceLocationFromNode(mod.file, at)
-			dbg.ThrowError(
-				fmt.Sprintf("Type '%s' is private to module '%s'", display, alias),
-				true,
-				debug.NewHint("Mark the struct with '@public' to use it from other modules", ""),
-			)
-		}
-
-		return ast.StructType{Name: strings.Join(append(append([]string{}, dependency.namespace...), local), ".")}
+		resolved := r.resolveStructName(mod, t.Name, at)
+		return ast.StructType{Name: resolved, Args: ast.InternTypeArgs(args)}
 	}
 
 	return t
+}
+
+// resolveStructName qualifies a struct name as seen from mod.
+func (r *ModuleResolver) resolveStructName(mod *module, name string, at ast.Node) string {
+	if _, ok := mod.types[name]; ok {
+		return strings.Join(append(append([]string{}, mod.namespace...), name), ".")
+	}
+
+	if dependency, local, ok := mod.imported(name); ok {
+		if _, isType := dependency.types[local]; isType {
+			return strings.Join(append(append([]string{}, dependency.namespace...), local), ".")
+		}
+	}
+
+	alias, local, qualified := strings.Cut(name, ".")
+	if !qualified {
+		return name
+	}
+
+	dependency, ok := mod.imports[alias]
+	if !ok {
+		return name
+	}
+
+	public, declared := dependency.types[local]
+	display := strings.ReplaceAll(local, ".", "::")
+
+	if !declared {
+		dbg := debug.NewSourceLocationFromNode(mod.file, at)
+		dbg.ThrowError(fmt.Sprintf("Module '%s' has no type '%s'", alias, display), true)
+	}
+
+	if !public {
+		dbg := debug.NewSourceLocationFromNode(mod.file, at)
+		dbg.ThrowError(
+			fmt.Sprintf("Type '%s' is private to module '%s'", display, alias),
+			true,
+			debug.NewHint("Mark the struct with '@public' to use it from other modules", ""),
+		)
+	}
+
+	return strings.Join(append(append([]string{}, dependency.namespace...), local), ".")
+}
+
+func setOf(names []string) map[string]bool {
+	if len(names) == 0 {
+		return nil
+	}
+
+	set := make(map[string]bool, len(names))
+	for _, name := range names {
+		set[name] = true
+	}
+	return set
 }
 
 // resolveCall maps a call path written in mod to the qualified path of the
 // function it names. Unknown functions are left alone for the analyzer to
 // report.
 func (r *ModuleResolver) resolveCall(mod *module, path ast.Path) ast.Path {
-	if _, ok := mod.declared[path.Dotify()]; ok {
+	if _, ok := mod.declared[path.Plain()]; ok {
 		return withNamespace(mod.namespace, path)
+	}
+
+	// a function or type imported by name: `max(...)`, `List<i32>::new()`
+	if dependency, name, ok := mod.imported(path.Segments[0].Value); ok {
+		segments := append([]ast.IdentifierLiteral{}, path.Segments...)
+		segments[0].Value = name
+		local := ast.Path{Segments: segments, Loc: path.Loc}
+
+		if public, declared := dependency.declared[local.Plain()]; declared {
+			if !public {
+				dbg := debug.NewSourceLocationFromNode(mod.file, &path)
+				dbg.ThrowError(fmt.Sprintf("Function '%s' is private", strings.ReplaceAll(local.Plain(), ".", "::")), true)
+			}
+			return withNamespace(dependency.namespace, local)
+		}
 	}
 
 	if len(path.Segments) < 2 {
@@ -298,11 +444,11 @@ func (r *ModuleResolver) resolveCall(mod *module, path ast.Path) ast.Path {
 
 	local := ast.Path{Segments: path.Segments[1:], Loc: path.Loc}
 
-	public, declared := dependency.declared[local.Dotify()]
+	public, declared := dependency.declared[local.Plain()]
 	if !declared {
 		dbg := debug.NewSourceLocationFromNode(mod.file, &path)
 		dbg.ThrowError(
-			fmt.Sprintf("Module '%s' has no function '%s'", path.Segments[0].Value, strings.ReplaceAll(local.Dotify(), ".", "::")),
+			fmt.Sprintf("Module '%s' has no function '%s'", path.Segments[0].Value, strings.ReplaceAll(local.Plain(), ".", "::")),
 			true,
 		)
 	}
@@ -310,7 +456,7 @@ func (r *ModuleResolver) resolveCall(mod *module, path ast.Path) ast.Path {
 	if !public {
 		dbg := debug.NewSourceLocationFromNode(mod.file, &path)
 		dbg.ThrowError(
-			fmt.Sprintf("Function '%s' is private to module '%s'", strings.ReplaceAll(local.Dotify(), ".", "::"), path.Segments[0].Value),
+			fmt.Sprintf("Function '%s' is private to module '%s'", strings.ReplaceAll(local.Plain(), ".", "::"), path.Segments[0].Value),
 			true,
 			debug.NewHint("Mark the function with '@public' to use it from other modules", ""),
 		)

@@ -1,0 +1,36 @@
+import std/io;
+import std/list;
+
+struct Version {
+    major: i32,
+    minor: i32,
+}
+
+fun Version::equals(self: Version, other: Version) -> bool {
+    return self.major == other.major && self.minor == other.minor;
+}
+
+fun Version::compare(self: Version, other: Version) -> i32 {
+    if self.major != other.major {
+        return self.major - other.major;
+    }
+    return self.minor - other.minor;
+}
+
+fun @public main() {
+    val a = Version { major: 1, minor: 2 };
+    val b = Version { major: 1, minor: 10 };
+    io::println("{a == b} {a != b} {a < b} {a >= b} {b > a} {a == Version { major: 1, minor: 2 }}");
+
+    var versions = list::List<Version>::from([b, Version { major: 0, minor: 9 }, a]);
+    versions.sort();
+    for v in versions {
+        io::print("{v.major}.{v.minor} ");
+    }
+    io::println("contains 1.2: {versions.contains(a)}");
+
+    if versions.len() > 0 {
+        return;
+    }
+    io::println("unreachable");
+}

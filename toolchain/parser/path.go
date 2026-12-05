@@ -13,6 +13,9 @@ func (p *Parser) parsePath(left ast.Node) *ast.Path {
 	}
 
 	next := left.(*ast.IdentifierLiteral)
+	if p.typeArgsAhead() {
+		next.TypeArgs = p.parseTypeArgs()
+	}
 	segments := []ast.IdentifierLiteral{*next}
 
 	for p.Current().Kind == tokens.DoubleColon {
@@ -24,6 +27,9 @@ func (p *Parser) parsePath(left ast.Node) *ast.Path {
 		}
 
 		next := p.parseLiteral().(*ast.IdentifierLiteral)
+		if p.typeArgsAhead() {
+			next.TypeArgs = p.parseTypeArgs()
+		}
 		segments = append(segments, *next)
 	}
 

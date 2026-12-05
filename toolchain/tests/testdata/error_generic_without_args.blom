@@ -1,0 +1,6 @@
+// expect-error: is generic: it needs type arguments
+import std/list;
+
+fun @public main() {
+    var items: list::List;
+}
