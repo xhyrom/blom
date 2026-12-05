@@ -5,6 +5,7 @@ import (
 	"blom/ast"
 	"blom/debug"
 	"blom/scope"
+	"math"
 )
 
 type TypeAnalyzer struct {
@@ -17,6 +18,9 @@ type TypeAnalyzer struct {
 
 	currentFunction *ast.FunctionDeclaration
 	loopDepth       int
+	// interpolated strings used as call arguments, the only place they may
+	// appear
+	temporaries map[*ast.InterpolatedString]bool
 }
 
 type Variable struct {
@@ -32,6 +36,7 @@ func New(file string, program *ast.Program, functionManager *manager.FunctionMan
 		FunctionManager: functionManager,
 		StructManager:   structManager,
 		Context:         NewAnalysisContext(),
+		temporaries:     make(map[*ast.InterpolatedString]bool),
 	}
 }
 
@@ -55,6 +60,8 @@ func (a *TypeAnalyzer) analyzeStatement(statement ast.Node) (ast.Type, bool) {
 		a.analyzeReturn(statement)
 	case *ast.Break, *ast.Continue:
 		a.analyzeLoopControl(statement)
+	case *ast.ForIn:
+		a.analyzeForIn(statement)
 	case *ast.FunctionCall, *ast.MethodCall, *ast.InfixCall:
 		a.analyzeCall(statement.(ast.Call))
 	default:
@@ -79,6 +86,10 @@ func (a *TypeAnalyzer) analyzeStatement(statement ast.Node) (ast.Type, bool) {
 func (a *TypeAnalyzer) analyzeExpression(expression ast.Node) ast.Type {
 	switch expression.(type) {
 	case *ast.IntLiteral:
+		// literals that don't fit an i32 are i64
+		if value := expression.(*ast.IntLiteral).Value; value < math.MinInt32 || value > math.MaxInt32 {
+			return ast.Int64
+		}
 		return ast.Int32
 	case *ast.FloatLiteral:
 		return ast.Float64
@@ -116,6 +127,14 @@ func (a *TypeAnalyzer) analyzeExpression(expression ast.Node) ast.Type {
 		return a.analyzeStructLiteral(expression.(*ast.StructLiteral))
 	case *ast.Field:
 		return a.analyzeField(expression.(*ast.Field))
+	case *ast.InterpolatedString:
+		return a.analyzeInterpolation(expression.(*ast.InterpolatedString))
+	case *ast.Index:
+		return a.analyzeIndex(expression.(*ast.Index))
+	case *ast.ArrayLiteral:
+		return a.analyzeArrayLiteral(expression.(*ast.ArrayLiteral))
+	case *ast.Slice:
+		return a.analyzeSlice(expression.(*ast.Slice))
 	case *ast.SizeOf:
 		sizeOf := expression.(*ast.SizeOf)
 		a.validateType(sizeOf.Type, sizeOf)
@@ -126,6 +145,11 @@ func (a *TypeAnalyzer) analyzeExpression(expression ast.Node) ast.Type {
 }
 
 func (a *TypeAnalyzer) canBeImplicitlyCast(from ast.Type, to ast.Type) bool {
+	// strings are values of their own; C strings convert explicitly
+	if from == ast.String || to == ast.String {
+		return from == to
+	}
+
 	if from.IsFunction() && to.IsPointer() && to.(ast.PointerType).Dereference() == ast.Void {
 		return true
 	}

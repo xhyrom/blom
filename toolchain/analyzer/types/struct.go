@@ -29,6 +29,10 @@ func (a *TypeAnalyzer) validateType(t ast.Type, at ast.Node) {
 	switch t := t.(type) {
 	case ast.PointerType:
 		a.validateType(t.Inner, at)
+	case ast.ArrayType:
+		a.validateType(t.Element, at)
+	case ast.SliceType:
+		a.validateType(t.Element, at)
 	case ast.StructType:
 		if _, ok := a.StructManager.Get(t); !ok {
 			dbg := debug.NewSourceLocationFromNode(a.Source, at)
@@ -114,6 +118,11 @@ func (a *TypeAnalyzer) analyzeMethodCall(call *ast.MethodCall) ast.Type {
 	name := callee.Member.(*ast.IdentifierLiteral)
 
 	receiverType := a.analyzeExpression(receiver)
+
+	if builtin, ok := a.builtinMethod(call, receiverType, name.Value); ok {
+		return builtin
+	}
+
 	methods := a.StructManager.Methods(receiverType, name.Value)
 
 	if len(methods) == 0 {
@@ -146,6 +155,15 @@ func (a *TypeAnalyzer) analyzeMethodCall(call *ast.MethodCall) ast.Type {
 				fmt.Sprintf("Method '%s' takes a pointer to its receiver, which is a temporary value", name.Value),
 				true,
 				debug.NewHint("Store the value in a variable first", ""),
+			)
+		}
+
+		if identifier, variable := a.rootVariable(receiver); identifier != nil && !variable.Mutable {
+			dbg := debug.NewSourceLocationFromNode(a.Source, receiver)
+			dbg.ThrowError(
+				fmt.Sprintf("Method '%s' can change its receiver, but '%s' is immutable", name.Value, identifier.Value),
+				true,
+				debug.NewHint("Declare the variable with 'var'", ""),
 			)
 		}
 

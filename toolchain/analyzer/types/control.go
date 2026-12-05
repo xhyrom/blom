@@ -49,7 +49,15 @@ func canCast(from ast.Type, to ast.Type) bool {
 		return t == ast.Int64 || t == ast.UnsignedInt64
 	}
 
+	byteView := func(t ast.Type) bool {
+		slice, ok := t.(ast.SliceType)
+		return t == ast.String || ok && (slice.Element == ast.UnsignedInt8 || slice.Element == ast.Char)
+	}
+
 	switch {
+	case byteView(from) && byteView(to):
+		// a string and its bytes share one representation
+		return true
 	case scalar(from) && scalar(to):
 		return true
 	case isAddressType(from) && isAddressType(to):
@@ -62,5 +70,5 @@ func canCast(from ast.Type, to ast.Type) bool {
 }
 
 func isAddressType(t ast.Type) bool {
-	return t.IsPointer() || t == ast.String || t.IsFunction()
+	return t.IsPointer() || t == ast.CString || t.IsFunction()
 }
