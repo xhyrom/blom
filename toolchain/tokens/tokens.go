@@ -86,6 +86,7 @@ const (
 	Struct
 	SizeOf
 	In
+	Interface
 )
 
 var tokens = []string{
@@ -157,24 +158,26 @@ var tokens = []string{
 	Struct:                  "struct",
 	SizeOf:                  "sizeof",
 	In:                      "in",
+	Interface:               "interface",
 }
 
 var reserved = []string{
-	If:       "if",
-	Else:     "else",
-	For:      "for",
-	While:    "while",
-	Fun:      "fun",
-	Return:   "return",
-	Val:      "val",
-	Var:      "var",
-	Import:   "import",
-	Break:    "break",
-	Continue: "continue",
-	As:       "as",
-	Struct:   "struct",
-	SizeOf:   "sizeof",
-	In:       "in",
+	If:        "if",
+	Else:      "else",
+	For:       "for",
+	While:     "while",
+	Fun:       "fun",
+	Return:    "return",
+	Val:       "val",
+	Var:       "var",
+	Import:    "import",
+	Break:     "break",
+	Continue:  "continue",
+	As:        "as",
+	Struct:    "struct",
+	SizeOf:    "sizeof",
+	In:        "in",
+	Interface: "interface",
 	// word spellings of && and ||
 	And: "and",
 	Or:  "or",

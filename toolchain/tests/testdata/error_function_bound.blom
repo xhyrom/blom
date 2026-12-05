@@ -1,0 +1,11 @@
+// expect-error: 'bool' doesn't implement 'Comparable<bool>', which 'T' of 'largest' requires
+fun largest<T : Comparable<T>>(a: T, b: T) -> T {
+    if a > b {
+        return a;
+    }
+    return b;
+}
+
+fun @public main() {
+    val x = largest(true, false);
+}

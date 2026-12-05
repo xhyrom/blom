@@ -20,6 +20,9 @@ type FunctionDeclaration struct {
 	// (`fun max<T>`). Instances have none.
 	TypeParams  []string
 	OwnerParams int
+	// Bounds holds the interface each type parameter must implement
+	// (`<T : Comparable<T>>`), nil where there is none.
+	Bounds []Type
 
 	Loc tokens.Location
 }

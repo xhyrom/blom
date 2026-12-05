@@ -1,10 +1,10 @@
 // Hashing for the keys of map::Map and set::Set.
 //
-// Collections call `key.hash()` and compare keys with `==`. This module gives
-// every primitive and string a hash method. To use your own struct as a key,
-// give it `hash` and `equals` (which `==` calls on structs):
+// Map and Set keys must be Hashable. Primitives and strings are (this module
+// gives them their hash method); your own struct declares the interface and
+// has `hash` and `equals` (which `==` calls on structs):
 //
-//     struct Point { x: i32, y: i32 }
+//     struct Point : Hashable { x: i32, y: i32 }
 //
 //     fun Point::hash(self: Point) -> u64 {
 //         return hash::combine(self.x.hash(), self.y.hash());

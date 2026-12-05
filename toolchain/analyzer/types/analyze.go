@@ -23,6 +23,7 @@ type TypeAnalyzer struct {
 	// interpolated strings used as call arguments, the only place they may
 	// appear
 	temporaries map[*ast.InterpolatedString]bool
+	interfaces  map[string]*ast.InterfaceDeclaration
 }
 
 type Variable struct {
@@ -40,10 +41,13 @@ func New(file string, program *ast.Program, functionManager *manager.FunctionMan
 		Templates:       templates,
 		Context:         NewAnalysisContext(),
 		temporaries:     make(map[*ast.InterpolatedString]bool),
+		interfaces:      builtinInterfaces(),
 	}
 }
 
 func (a *TypeAnalyzer) Analyze() {
+	a.registerInterfaces()
+
 	// instances of generics are appended while analyzing; they are
 	// analyzed in turn
 	for i := 0; i < len(a.Program.Body); i++ {
@@ -62,6 +66,8 @@ func (a *TypeAnalyzer) Analyze() {
 			if node.IsGeneric() {
 				continue
 			}
+		case *ast.InterfaceDeclaration:
+			continue
 		}
 		body = append(body, node)
 	}
@@ -80,6 +86,8 @@ func (a *TypeAnalyzer) analyzeStatement(statement ast.Node) (ast.Type, bool) {
 			defer a.enterInstance(statement)()
 			a.analyzeStructDeclaration(statement)
 		}
+	case *ast.InterfaceDeclaration:
+		// checked where structs implement it
 	case *ast.VariableDeclaration:
 		a.analyzeVariableDeclarationStatement(statement)
 	case *ast.WhileLoop:

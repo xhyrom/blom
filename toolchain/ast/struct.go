@@ -18,6 +18,12 @@ type StructDeclaration struct {
 	// (`struct List<T>`); instances have none, their arguments are on the
 	// last path segment.
 	TypeParams []string
+	// Bounds holds the interface each type parameter must implement, nil
+	// where there is none.
+	Bounds []Type
+	// Implements lists the interfaces the struct declares:
+	// `struct Version : Comparable<Version>`.
+	Implements []Type
 	Loc        tokens.Location
 }
 

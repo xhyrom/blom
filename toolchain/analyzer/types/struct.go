@@ -10,6 +10,8 @@ import (
 )
 
 func (a *TypeAnalyzer) analyzeStructDeclaration(declaration *ast.StructDeclaration) {
+	defer a.checkImplementations(declaration)
+
 	for _, field := range declaration.Fields {
 		a.validateType(field.Type, &field.Name)
 
@@ -34,6 +36,14 @@ func (a *TypeAnalyzer) validateType(t ast.Type, at ast.Node) {
 	case ast.SliceType:
 		a.validateType(t.Element, at)
 	case ast.StructType:
+		if _, isInterface := a.interfaces[t.Name]; isInterface {
+			dbg := debug.NewSourceLocationFromNode(a.Source, at)
+			dbg.ThrowError(
+				fmt.Sprintf("'%s' is an interface: it can only constrain a type parameter", t),
+				true,
+				debug.NewHint(fmt.Sprintf("Use a type parameter: fun f<T : %s>(value: T)", t), ""),
+			)
+		}
 		for _, arg := range t.Args.List() {
 			a.validateType(arg, at)
 		}

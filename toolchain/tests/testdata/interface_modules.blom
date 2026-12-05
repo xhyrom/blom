@@ -1,0 +1,15 @@
+import std/io::*;
+import modules/drawable::{Drawable, render};
+
+struct Bar : Drawable { filled: bool }
+
+fun Bar::draw(self: Bar, width: i32) -> string {
+    if self.filled {
+        return "###";
+    }
+    return "...";
+}
+
+fun @public main() {
+    println("{render(Bar { filled: true })} {render(Bar { filled: false })}");
+}

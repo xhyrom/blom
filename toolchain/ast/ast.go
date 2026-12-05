@@ -46,6 +46,7 @@ const (
 	InterpolatedStringNode
 	FormatArgumentNode
 	ArrayLiteralNode
+	InterfaceDeclarationNode
 )
 
 type Node interface {

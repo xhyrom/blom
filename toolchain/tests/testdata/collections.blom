@@ -5,7 +5,7 @@ import std/collections::{List, Set};
 import std/collections/map::*;
 import std/hash;
 
-struct Point { x: i32, y: i32 }
+struct Point : Hashable { x: i32, y: i32 }
 
 fun Point::hash(self: Point) -> u64 {
     return hash::combine(self.x.hash(), self.y.hash());
