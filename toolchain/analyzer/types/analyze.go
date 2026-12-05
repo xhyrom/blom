@@ -54,6 +54,11 @@ func (a *TypeAnalyzer) Analyze() {
 		a.analyzeStatement(a.Program.Body[i])
 	}
 
+	a.Program.Interfaces = make(map[string]bool, len(a.interfaces))
+	for name := range a.interfaces {
+		a.Program.Interfaces[name] = true
+	}
+
 	// templates themselves are not compiled
 	body := a.Program.Body[:0]
 	for _, node := range a.Program.Body {

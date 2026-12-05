@@ -1,8 +1,0 @@
-// expect-error: 'Shape' is an interface: it can only constrain a type parameter
-interface Shape {
-    fun area() -> f64;
-}
-
-fun @public main() {
-    var shape: Shape;
-}

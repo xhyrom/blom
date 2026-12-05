@@ -1,0 +1,7 @@
+circle: 3
+radius is now 2
+3 shapes, total area 21.75, largest 12
+circle: 3
+square: 2.25
+circle: 0.1875
+about to call through an empty value

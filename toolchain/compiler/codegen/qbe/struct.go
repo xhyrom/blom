@@ -61,7 +61,7 @@ func (c *Codegen) layoutOf(t ast.StructType) *layout {
 
 // fieldType is how a field of type t is described in a QBE aggregate.
 func (c *Codegen) fieldType(t ast.Type) ir.Type {
-	if s, ok := t.(ast.StructType); ok {
+	if s, ok := t.(ast.StructType); ok && !isInterface(t) {
 		return c.layoutOf(s).aggregate
 	}
 
@@ -88,7 +88,7 @@ func roundUp(n uint64, to uint64) uint64 {
 }
 
 func (c *Codegen) size(t ast.Type) uint64 {
-	if s, ok := t.(ast.StructType); ok {
+	if s, ok := t.(ast.StructType); ok && !isInterface(t) {
 		return c.layoutOf(s).size
 	}
 
@@ -108,7 +108,7 @@ func (c *Codegen) size(t ast.Type) uint64 {
 }
 
 func (c *Codegen) align(t ast.Type) uint64 {
-	if s, ok := t.(ast.StructType); ok {
+	if s, ok := t.(ast.StructType); ok && !isInterface(t) {
 		return c.layoutOf(s).align
 	}
 
@@ -130,7 +130,7 @@ func (c *Codegen) abi(t ast.Type) ir.Type {
 		return nil
 	}
 
-	if s, ok := t.(ast.StructType); ok {
+	if s, ok := t.(ast.StructType); ok && !isInterface(t) {
 		return c.layoutOf(s).aggregate
 	}
 

@@ -230,6 +230,8 @@ func (c *Codegen) useRuntime(name string) {
 	}
 
 	switch name {
+	case "blom.empty_interface":
+		fail("blom: method called on an empty interface value\n")
 	case "blom.index_out_of_bounds":
 		fail("blom: index %ld out of bounds for length %ld\n", "index", "length")
 	case "blom.slice_out_of_bounds":

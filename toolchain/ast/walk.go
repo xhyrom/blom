@@ -89,6 +89,9 @@ func children(node Node) []Node {
 		if n.Resolved != nil {
 			return []Node{n.Resolved}
 		}
+		if n.Dynamic != nil || n.Builtin != "" {
+			return append([]Node{n.Callee.(*Field).Base}, n.Args...)
+		}
 		return append([]Node{n.Callee}, n.Args...)
 	case *StructLiteral:
 		result := make([]Node, len(n.Fields))
