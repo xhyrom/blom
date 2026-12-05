@@ -1,0 +1,12 @@
+import std/io::*;
+import modules/prelude::{Box, area, Point};
+import modules/prelude;
+
+fun @public main() {
+    val box = Box<i32>::of(7);
+    println("{box.get()} {prelude::unwrap(box)} {area(2, 3)} {prelude::square_area(4)}");
+
+    var p = Point::origin();
+    p.move_by(2, -3);
+    println("{p.manhattan()} {prelude::Point::origin().x}");
+}

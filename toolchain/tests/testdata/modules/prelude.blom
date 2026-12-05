@@ -1,0 +1,4 @@
+// re-exports from other modules, also through another re-export
+import @public boxes::{Box, unwrap};
+import @public geo/shapes::*;
+import @public reexported_point::Point;
