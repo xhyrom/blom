@@ -30,13 +30,18 @@ fun fib(n: i64) -> i64 {
 }
 
 fun @public main() {
-    for var i = 0; i < 10; i += 1 {
-        io::printf("fib(%d) = %ld\n", i, fib(i));
+    for i in 0..10 {
+        io::println("fib({i}) = {fib(i)}");
     }
 
     var v = Vec2 { x: 1.5, y: -2.0 };
     v.scale(2.0);
-    io::println(v.x);
+    io::println("v = ({v.x}, {v.y})");
+
+    val primes = [2, 3, 5, 7, 11];
+    for i, p in primes[1..] {
+        io::println("#{i}: {p}");
+    }
 }
 ```
 
@@ -46,13 +51,15 @@ More in [`examples/`](examples): FizzBuzz, an ASCII Mandelbrot, Conway's Game of
 
 | Module | What |
 | --- | --- |
-| `std/io` | `print`/`println` for every primitive, `printf`, reading numbers and lines |
+| `std/io` | `print`/`println` for strings and every primitive, `printf`, reading numbers and lines |
 | `std/math` | `abs`, `min`, `max`, `clamp` (also as methods: `x.abs()`), `ipow`, `gcd`, `lcm`, `is_prime`, `fact`, limits like `i64::max()`, and libm (`sqrt`, `pow`, `sin`, ...) |
 | `std/mem` | checked `alloc`, `zeroed`, `resize`, `free`, `copy`, `set`, `equal` |
-| `std/string` | `len`, `equal`, `starts_with`, `index_of`, `parse_i64`, character classes and a growable `string::Builder` |
+| `std/string` | methods on `string` (`find`, `contains`, `starts_with`, `trim`, `split`, `parse_i64`, ...), C string conversions and a growable `string::Builder` |
 | `std/random` | a seedable xorshift `random::Random` with `range`, `float` and `chance` |
 | `std/time` | monotonic `now_ns`/`now_ms`, `unix`, `sleep_ms` |
 | `std/process` | `exit`, `env` |
+
+Strings are `{pointer, length}` views with `s.len()`, `s[i]`, `s[a..b]` and `==` built in; `"x = {x:.2}"` interpolates. Arrays (`[4]i32`) and slices (`[]i32`) are bounds checked. C strings are a separate `cstr` type.
 
 ## Getting started
 
