@@ -1,0 +1,7 @@
+// expect-error: A string can't be passed to a C variadic function
+fun @native printf(format: cstr, ...) -> i32;
+
+fun @public main() {
+    val name = "blom";
+    printf("%s\n", name);
+}

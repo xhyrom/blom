@@ -1,0 +1,6 @@
+// expect-error: Unclosed '{' in string (write '{{' for a literal brace)
+import std/io;
+
+fun @public main() {
+    io::println("oops {x");
+}

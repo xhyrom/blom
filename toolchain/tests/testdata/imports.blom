@@ -3,7 +3,7 @@ import modules/geo/shapes;
 import modules/geo/shapes as geometry;
 import modules/counter;
 
-fun @native printf(format: string, ...) -> i32;
+fun @native printf(format: cstr, ...) -> i32;
 
 // a private helper with the same name as one inside `counter`
 fun helper() -> i32 {

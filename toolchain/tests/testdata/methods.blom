@@ -1,6 +1,6 @@
 import modules/geo/point;
 
-fun @native printf(format: string, ...) -> i32;
+fun @native printf(format: cstr, ...) -> i32;
 
 fun i32::squared(self: i32) -> i32 {
     return self * self;

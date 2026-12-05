@@ -1,0 +1,32 @@
+import std/io;
+
+fun describe(s: string) {
+    io::println("[{s}] {s.len()}");
+}
+
+fun @public main() {
+    val name = "blom";
+    describe(name);
+    describe(name[1..3]);
+    describe(name[..2]);
+    describe(name[2..]);
+    describe(name[..]);
+    describe("");
+    io::println(name[0]);
+    io::println("{name == "blom"} {name == "bloom"} {name != "blom"} {name[1..] == "lom"}");
+
+    for c in name {
+        io::print("{c}.");
+    }
+    io::println();
+
+    for i, c in "abc" {
+        io::print("{i}={c} ");
+    }
+    io::println();
+
+    // the bytes of a string, and back
+    val bytes = "hey" as []u8;
+    io::println("{bytes[0]} {bytes.len()} {bytes[1..] as string}");
+    io::println(*name.ptr() as char);
+}

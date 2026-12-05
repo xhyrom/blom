@@ -1,4 +1,4 @@
-fun @native printf(format: string, ...) -> i32;
+fun @native printf(format: cstr, ...) -> i32;
 
 fun area(r: f64) -> f64 {
     return 3.14159 * r * r;
