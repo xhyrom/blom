@@ -12,6 +12,15 @@ type Lexer struct {
 	location *tokens.Location
 }
 
+// NewAt lexes content that starts at row:column of file, e.g. an expression
+// embedded in a string literal.
+func NewAt(file string, content string, row uint64, column uint64) *Lexer {
+	lex := New(file, content)
+	lex.location.Row = row
+	lex.location.Column = column
+	return lex
+}
+
 func New(file string, content string) *Lexer {
 	return &Lexer{
 		Reader: reader.New(content),

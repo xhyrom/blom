@@ -13,15 +13,57 @@ func ConsumeString(lex Lexer) *tokens.Token {
 
 	var value strings.Builder
 
+	// depth counts the open `{` of interpolations; their contents are kept
+	// raw (including nested string literals) for the parser to lex again
+	depth := 0
+	quoted := false
+
+	unclosed := func() *tokens.Token {
+		return &tokens.Token{Kind: tokens.Illegal, Value: "unclosed '{' in string (write '{{' for a literal brace)", Location: start}
+	}
+
 	for {
 		if lex.IsEof() {
+			if depth > 0 {
+				return unclosed()
+			}
 			return &tokens.Token{Kind: tokens.Illegal, Value: "unterminated string literal", Location: start}
 		}
 
 		lex.Advance()
 		char := lex.CurrentChar()
 
+		if depth > 0 && char == '\n' {
+			// interpolations don't span lines
+			return unclosed()
+		}
+
+		if depth > 0 {
+			value.WriteRune(char)
+
+			switch {
+			case char == '\\' && quoted && !lex.IsEof():
+				lex.Advance()
+				value.WriteRune(lex.CurrentChar())
+			case char == '"':
+				quoted = !quoted
+			case char == '{' && !quoted:
+				depth++
+			case char == '}' && !quoted:
+				depth--
+			}
+			continue
+		}
+
 		switch char {
+		case '{':
+			value.WriteRune(char)
+			if peek(lex, 1) == '{' {
+				lex.Advance()
+				value.WriteRune('{')
+			} else {
+				depth = 1
+			}
 		case '"':
 			return &tokens.Token{Kind: tokens.StringLiteral, Value: value.String(), Location: start}
 		case '\n':
