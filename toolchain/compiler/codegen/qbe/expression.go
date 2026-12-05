@@ -32,7 +32,19 @@ func (c *Codegen) expr(node ast.Node, hint ast.Type) operand {
 	case *ast.CharLiteral:
 		return operand{value: ir.Int(int64(byte(node.Value))), typ: ast.Char}
 	case *ast.StringLiteral:
+		if hint == ast.CString {
+			return operand{value: c.cstrLiteral(node.Value), typ: ast.CString}
+		}
 		return operand{value: c.stringLiteral(node.Value), typ: ast.String}
+	case *ast.InterpolatedString:
+		return c.interpolate(node)
+	case *ast.Index:
+		address, t := c.indexAddress(node)
+		return operand{value: c.load(t, address), typ: t}
+	case *ast.Slice:
+		return c.slice(node)
+	case *ast.ArrayLiteral:
+		return c.arrayLiteral(node, hint)
 	case *ast.IdentifierLiteral:
 		variable := c.lookup(node.Value, node)
 		return operand{value: c.load(variable.typ, variable.slot), typ: variable.typ}
@@ -53,6 +65,9 @@ func (c *Codegen) expr(node ast.Node, hint ast.Type) operand {
 		address, t := c.fieldAddress(node)
 		return operand{value: c.load(t, address), typ: t}
 	case *ast.MethodCall:
+		if node.Builtin != "" {
+			return c.builtinMethod(node)
+		}
 		return c.call(node.Resolved)
 	case *ast.SizeOf:
 		return operand{value: ir.Int(int64(c.size(node.Type))), typ: ast.UnsignedInt64}
@@ -124,6 +139,8 @@ func (c *Codegen) lvalue(node ast.Node) (ir.Value, ast.Type) {
 		return c.lvalue(node.Expression)
 	case *ast.Field:
 		return c.fieldAddress(node)
+	case *ast.Index:
+		return c.indexAddress(node)
 	case *ast.UnaryExpression:
 		if node.Operator == tokens.Asterisk {
 			pointer := c.expr(node.Operand, nil)
@@ -137,9 +154,6 @@ func (c *Codegen) lvalue(node ast.Node) (ir.Value, ast.Type) {
 func pointee(t ast.Type, node ast.Node) ast.Type {
 	pointer, ok := t.(ast.PointerType)
 	if !ok {
-		if t == ast.String {
-			return ast.Char
-		}
 		panic(unsupported(fmt.Sprintf("dereference of %s", t), node))
 	}
 
@@ -225,6 +239,14 @@ func (c *Codegen) binary(node *ast.BinaryExpression, hint ast.Type) operand {
 			rightHint = left.typ
 		}
 		right = c.expr(node.Right, rightHint)
+	}
+
+	if left.typ == ast.String && right.typ == ast.String {
+		equal := c.stringEqual(left.value, right.value)
+		if operator == tokens.NotEquals {
+			equal = c.b.Compare(ir.Word, ir.Eq, equal, ir.Int(0))
+		}
+		return operand{value: equal, typ: ast.Boolean}
 	}
 
 	return c.arithmetic(operator, left, right, node)
@@ -401,6 +423,9 @@ func (c *Codegen) call(call *ast.FunctionCall) operand {
 		panic(unsupported(fmt.Sprintf("call to unknown function %q", symbol), call))
 	}
 
+	// interpolated strings among the arguments are freed after the call
+	mark := len(c.temporaries)
+
 	args := make([]ir.Arg, 0, len(call.Args))
 	for i, arg := range call.Args {
 		if i < len(declaration.Params) {
@@ -410,8 +435,13 @@ func (c *Codegen) call(call *ast.FunctionCall) operand {
 			continue
 		}
 
-		// variadic arguments get C's default argument promotions
-		value := c.expr(arg, nil)
+		// variadic arguments get C's default argument promotions; string
+		// literals go as C strings
+		var hint ast.Type
+		if _, literal := arg.(*ast.StringLiteral); literal {
+			hint = ast.CString
+		}
+		value := c.expr(arg, hint)
 		switch {
 		case value.typ == ast.Float32:
 			value = c.convert(value, ast.Float64)
@@ -428,6 +458,8 @@ func (c *Codegen) call(call *ast.FunctionCall) operand {
 	}
 
 	result, ok := c.b.Call(c.abi(declaration.Return), ir.Global{Name: symbol}, args, variadicAt)
+	c.freeTemporaries(mark)
+
 	if !ok {
 		return void
 	}

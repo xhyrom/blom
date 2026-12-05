@@ -237,6 +237,10 @@ func (r *ModuleResolver) resolveType(mod *module, t ast.Type, at ast.Node) ast.T
 	switch t := t.(type) {
 	case ast.PointerType:
 		return ast.NewPointer(r.resolveType(mod, t.Inner, at))
+	case ast.ArrayType:
+		return ast.ArrayType{Element: r.resolveType(mod, t.Element, at), Length: t.Length}
+	case ast.SliceType:
+		return ast.SliceType{Element: r.resolveType(mod, t.Element, at)}
 	case ast.StructType:
 		if _, ok := mod.types[t.Name]; ok {
 			return ast.StructType{Name: strings.Join(append(append([]string{}, mod.namespace...), t.Name), ".")}

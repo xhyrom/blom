@@ -64,6 +64,14 @@ func (c *Codegen) fieldType(t ast.Type) ir.Type {
 		return c.layoutOf(s).aggregate
 	}
 
+	if isFat(t) {
+		return c.fatType()
+	}
+
+	if array, ok := t.(ast.ArrayType); ok {
+		return c.arrayType(array)
+	}
+
 	switch memory(t) {
 	case ir.SignedByte, ir.UnsignedByte:
 		return ir.Byte
@@ -83,6 +91,14 @@ func (c *Codegen) size(t ast.Type) uint64 {
 		return c.layoutOf(s).size
 	}
 
+	if isFat(t) {
+		return 16
+	}
+
+	if array, ok := t.(ast.ArrayType); ok {
+		return array.Length * c.size(array.Element)
+	}
+
 	if t == ast.Void {
 		return 1
 	}
@@ -93,6 +109,14 @@ func (c *Codegen) size(t ast.Type) uint64 {
 func (c *Codegen) align(t ast.Type) uint64 {
 	if s, ok := t.(ast.StructType); ok {
 		return c.layoutOf(s).align
+	}
+
+	if isFat(t) {
+		return 8
+	}
+
+	if array, ok := t.(ast.ArrayType); ok {
+		return c.align(array.Element)
 	}
 
 	return c.size(t)
@@ -109,13 +133,21 @@ func (c *Codegen) abi(t ast.Type) ir.Type {
 		return c.layoutOf(s).aggregate
 	}
 
+	if isFat(t) {
+		return c.fatType()
+	}
+
+	if array, ok := t.(ast.ArrayType); ok {
+		return c.arrayType(array)
+	}
+
 	return memory(t)
 }
 
 // load reads a value of type t from address. A struct "value" is its
 // address, so loading one is free; copies happen in store.
 func (c *Codegen) load(t ast.Type, address ir.Value) ir.Value {
-	if isStruct(t) {
+	if isAggregate(t) {
 		return address
 	}
 
@@ -124,7 +156,7 @@ func (c *Codegen) load(t ast.Type, address ir.Value) ir.Value {
 
 // store writes value (of type t) to address; structs are copied.
 func (c *Codegen) store(t ast.Type, value ir.Value, address ir.Value) {
-	if isStruct(t) {
+	if isAggregate(t) {
 		c.b.Blit(value, address, c.size(t))
 		return
 	}
@@ -134,6 +166,19 @@ func (c *Codegen) store(t ast.Type, value ir.Value, address ir.Value) {
 
 // zeroFill stores the zero value of t at address.
 func (c *Codegen) zeroFill(t ast.Type, address ir.Value) {
+	if isFat(t) {
+		c.b.Store(ir.Long, ir.Int(0), address)
+		c.b.Store(ir.Long, ir.Int(0), c.offset(address, 8))
+		return
+	}
+
+	if isArray(t) {
+		c.b.Call(ir.Long, ir.Global{Name: "memset"}, []ir.Arg{
+			{Type: ir.Long, Value: address}, {Type: ir.Word, Value: ir.Int(0)}, {Type: ir.Long, Value: ir.Int(int64(c.size(t)))},
+		}, ir.NotVariadic)
+		return
+	}
+
 	s, ok := t.(ast.StructType)
 	if !ok {
 		c.store(t, zero(t), address)
