@@ -1,0 +1,8 @@
+// expect-error: 'plain' is not an infix function
+fun plain(a: i32, b: i32) -> i32 {
+    return a + b;
+}
+
+fun @public main() {
+    val x = 1 plain 2;
+}

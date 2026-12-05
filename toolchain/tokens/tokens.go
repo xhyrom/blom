@@ -235,6 +235,7 @@ const (
 	BitwiseAndPrecedence                // &
 	EqualityPrecedence                  // == !=
 	RelationalPrecedence                // < <= > >=
+	InfixPrecedence                     // a name b (calls of @infix functions)
 	ShiftPrecedence                     // << >>
 	AdditivePrecedence                  // + -
 	MultiplicativePrecedence            // * / %
@@ -263,6 +264,8 @@ func (kind TokenKind) Precedence() Precedence {
 		return EqualityPrecedence
 	case LessThan, LessThanOrEqual, GreaterThan, GreaterThanOrEqual:
 		return RelationalPrecedence
+	case Identifier:
+		return InfixPrecedence
 	case DoubleLessThan, DoubleGreaterThan:
 		return ShiftPrecedence
 	case Plus, Minus:

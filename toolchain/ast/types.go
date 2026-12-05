@@ -157,7 +157,7 @@ func (p PointerType) Equal(other Type) bool {
 }
 
 func (p PointerType) String() string {
-	return fmt.Sprintf("*%s", p.Inner.String())
+	return fmt.Sprintf("%s*", p.Inner.String())
 }
 
 func (p PointerType) IsNumeric() bool {
