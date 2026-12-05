@@ -85,8 +85,15 @@ func (d *Decoder) decodeName(input string) (string, string, error) {
 				return "", "", errors.New("name component exceeds input length")
 			}
 
-			components = append(components, input[lengthEnd:lengthEnd+length])
+			component := input[lengthEnd : lengthEnd+length]
 			input = input[lengthEnd+length:]
+
+			args, rest, err := d.decodeArgs(input)
+			if err != nil {
+				return "", "", err
+			}
+			components = append(components, component+args)
+			input = rest
 		}
 
 		if len(input) == 0 || input[0] != 'E' {
@@ -231,8 +238,12 @@ func (d *Decoder) decodeType(input string) (string, string, error) {
 			return "", "", errors.New("custom type name exceeds input")
 		}
 
-		typeName := remaining[lengthEnd : lengthEnd+length]
-		return typeName, remaining[lengthEnd+length:], nil
+		typeName := strings.ReplaceAll(remaining[lengthEnd:lengthEnd+length], ".", "::")
+		args, rest, err := d.decodeArgs(remaining[lengthEnd+length:])
+		if err != nil {
+			return "", "", err
+		}
+		return typeName + args, rest, nil
 	}
 
 	return "", "", fmt.Errorf("unknown type code: %c", firstChar)
@@ -240,4 +251,28 @@ func (d *Decoder) decodeType(input string) (string, string, error) {
 
 func isDigit(c byte) bool {
 	return c >= '0' && c <= '9'
+}
+
+// decodeArgs decodes an optional I<types>E list of type arguments.
+func (d *Decoder) decodeArgs(input string) (string, string, error) {
+	if len(input) == 0 || input[0] != 'I' {
+		return "", input, nil
+	}
+
+	input = input[1:]
+	var args []string
+	for len(input) > 0 && input[0] != 'E' {
+		arg, rest, err := d.decodeType(input)
+		if err != nil {
+			return "", "", err
+		}
+		args = append(args, arg)
+		input = rest
+	}
+
+	if len(input) == 0 {
+		return "", "", errors.New("missing 'E' after type arguments")
+	}
+
+	return "<" + strings.Join(args, ", ") + ">", input[1:], nil
 }

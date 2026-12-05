@@ -31,7 +31,7 @@ func (m *ASTMangler) Mangle(program *ast.Program, analysisContext *types.Analysi
 			paramTypes[i] = param.Type
 		}
 
-		m.functionNameMap[fn] = string(m.encoder.EncodeFunctionName(fn.Path.Dotify(), paramTypes, fn.Return))
+		m.functionNameMap[fn] = string(m.encoder.EncodeFunctionName(fn.Path, paramTypes, fn.Return))
 	}
 
 	// rename calls first: they are looked up by their declaration

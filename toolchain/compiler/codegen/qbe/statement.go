@@ -25,7 +25,11 @@ func (c *Codegen) statement(node ast.Node) {
 	case *ast.WhileLoop:
 		c.whileLoop(node)
 	case *ast.ForIn:
-		c.forIn(node)
+		if node.Lowered != nil {
+			c.statement(node.Lowered)
+		} else {
+			c.forIn(node)
+		}
 	case *ast.Return:
 		c.returnStatement(node)
 	case *ast.Break:
@@ -108,7 +112,11 @@ func (c *Codegen) whileLoop(node *ast.WhileLoop) {
 
 func (c *Codegen) returnStatement(node *ast.Return) {
 	if node.Value == nil {
-		c.b.Ret(nil)
+		if c.function.Return == ast.Void {
+			c.b.Ret(nil)
+		} else {
+			c.b.Ret(zero(c.function.Return)) // `return;` in main
+		}
 		return
 	}
 
