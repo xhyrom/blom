@@ -39,6 +39,13 @@ const (
 	StructDeclarationNode
 	StructLiteralNode
 	SizeOfNode
+	IndexNode
+	SliceNode
+	RangeNode
+	ForInNode
+	InterpolatedStringNode
+	FormatArgumentNode
+	ArrayLiteralNode
 )
 
 type Node interface {

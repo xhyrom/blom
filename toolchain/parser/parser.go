@@ -162,6 +162,8 @@ func (p *Parser) parseExpressionWithPrecedence(precedence tokens.Precedence) ast
 		left = p.parseLiteral()
 	case tokens.SizeOf:
 		left = p.parseSizeOf()
+	case tokens.LeftSquareBracket:
+		left = p.parseArrayLiteral()
 	case tokens.LeftParenthesis:
 		left = p.parseGroupedExpression()
 	case tokens.If:
@@ -208,6 +210,8 @@ func (p *Parser) parseExpressionWithPrecedence(precedence tokens.Precedence) ast
 			left = p.parseAssignment(left)
 		case tokens.LeftParenthesis:
 			left = p.parseCall(left)
+		case tokens.LeftSquareBracket:
+			left = p.parseIndex(left)
 		default:
 			return left
 		}

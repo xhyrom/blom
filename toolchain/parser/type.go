@@ -14,6 +14,10 @@ import (
 // - Vec2
 // - geo::Vec2*
 func (p *Parser) parseType() (ast.Type, tokens.Location) {
+	if p.Current().Kind == tokens.LeftSquareBracket {
+		return p.parseSequenceType()
+	}
+
 	if p.Current().Kind != tokens.Identifier {
 		dbg := debug.NewSourceLocationFromToken(p.Source(), p.Previous())
 		dbg.ThrowError("Expected a type", true, debug.NewHint("Did you forget to add a type name?", " i32"))
@@ -50,6 +54,33 @@ func (p *Parser) parseType() (ast.Type, tokens.Location) {
 	}
 
 	return ty, location
+}
+
+// Parses an array type `[N]T` or a slice type `[]T`.
+func (p *Parser) parseSequenceType() (ast.Type, tokens.Location) {
+	open := p.Consume()
+
+	if p.Current().Kind == tokens.RightSquareBracket {
+		p.Consume()
+		element, _ := p.parseType()
+		return ast.SliceType{Element: element}, open.Location
+	}
+
+	if p.Current().Kind != tokens.IntLiteral {
+		dbg := debug.NewSourceLocationFromToken(p.Source(), open)
+		dbg.ThrowError("Expected the array length", true, debug.NewHint("Arrays have a constant length, slices have none", "4"))
+	}
+
+	length := parseInt(p).(*ast.IntLiteral)
+	if length.Value < 0 {
+		dbg := debug.NewSourceLocationAt(p.Source(), length.Loc)
+		dbg.ThrowError("An array length can't be negative", true)
+	}
+
+	p.expectClosingBracket()
+	element, _ := p.parseType()
+
+	return ast.ArrayType{Element: element, Length: uint64(length.Value)}, open.Location
 }
 
 func startsOperand(kind tokens.TokenKind) bool {
