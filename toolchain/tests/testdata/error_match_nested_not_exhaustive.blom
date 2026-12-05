@@ -1,0 +1,6 @@
+// expect-error: This match doesn't handle Some(Some(_))
+enum Shape { Circle(f64), Rect(f64, f64), Empty }
+
+fun @public main() {
+    match Some(Some(1)) { Some(None) => {} None => {} }
+}
