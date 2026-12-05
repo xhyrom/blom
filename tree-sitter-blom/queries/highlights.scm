@@ -21,6 +21,12 @@
 (parameter
   name: (identifier) @variable.parameter)
 
+(for_in_statement
+  index: (identifier) @variable)
+
+(for_in_statement
+  value: (identifier) @variable)
+
 (parameter
   name: (identifier) @variable.builtin
   (#eq? @variable.builtin "self"))
@@ -91,6 +97,11 @@
 
 (escape_sequence) @string.escape
 
+; `{expression:spec}` inside a string
+(interpolation) @embedded
+
+(format_spec) @string.special
+
 (boolean_literal) @constant.builtin
 
 (comment) @comment
@@ -118,6 +129,7 @@
 
 [
   "for"
+  "in"
   "while"
   "break"
   "continue"
@@ -164,6 +176,7 @@
   ">"
   ">="
   "->"
+  ".."
 ] @operator
 
 (binary_expression
@@ -176,6 +189,8 @@
 [
   "("
   ")"
+  "["
+  "]"
   "{"
   "}"
 ] @punctuation.bracket
@@ -193,3 +208,10 @@
     "/"
     "."
   ] @punctuation.delimiter)
+
+(interpolation
+  [
+    "{"
+    ":"
+    "}"
+  ] @punctuation.special)
