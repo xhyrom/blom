@@ -30,51 +30,115 @@ fun @public e() -> f64 {
 
 // limits
 
-fun @public i64::max() -> i64 {
-    return 9_223_372_036_854_775_807;
+impl @public i64 {
+    fun max() -> i64 {
+        return 9_223_372_036_854_775_807;
+    }
+
+    fun min() -> i64 {
+        return ~i64::max();
+    }
+
+    fun abs(self) -> i64 {
+        if self < 0 {
+            return -self;
+        }
+        return self;
+    }
+
+    fun min(self, other: i64) -> i64 {
+        if self < other {
+            return self;
+        }
+        return other;
+    }
+
+    fun max(self, other: i64) -> i64 {
+        if self > other {
+            return self;
+        }
+        return other;
+    }
+
+    fun clamp(self, low: i64, high: i64) -> i64 {
+        return self.max(low).min(high);
+    }
 }
 
-fun @public i64::min() -> i64 {
-    return ~i64::max();
+impl @public i32 {
+    fun max() -> i32 {
+        return 2_147_483_647;
+    }
+
+    fun min() -> i32 {
+        return -2_147_483_648;
+    }
+
+    fun abs(self) -> i32 {
+        if self < 0 {
+            return -self;
+        }
+        return self;
+    }
+
+    fun min(self, other: i32) -> i32 {
+        if self < other {
+            return self;
+        }
+        return other;
+    }
+
+    fun max(self, other: i32) -> i32 {
+        if self > other {
+            return self;
+        }
+        return other;
+    }
+
+    fun clamp(self, low: i32, high: i32) -> i32 {
+        return self.max(low).min(high);
+    }
 }
 
-fun @public i32::max() -> i32 {
-    return 2_147_483_647;
+impl @public u64 {
+    fun max() -> u64 {
+        return ~(0 as u64);
+    }
 }
 
-fun @public i32::min() -> i32 {
-    return -2_147_483_648;
-}
-
-fun @public u64::max() -> u64 {
-    return ~(0 as u64);
-}
-
-fun @public u32::max() -> u32 {
-    return 4_294_967_295;
+impl @public u32 {
+    fun max() -> u32 {
+        return 4_294_967_295;
+    }
 }
 
 // absolute value, minimum, maximum, clamp
 
-fun @public i32::abs(self: i32) -> i32 {
-    if self < 0 {
-        return -self;
+impl @public f64 {
+    fun abs(self) -> f64 {
+        if self < 0.0 {
+            return -self;
+        }
+        return self;
     }
-    return self;
-}
 
-fun @public i64::abs(self: i64) -> i64 {
-    if self < 0 {
-        return -self;
+    fun min(self, other: f64) -> f64 {
+        if self < other {
+            return self;
+        }
+        return other;
     }
-    return self;
-}
 
-fun @public f64::abs(self: f64) -> f64 {
-    if self < 0.0 {
-        return -self;
+    fun max(self, other: f64) -> f64 {
+        if self > other {
+            return self;
+        }
+        return other;
     }
-    return self;
+
+    fun clamp(self, low: f64, high: f64) -> f64 {
+        return self.max(low).min(high);
+    }
 }
 
 fun @public abs(x: i32) -> i32 {
@@ -87,48 +151,6 @@ fun @public abs(x: i64) -> i64 {
 
 fun @public abs(x: f64) -> f64 {
     return x.abs();
-}
-
-fun @public i32::min(self: i32, other: i32) -> i32 {
-    if self < other {
-        return self;
-    }
-    return other;
-}
-
-fun @public i32::max(self: i32, other: i32) -> i32 {
-    if self > other {
-        return self;
-    }
-    return other;
-}
-
-fun @public i64::min(self: i64, other: i64) -> i64 {
-    if self < other {
-        return self;
-    }
-    return other;
-}
-
-fun @public i64::max(self: i64, other: i64) -> i64 {
-    if self > other {
-        return self;
-    }
-    return other;
-}
-
-fun @public f64::min(self: f64, other: f64) -> f64 {
-    if self < other {
-        return self;
-    }
-    return other;
-}
-
-fun @public f64::max(self: f64, other: f64) -> f64 {
-    if self > other {
-        return self;
-    }
-    return other;
 }
 
 fun @public min(a: i32, b: i32) -> i32 {
@@ -153,18 +175,6 @@ fun @public max(a: i64, b: i64) -> i64 {
 
 fun @public max(a: f64, b: f64) -> f64 {
     return a.max(b);
-}
-
-fun @public i32::clamp(self: i32, low: i32, high: i32) -> i32 {
-    return self.max(low).min(high);
-}
-
-fun @public i64::clamp(self: i64, low: i64, high: i64) -> i64 {
-    return self.max(low).min(high);
-}
-
-fun @public f64::clamp(self: f64, low: f64, high: f64) -> f64 {
-    return self.max(low).min(high);
 }
 
 // powers

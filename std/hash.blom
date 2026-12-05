@@ -40,46 +40,68 @@ fun @public bytes(text: string) -> u64 {
     return hash;
 }
 
-fun @public string::hash(self: string) -> u64 {
-    return bytes(self);
+impl @public string {
+    fun hash(self) -> u64 {
+        return bytes(self);
+    }
 }
 
-fun @public i8::hash(self: i8) -> u64 {
-    return mix(self as u64);
+impl @public i8 {
+    fun hash(self) -> u64 {
+        return mix(self as u64);
+    }
 }
 
-fun @public u8::hash(self: u8) -> u64 {
-    return mix(self as u64);
+impl @public u8 {
+    fun hash(self) -> u64 {
+        return mix(self as u64);
+    }
 }
 
-fun @public i16::hash(self: i16) -> u64 {
-    return mix(self as u64);
+impl @public i16 {
+    fun hash(self) -> u64 {
+        return mix(self as u64);
+    }
 }
 
-fun @public u16::hash(self: u16) -> u64 {
-    return mix(self as u64);
+impl @public u16 {
+    fun hash(self) -> u64 {
+        return mix(self as u64);
+    }
 }
 
-fun @public i32::hash(self: i32) -> u64 {
-    return mix(self as u64);
+impl @public i32 {
+    fun hash(self) -> u64 {
+        return mix(self as u64);
+    }
 }
 
-fun @public u32::hash(self: u32) -> u64 {
-    return mix(self as u64);
+impl @public u32 {
+    fun hash(self) -> u64 {
+        return mix(self as u64);
+    }
 }
 
-fun @public i64::hash(self: i64) -> u64 {
-    return mix(self as u64);
+impl @public i64 {
+    fun hash(self) -> u64 {
+        return mix(self as u64);
+    }
 }
 
-fun @public u64::hash(self: u64) -> u64 {
-    return mix(self);
+impl @public u64 {
+    fun hash(self) -> u64 {
+        return mix(self);
+    }
 }
 
-fun @public char::hash(self: char) -> u64 {
-    return mix(self as u64);
+impl @public char {
+    fun hash(self) -> u64 {
+        return mix(self as u64);
+    }
 }
 
-fun @public bool::hash(self: bool) -> u64 {
-    return mix(self as u64);
+impl @public bool {
+    fun hash(self) -> u64 {
+        return mix(self as u64);
+    }
 }

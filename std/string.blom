@@ -72,87 +72,93 @@ fun if_less(a: i64, b: i64) -> i64 {
     return b;
 }
 
-fun @public string::starts_with(self: string, prefix: string) -> bool {
-    return self.len() >= prefix.len() && self[..prefix.len()] == prefix;
-}
+impl @public string {
+    fun starts_with(self, prefix: string) -> bool {
+        return self.len() >= prefix.len() && self[..prefix.len()] == prefix;
+    }
 
-fun @public string::ends_with(self: string, suffix: string) -> bool {
-    return self.len() >= suffix.len() && self[self.len() - suffix.len()..] == suffix;
-}
+    fun ends_with(self, suffix: string) -> bool {
+        return self.len() >= suffix.len() && self[self.len() - suffix.len()..] == suffix;
+    }
 
-// find returns the position of the first needle in self, or -1.
-fun @public string::find(self: string, needle: string) -> i64 {
-    for start in 0..self.len() - needle.len() + 1 {
-        if self[start..start + needle.len()] == needle {
-            return start;
+    // find returns the position of the first needle in self, or -1.
+    fun find(self, needle: string) -> i64 {
+        for start in 0..self.len() - needle.len() + 1 {
+            if self[start..start + needle.len()] == needle {
+                return start;
+            }
         }
+        return -1;
     }
-    return -1;
-}
 
-fun @public string::contains(self: string, needle: string) -> bool {
-    return self.find(needle) >= 0;
-}
+    fun contains(self, needle: string) -> bool {
+        return self.find(needle) >= 0;
+    }
 
-// count returns how many times c occurs in self.
-fun @public string::count(self: string, c: char) -> i64 {
-    var total: i64 = 0;
-    for byte in self {
-        if byte == c {
-            total += 1;
+    // count returns how many times c occurs in self.
+    fun count(self, c: char) -> i64 {
+        var total: i64 = 0;
+        for byte in self {
+            if byte == c {
+                total += 1;
+            }
         }
-    }
-    return total;
-}
-
-// trim removes surrounding whitespace (a view, nothing is copied).
-fun @public string::trim(self: string) -> string {
-    var start: i64 = 0;
-    var end = self.len();
-
-    while start < end && is_space(self[start]) {
-        start += 1;
-    }
-    while end > start && is_space(self[end - 1]) {
-        end -= 1;
+        return total;
     }
 
-    return self[start..end];
-}
+    // trim removes surrounding whitespace (a view, nothing is copied).
+    fun trim(self) -> string {
+        var start: i64 = 0;
+        var end = self.len();
 
-// parse_i64 reads an optionally signed base 10 integer, ignoring surrounding
-// whitespace, into result. It reports whether the whole string was a number.
-fun @public string::parse_i64(self: string, result: i64*) -> bool {
-    val text = self.trim();
-    if text.len() == 0 {
-        return false;
+        while start < end && is_space(self[start]) {
+            start += 1;
+        }
+        while end > start && is_space(self[end - 1]) {
+            end -= 1;
+        }
+
+        return self[start..end];
     }
 
-    var negative = false;
-    var start: i64 = 0;
-    if text[0] == '-' || text[0] == '+' {
-        negative = text[0] == '-';
-        start = 1;
-    }
-
-    if start == text.len() {
-        return false;
-    }
-
-    var value: i64 = 0;
-    for c in text[start..] {
-        if !is_digit(c) {
+    // parse_i64 reads an optionally signed base 10 integer, ignoring surrounding
+    // whitespace, into result. It reports whether the whole string was a number.
+    fun parse_i64(self, result: i64*) -> bool {
+        val text = self.trim();
+        if text.len() == 0 {
             return false;
         }
-        value = value * 10 + (c - '0') as i64;
+
+        var negative = false;
+        var start: i64 = 0;
+        if text[0] == '-' || text[0] == '+' {
+            negative = text[0] == '-';
+            start = 1;
+        }
+
+        if start == text.len() {
+            return false;
+        }
+
+        var value: i64 = 0;
+        for c in text[start..] {
+            if !is_digit(c) {
+                return false;
+            }
+            value = value * 10 + (c - '0') as i64;
+        }
+
+        if negative {
+            value = -value;
+        }
+
+        *result = value;
+        return true;
     }
 
-    if negative {
-        value = -value;
+    fun split(self, separator: string) -> Splitter {
+        return Splitter { rest: self, separator: separator, done: false };
     }
-
-    *result = value;
-    return true;
 }
 
 // Splitter walks the pieces of a string between separators:
@@ -166,25 +172,23 @@ struct @public Splitter {
     done: bool,
 }
 
-fun @public string::split(self: string, separator: string) -> Splitter {
-    return Splitter { rest: self, separator: separator, done: false };
-}
+impl @public Splitter {
+    fun next(&mut self, part: string*) -> bool {
+        if self.done {
+            return false;
+        }
 
-fun @public Splitter::next(self: Splitter*, part: string*) -> bool {
-    if self.done {
-        return false;
-    }
+        val at = self.rest.find(self.separator);
+        if at < 0 || self.separator.len() == 0 {
+            *part = self.rest;
+            self.done = true;
+            return true;
+        }
 
-    val at = self.rest.find(self.separator);
-    if at < 0 || self.separator.len() == 0 {
-        *part = self.rest;
-        self.done = true;
+        *part = self.rest[..at];
+        self.rest = self.rest[at + self.separator.len()..];
         return true;
     }
-
-    *part = self.rest[..at];
-    self.rest = self.rest[at + self.separator.len()..];
-    return true;
 }
 
 // is_digit, is_alpha, is_space classify ASCII characters.
@@ -221,75 +225,77 @@ struct @public Builder {
     capacity: i64,
 }
 
-fun @public Builder::new() -> Builder {
-    return Builder::with_capacity(16);
-}
-
-fun @public Builder::with_capacity(capacity: i64) -> Builder {
-    val data = mem::alloc(capacity as u64) as u8*;
-    return Builder { data: data, length: 0, capacity: capacity };
-}
-
-// reserve makes room for at least extra more bytes.
-fun @public Builder::reserve(self: Builder*, extra: i64) {
-    val needed = self.length + extra + 1;
-    if needed <= self.capacity {
-        return;
+impl @public Builder {
+    fun new() -> Self {
+        return Self::with_capacity(16);
     }
 
-    var capacity = self.capacity * 2;
-    while capacity < needed {
-        capacity *= 2;
+    fun with_capacity(capacity: i64) -> Self {
+        val data = mem::alloc(capacity as u64) as u8*;
+        return Self { data: data, length: 0, capacity: capacity };
     }
 
-    self.data = mem::resize(self.data, capacity as u64) as u8*;
-    self.capacity = capacity;
-}
+    // reserve makes room for at least extra more bytes.
+    fun reserve(&mut self, extra: i64) {
+        val needed = self.length + extra + 1;
+        if needed <= self.capacity {
+            return;
+        }
 
-fun @public Builder::push(self: Builder*, text: string) {
-    self.reserve(text.len());
-    mem::copy(self.data + self.length, text.ptr(), text.len() as u64);
-    self.length += text.len();
-}
+        var capacity = self.capacity * 2;
+        while capacity < needed {
+            capacity *= 2;
+        }
 
-fun @public Builder::push_char(self: Builder*, c: char) {
-    self.reserve(1);
-    self.data[self.length] = c as u8;
-    self.length += 1;
-}
+        self.data = mem::resize(self.data, capacity as u64) as u8*;
+        self.capacity = capacity;
+    }
 
-fun @public Builder::push_i64(self: Builder*, value: i64) {
-    self.reserve(24);
-    val written = snprintf(self.data + self.length, 24, "%ld", value);
-    self.length += written as i64;
-}
+    fun push(&mut self, text: string) {
+        self.reserve(text.len());
+        mem::copy(self.data + self.length, text.ptr(), text.len() as u64);
+        self.length += text.len();
+    }
 
-fun @public Builder::push_f64(self: Builder*, value: f64) {
-    self.reserve(32);
-    val written = snprintf(self.data + self.length, 32, "%g", value);
-    self.length += written as i64;
-}
+    fun push_char(&mut self, c: char) {
+        self.reserve(1);
+        self.data[self.length] = c as u8;
+        self.length += 1;
+    }
 
-fun @public Builder::len(self: Builder*) -> i64 {
-    return self.length;
-}
+    fun push_i64(&mut self, value: i64) {
+        self.reserve(24);
+        val written = snprintf(self.data + self.length, 24, "%ld", value);
+        self.length += written as i64;
+    }
 
-fun @public Builder::clear(self: Builder*) {
-    self.length = 0;
-}
+    fun push_f64(&mut self, value: f64) {
+        self.reserve(32);
+        val written = snprintf(self.data + self.length, 32, "%g", value);
+        self.length += written as i64;
+    }
 
-// as_string views the contents; it stays valid until the builder changes.
-fun @public Builder::as_string(self: Builder*) -> string {
-    return self.data[0..self.length] as string;
-}
+    fun len(&self) -> i64 {
+        return self.length;
+    }
 
-// to_string returns an owned copy; release it with string::free.
-fun @public Builder::to_string(self: Builder*) -> string {
-    return copy(self.as_string());
-}
+    fun clear(&mut self) {
+        self.length = 0;
+    }
 
-fun @public Builder::free(self: Builder*) {
-    mem::free(self.data);
-    self.length = 0;
-    self.capacity = 0;
+    // as_string views the contents; it stays valid until the builder changes.
+    fun as_string(&self) -> string {
+        return self.data[0..self.length] as string;
+    }
+
+    // to_string returns an owned copy; release it with string::free.
+    fun to_string(&self) -> string {
+        return copy(self.as_string());
+    }
+
+    fun free(&mut self) {
+        mem::free(self.data);
+        self.length = 0;
+        self.capacity = 0;
+    }
 }

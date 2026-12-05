@@ -20,113 +20,117 @@ struct @public Deque<T> {
     capacity: i64,
 }
 
-fun @public Deque<T>::new() -> Deque<T> {
-    return Deque<T> { items: mem::null() as T*, head: 0, length: 0, capacity: 0 };
-}
+impl @public<T> Deque<T> {
+    fun new() -> Self {
+        return Self { items: mem::null() as T*, head: 0, length: 0, capacity: 0 };
+    }
 
-fun @public Deque<T>::len(self: Deque<T>*) -> i64 {
-    return self.length;
-}
+    fun len(&self) -> i64 {
+        return self.length;
+    }
 
-fun @public Deque<T>::is_empty(self: Deque<T>*) -> bool {
-    return self.length == 0;
-}
+    fun is_empty(&self) -> bool {
+        return self.length == 0;
+    }
 
-fun Deque<T>::position(self: Deque<T>*, index: i64) -> i64 {
-    return (self.head + index) % self.capacity;
-}
+    fun push_back(&mut self, value: T) {
+        if self.length == self.capacity {
+            self.grow();
+        }
+        self.items[self.position(self.length)] = value;
+        self.length += 1;
+    }
 
-fun Deque<T>::check(self: Deque<T>*, index: i64) {
-    if index < 0 || index >= self.length {
-        val view = self.items[0..self.length];
-        val _ = view[index];
+    fun push_front(&mut self, value: T) {
+        if self.length == self.capacity {
+            self.grow();
+        }
+        self.head = (self.head + self.capacity - 1) % self.capacity;
+        self.items[self.head] = value;
+        self.length += 1;
+    }
+
+    // pop_front removes and returns the first element; the deque must not be
+    // empty.
+    fun pop_front(&mut self) -> T {
+        self.check(0);
+        val value = self.items[self.head];
+        self.head = (self.head + 1) % self.capacity;
+        self.length -= 1;
+        return value;
+    }
+
+    // pop_back removes and returns the last element; the deque must not be
+    // empty.
+    fun pop_back(&mut self) -> T {
+        self.check(self.length - 1);
+        self.length -= 1;
+        return self.items[self.position(self.length)];
+    }
+
+    fun front(&self) -> T {
+        self.check(0);
+        return self.items[self.head];
+    }
+
+    fun back(&self) -> T {
+        self.check(self.length - 1);
+        return self.items[self.position(self.length - 1)];
+    }
+
+    // get returns the element at index, counting from the front.
+    fun get(&self, index: i64) -> T {
+        self.check(index);
+        return self.items[self.position(index)];
+    }
+
+    fun clear(&mut self) {
+        self.head = 0;
+        self.length = 0;
+    }
+
+    fun free(&mut self) {
+        if self.capacity > 0 {
+            mem::free(self.items);
+        }
+        *self = Self::new();
+    }
+
+    fun iter(&self) -> DequeIterator<T> {
+        return DequeIterator<T> { deque: self, index: 0 };
     }
 }
 
-fun Deque<T>::grow(self: Deque<T>*) {
-    var capacity = self.capacity * 2;
-    if capacity < 4 {
-        capacity = 4;
+impl<T> Deque<T> {
+    fun position(&self, index: i64) -> i64 {
+        return (self.head + index) % self.capacity;
     }
 
-    val items = mem::alloc(capacity as u64 * sizeof(T)) as T*;
-    for i in 0..self.length {
-        items[i] = self.items[self.position(i)];
+    fun check(&self, index: i64) {
+        if index < 0 || index >= self.length {
+            val view = self.items[0..self.length];
+            val _ = view[index];
+        }
     }
 
-    if self.capacity > 0 {
-        mem::free(self.items);
+    fun grow(&mut self) {
+        var capacity = self.capacity * 2;
+        if capacity < 4 {
+            capacity = 4;
+        }
+
+        val items = mem::alloc(capacity as u64 * sizeof(T)) as T*;
+        for i in 0..self.length {
+            items[i] = self.items[self.position(i)];
+        }
+
+        if self.capacity > 0 {
+            mem::free(self.items);
+        }
+        self.items = items;
+        self.head = 0;
+        self.capacity = capacity;
     }
-    self.items = items;
-    self.head = 0;
-    self.capacity = capacity;
-}
-
-fun @public Deque<T>::push_back(self: Deque<T>*, value: T) {
-    if self.length == self.capacity {
-        self.grow();
-    }
-    self.items[self.position(self.length)] = value;
-    self.length += 1;
-}
-
-fun @public Deque<T>::push_front(self: Deque<T>*, value: T) {
-    if self.length == self.capacity {
-        self.grow();
-    }
-    self.head = (self.head + self.capacity - 1) % self.capacity;
-    self.items[self.head] = value;
-    self.length += 1;
-}
-
-// pop_front removes and returns the first element; the deque must not be
-// empty.
-fun @public Deque<T>::pop_front(self: Deque<T>*) -> T {
-    self.check(0);
-    val value = self.items[self.head];
-    self.head = (self.head + 1) % self.capacity;
-    self.length -= 1;
-    return value;
-}
-
-// pop_back removes and returns the last element; the deque must not be
-// empty.
-fun @public Deque<T>::pop_back(self: Deque<T>*) -> T {
-    self.check(self.length - 1);
-    self.length -= 1;
-    return self.items[self.position(self.length)];
-}
-
-fun @public Deque<T>::front(self: Deque<T>*) -> T {
-    self.check(0);
-    return self.items[self.head];
-}
-
-fun @public Deque<T>::back(self: Deque<T>*) -> T {
-    self.check(self.length - 1);
-    return self.items[self.position(self.length - 1)];
-}
-
-// get returns the element at index, counting from the front.
-fun @public Deque<T>::get(self: Deque<T>*, index: i64) -> T {
-    self.check(index);
-    return self.items[self.position(index)];
-}
-
-fun @public Deque<T>::clear(self: Deque<T>*) {
-    self.head = 0;
-    self.length = 0;
-}
-
-fun @public Deque<T>::free(self: Deque<T>*) {
-    if self.capacity > 0 {
-        mem::free(self.items);
-    }
-    *self = Deque<T>::new();
-}
-
-fun @public Deque<T>::iter(self: Deque<T>*) -> DequeIterator<T> {
-    return DequeIterator<T> { deque: self, index: 0 };
 }
 
 struct @public DequeIterator<T> {
@@ -134,11 +138,13 @@ struct @public DequeIterator<T> {
     index: i64,
 }
 
-fun @public DequeIterator<T>::next(self: DequeIterator<T>*, item: T*) -> bool {
-    if self.index >= self.deque.length {
-        return false;
+impl @public<T> DequeIterator<T> {
+    fun next(&mut self, item: T*) -> bool {
+        if self.index >= self.deque.length {
+            return false;
+        }
+        *item = self.deque.get(self.index);
+        self.index += 1;
+        return true;
     }
-    *item = self.deque.get(self.index);
-    self.index += 1;
-    return true;
 }

@@ -10,36 +10,38 @@ struct @public Random {
     state: u64,
 }
 
-fun @public Random::new(seed: u64) -> Random {
-    var rng = Random { state: seed ^ 0x9E37_79B9_7F4A_7C15 };
-    if rng.state == 0 {
-        rng.state = 1;
+impl @public Random {
+    fun new(seed: u64) -> Self {
+        var rng = Self { state: seed ^ 0x9E37_79B9_7F4A_7C15 };
+        if rng.state == 0 {
+            rng.state = 1;
+        }
+        return rng;
     }
-    return rng;
-}
 
-// next returns 64 random bits.
-fun @public Random::next(self: Random*) -> u64 {
-    var x = self.state;
-    x ^= x >> 12;
-    x ^= x << 25;
-    x ^= x >> 27;
-    self.state = x;
-    return x * 0x2545_F491_4F6C_DD1D;
-}
+    // next returns 64 random bits.
+    fun next(&mut self) -> u64 {
+        var x = self.state;
+        x ^= x >> 12;
+        x ^= x << 25;
+        x ^= x >> 27;
+        self.state = x;
+        return x * 0x2545_F491_4F6C_DD1D;
+    }
 
-// range returns a number in [low, high).
-fun @public Random::range(self: Random*, low: i64, high: i64) -> i64 {
-    val span = (high - low) as u64;
-    return low + (self.next() % span) as i64;
-}
+    // range returns a number in [low, high).
+    fun range(&mut self, low: i64, high: i64) -> i64 {
+        val span = (high - low) as u64;
+        return low + (self.next() % span) as i64;
+    }
 
-// float returns a number in [0, 1).
-fun @public Random::float(self: Random*) -> f64 {
-    return (self.next() >> 11) as f64 / 9007199254740992.0;
-}
+    // float returns a number in [0, 1).
+    fun float(&mut self) -> f64 {
+        return (self.next() >> 11) as f64 / 9007199254740992.0;
+    }
 
-// chance returns true with the given probability.
-fun @public Random::chance(self: Random*, probability: f64) -> bool {
-    return self.float() < probability;
+    // chance returns true with the given probability.
+    fun chance(&mut self, probability: f64) -> bool {
+        return self.float() < probability;
+    }
 }
