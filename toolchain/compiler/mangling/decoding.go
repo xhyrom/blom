@@ -161,6 +161,29 @@ func (d *Decoder) decodeType(input string) (string, string, error) {
 		return pointee + "*", rest, nil
 	}
 
+	// slices: Q<element>
+	if firstChar == 'Q' {
+		element, rest, err := d.decodeType(remaining)
+		if err != nil {
+			return "", "", err
+		}
+		return "[]" + element, rest, nil
+	}
+
+	// arrays: A<length>_<element>
+	if firstChar == 'A' {
+		length, afterLength, found := strings.Cut(remaining, "_")
+		if !found || length == "" {
+			return "", "", errors.New("expected array length")
+		}
+
+		element, rest, err := d.decodeType(afterLength)
+		if err != nil {
+			return "", "", err
+		}
+		return "[" + length + "]" + element, rest, nil
+	}
+
 	// handle function types
 	if firstChar == 'F' {
 		returnType, afterReturn, err := d.decodeType(remaining)
