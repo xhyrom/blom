@@ -11,6 +11,32 @@ type WhileLoop struct {
 	Loc       tokens.Location
 }
 
+// Break leaves the innermost loop.
+type Break struct {
+	Loc tokens.Location
+}
+
+func (b Break) Kind() NodeKind {
+	return BreakNode
+}
+
+func (b Break) Location() tokens.Location {
+	return b.Loc
+}
+
+// Continue jumps to the next iteration of the innermost loop.
+type Continue struct {
+	Loc tokens.Location
+}
+
+func (c Continue) Kind() NodeKind {
+	return ContinueNode
+}
+
+func (c Continue) Location() tokens.Location {
+	return c.Loc
+}
+
 func (w WhileLoop) Kind() NodeKind {
 	return WhileLoopNode
 }

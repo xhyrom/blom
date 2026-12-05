@@ -20,7 +20,9 @@ func (a *TypeAnalyzer) analyzeWhileLoopStatement(statement *ast.WhileLoop) {
 		)
 	}
 
+	a.loopDepth++
 	a.analyzeStatement(statement.Block)
+	a.loopDepth--
 
 	if statement.Step != nil {
 		a.analyzeExpression(statement.Step)

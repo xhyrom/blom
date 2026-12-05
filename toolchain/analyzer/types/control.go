@@ -1,0 +1,65 @@
+package types
+
+import (
+	"blom/ast"
+	"blom/debug"
+	"fmt"
+)
+
+func (a *TypeAnalyzer) analyzeLoopControl(statement ast.Node) {
+	if a.loopDepth > 0 {
+		return
+	}
+
+	keyword := "break"
+	if _, ok := statement.(*ast.Continue); ok {
+		keyword = "continue"
+	}
+
+	dbg := debug.NewSourceLocationFromNode(a.Source, statement)
+	dbg.ThrowError(fmt.Sprintf("'%s' can only be used inside a loop", keyword), true)
+}
+
+// analyzeCast checks an explicit conversion `value as T`. Any numeric type
+// (including char and bool) converts to any other; pointers convert to other
+// pointers and to and from 64-bit integers.
+func (a *TypeAnalyzer) analyzeCast(cast *ast.Cast) ast.Type {
+	from := a.analyzeExpression(cast.Value)
+	to := cast.Type
+
+	if !canCast(from, to) {
+		dbg := debug.NewSourceLocationFromNode(a.Source, cast)
+		dbg.ThrowError(fmt.Sprintf("Cannot cast '%s' to '%s'", from, to), true)
+	}
+
+	return to
+}
+
+func canCast(from ast.Type, to ast.Type) bool {
+	if from.Equal(to) {
+		return true
+	}
+
+	scalar := func(t ast.Type) bool {
+		return !isAddressType(t) && (t.IsNumeric() || t == ast.Char || t == ast.Boolean)
+	}
+
+	wideInteger := func(t ast.Type) bool {
+		return t == ast.Int64 || t == ast.UnsignedInt64
+	}
+
+	switch {
+	case scalar(from) && scalar(to):
+		return true
+	case isAddressType(from) && isAddressType(to):
+		return true
+	case isAddressType(from) && wideInteger(to), wideInteger(from) && isAddressType(to):
+		return true
+	}
+
+	return false
+}
+
+func isAddressType(t ast.Type) bool {
+	return t.IsPointer() || t == ast.String || t.IsFunction()
+}

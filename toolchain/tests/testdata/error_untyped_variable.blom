@@ -1,0 +1,4 @@
+// expect-error: A variable needs a type or an initial value
+fun @public main() {
+    var nothing;
+}

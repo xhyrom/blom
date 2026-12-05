@@ -111,6 +111,10 @@ func (p *Parser) parseStatement() ast.Node {
 		statement = p.parseVariableDeclaration()
 	case tokens.Import:
 		statement = p.parseImport()
+	case tokens.Break:
+		statement = &ast.Break{Loc: p.Consume().Location}
+	case tokens.Continue:
+		statement = &ast.Continue{Loc: p.Consume().Location}
 	case tokens.LeftCurlyBracket:
 		return p.parseBlock()
 	}
@@ -148,7 +152,7 @@ func (p *Parser) parseExpressionWithPrecedence(precedence tokens.Precedence) ast
 		left = p.parseCondition()
 	case tokens.LeftCurlyBracket:
 		left = p.parseBlock()
-	case tokens.Plus, tokens.Minus, tokens.Ampersand, tokens.Tilde, tokens.Asterisk:
+	case tokens.Plus, tokens.Minus, tokens.Ampersand, tokens.Tilde, tokens.Asterisk, tokens.Not:
 		left = p.parseUnaryExpression()
 	}
 
@@ -170,15 +174,21 @@ func (p *Parser) parseExpressionWithPrecedence(precedence tokens.Precedence) ast
 			tokens.DoubleLessThan,
 			tokens.GreaterThan,
 			tokens.GreaterThanOrEqual,
-			tokens.DoubleGreaterThan:
+			tokens.DoubleGreaterThan,
+			tokens.And,
+			tokens.Or:
 			left = p.parseBinaryExpression(left)
+		case tokens.As:
+			left = p.parseCast(left)
 		case tokens.Identifier:
 			left = p.parseInfixCall(left)
 		case tokens.Dot:
 			left = p.parseField(left)
 		case tokens.DoubleColon:
 			left = p.parsePath(left)
-		case tokens.Assign:
+		case tokens.Assign, tokens.PlusAssign, tokens.MinusAssign, tokens.AsteriskAssign,
+			tokens.SlashAssign, tokens.PercentAssign, tokens.AmpersandAssign, tokens.VerticalLineAssign,
+			tokens.CircumflexAssign, tokens.DoubleLessThanAssign, tokens.DoubleGreaterThanAssign:
 			left = p.parseAssignment(left)
 		case tokens.LeftParenthesis:
 			left = p.parseCall(left)
@@ -209,12 +219,32 @@ func (p *Parser) parseGroupedExpression() ast.Node {
 
 func (p *Parser) parseUnaryExpression() ast.Node {
 	operator := p.Consume()
-	operand := p.parseExpressionWithPrecedence(operator.Kind.Precedence())
+	// every prefix operator binds tighter than any binary one: `-a * b` is
+	// `(-a) * b`, `&x + 1` is `(&x) + 1`
+	operand := p.parseExpressionWithPrecedence(tokens.UnaryPrecedence)
+
+	if operand == nil {
+		dbg := debug.NewSourceLocationFromToken(p.Source(), operator)
+		dbg.ThrowError("Expected an operand", true)
+	}
 
 	return &ast.UnaryExpression{
 		Operator: operator.Kind,
 		Operand:  operand,
 		Loc:      operator.Location,
+	}
+}
+
+// Parses a cast that can have a form:
+// <expression> as <type>
+func (p *Parser) parseCast(value ast.Node) ast.Node {
+	keyword := p.Consume()
+	ty, _ := p.parseType()
+
+	return &ast.Cast{
+		Value: value,
+		Type:  ty,
+		Loc:   keyword.Location,
 	}
 }
 
@@ -231,7 +261,7 @@ func (p *Parser) parseBinaryExpression(left ast.Node) ast.Node {
 		Left:     left,
 		Operator: operator.Kind,
 		Right:    right,
-		Loc:      right.Location(),
+		Loc:      operator.Location,
 	}
 }
 

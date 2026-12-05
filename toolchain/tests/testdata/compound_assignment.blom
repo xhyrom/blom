@@ -1,0 +1,28 @@
+fun @native printf(format: string, ...) -> i32;
+
+fun @public main() {
+    var x = 10;
+    x += 5;
+    x -= 3;
+    x *= 4;
+    x /= 6;
+    x %= 5;
+    printf("%d\n", x);
+
+    var bits: u32 = 0b1100;
+    bits |= 0b0011;
+    bits &= 0b1010;
+    bits ^= 0b1111;
+    bits <<= 4;
+    bits >>= 2;
+    printf("%u\n", bits);
+
+    var total: f64 = 1;
+    total *= 2.5;
+    printf("%.1f\n", total);
+
+    var value = 7;
+    var pointer = &value;
+    *pointer += 1;
+    printf("%d\n", value);
+}

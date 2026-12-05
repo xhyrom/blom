@@ -1,0 +1,37 @@
+fun @native printf(format: string, ...) -> i32;
+
+fun first_multiple(of: i32) -> i32 {
+    var n = 1;
+    while true {
+        if n % of == 0 {
+            break;
+        }
+        n += 1;
+    }
+    return n;
+}
+
+fun @public main() {
+    for var i = 0; i < 10; i += 1 {
+        if i % 2 == 0 {
+            continue;
+        }
+        if i > 7 {
+            break;
+        }
+        printf("odd %d\n", i);
+    }
+
+    // nested loops: break only leaves the inner one
+    for var row = 0; row < 3; row += 1 {
+        for var col = 0; col < 3; col += 1 {
+            if col > row {
+                break;
+            }
+            printf("%d%d ", row, col);
+        }
+    }
+    printf("\n");
+
+    printf("%d\n", first_multiple(7));
+}

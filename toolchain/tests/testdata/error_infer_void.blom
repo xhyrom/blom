@@ -1,0 +1,6 @@
+// expect-error: Cannot infer the type of 'nothing' from a value of type 'void'
+fun empty() {}
+
+fun @public main() {
+    val nothing = empty();
+}
