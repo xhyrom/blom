@@ -1,0 +1,4 @@
+// expect-error: Module 'list' has no item 'Vector'
+import std/list::Vector;
+
+fun @public main() {}

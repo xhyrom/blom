@@ -1,7 +1,7 @@
 // Counts the words of a text with a hash map, then sorts them by frequency.
 import std/io;
-import std/list;
-import std/map;
+import std/list::List;
+import std/map::Map;
 import std/string;
 
 struct WordCount {
@@ -31,7 +31,7 @@ fun @public main() {
         }
     }
 
-    var counts = map::Map<string, i64>::new();
+    var counts = Map<string, i64>::new();
     var words = clean.as_string().split(" ");
     var word = "";
     while words.next(&word) {
@@ -40,7 +40,7 @@ fun @public main() {
         }
     }
 
-    var ranking = list::List<WordCount>::new();
+    var ranking = List<WordCount>::new();
     for entry in counts {
         ranking.push(WordCount { word: entry.key, count: entry.value });
     }

@@ -39,6 +39,42 @@ type module struct {
 	// types maps struct names declared in the module to whether they are
 	// public.
 	types map[string]bool
+	// names are items imported by name (`import std/list::List`), by their
+	// local name; globs are modules imported with ::*.
+	names map[string]importedName
+	globs []*module
+}
+
+type importedName struct {
+	module *module
+	name   string
+}
+
+// exports reports whether mod has a public function or type called name
+// (or a public function under it, like `List::new` for `List`).
+func (mod *module) exports(name string) bool {
+	if public, ok := mod.declared[name]; ok && public {
+		return true
+	}
+	if public, ok := mod.types[name]; ok && public {
+		return true
+	}
+	return false
+}
+
+// imported finds what a name used in mod refers to among its imported items.
+func (mod *module) imported(name string) (*module, string, bool) {
+	if item, ok := mod.names[name]; ok {
+		return item.module, item.name, true
+	}
+
+	for _, glob := range mod.globs {
+		if glob.exports(name) {
+			return glob, name, true
+		}
+	}
+
+	return nil, "", false
 }
 
 func NewModuleResolver(stdLibPath string, mode ResolveMode) *ModuleResolver {
@@ -95,6 +131,7 @@ func (r *ModuleResolver) load(file string, program *ast.Program, namespace []str
 		imports:   make(map[string]*module),
 		declared:  make(map[string]bool),
 		types:     make(map[string]bool),
+		names:     make(map[string]importedName),
 	}
 	r.modules[abs] = mod
 
@@ -119,6 +156,16 @@ func (r *ModuleResolver) load(file string, program *ast.Program, namespace []str
 			return nil, err
 		}
 
+		if imp.Glob {
+			mod.globs = append(mod.globs, dependency)
+			continue
+		}
+
+		if len(imp.Items) > 0 {
+			r.importItems(file, mod, dependency, imp)
+			continue
+		}
+
 		alias := imp.Alias
 		if alias == "" {
 			alias = imp.Path[strings.LastIndex(imp.Path, "/")+1:]
@@ -138,6 +185,43 @@ func (r *ModuleResolver) load(file string, program *ast.Program, namespace []str
 
 	r.order = append(r.order, mod)
 	return mod, nil
+}
+
+// importItems makes the named public items of dependency usable directly.
+func (r *ModuleResolver) importItems(file string, mod *module, dependency *module, imp *ast.Import) {
+	module := imp.Path[strings.LastIndex(imp.Path, "/")+1:]
+
+	for _, item := range imp.Items {
+		dbg := debug.NewSourceLocationAt(file, item.Loc)
+
+		_, function := dependency.declared[item.Name]
+		_, structure := dependency.types[item.Name]
+		owner := false
+		for declared := range dependency.declared {
+			owner = owner || strings.HasPrefix(declared, item.Name+".")
+		}
+
+		switch {
+		case !function && !structure && !owner:
+			dbg.ThrowError(fmt.Sprintf("Module '%s' has no item '%s'", module, item.Name), true)
+		case !dependency.exports(item.Name) && !owner:
+			dbg.ThrowError(
+				fmt.Sprintf("'%s' is private to module '%s'", item.Name, module),
+				true,
+				debug.NewHint("Mark it with '@public' to import it", ""),
+			)
+		}
+
+		if previous, exists := mod.names[item.LocalName()]; exists && (previous.module != dependency || previous.name != item.Name) {
+			dbg.ThrowError(
+				fmt.Sprintf("'%s' is already imported from another module", item.LocalName()),
+				true,
+				debug.NewHint("Rename one of them", " as other"),
+			)
+		}
+
+		mod.names[item.LocalName()] = importedName{module: dependency, name: item.Name}
+	}
 }
 
 func (r *ModuleResolver) loadImport(importingFile string, imp *ast.Import) (*module, error) {
@@ -278,6 +362,12 @@ func (r *ModuleResolver) resolveStructName(mod *module, name string, at ast.Node
 		return strings.Join(append(append([]string{}, mod.namespace...), name), ".")
 	}
 
+	if dependency, local, ok := mod.imported(name); ok {
+		if _, isType := dependency.types[local]; isType {
+			return strings.Join(append(append([]string{}, dependency.namespace...), local), ".")
+		}
+	}
+
 	alias, local, qualified := strings.Cut(name, ".")
 	if !qualified {
 		return name
@@ -326,6 +416,21 @@ func setOf(names []string) map[string]bool {
 func (r *ModuleResolver) resolveCall(mod *module, path ast.Path) ast.Path {
 	if _, ok := mod.declared[path.Plain()]; ok {
 		return withNamespace(mod.namespace, path)
+	}
+
+	// a function or type imported by name: `max(...)`, `List<i32>::new()`
+	if dependency, name, ok := mod.imported(path.Segments[0].Value); ok {
+		segments := append([]ast.IdentifierLiteral{}, path.Segments...)
+		segments[0].Value = name
+		local := ast.Path{Segments: segments, Loc: path.Loc}
+
+		if public, declared := dependency.declared[local.Plain()]; declared {
+			if !public {
+				dbg := debug.NewSourceLocationFromNode(mod.file, &path)
+				dbg.ThrowError(fmt.Sprintf("Function '%s' is private", strings.ReplaceAll(local.Plain(), ".", "::")), true)
+			}
+			return withNamespace(dependency.namespace, local)
+		}
 	}
 
 	if len(path.Segments) < 2 {
