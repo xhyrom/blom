@@ -1,0 +1,5 @@
+// expect-error: 'max' is already imported from another module
+import std/math::max;
+import modules/boxes::{unwrap as max};
+
+fun @public main() {}

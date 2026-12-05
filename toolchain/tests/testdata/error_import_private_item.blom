@@ -1,0 +1,4 @@
+// expect-error: 'helper' is private to module 'counter'
+import modules/counter::helper;
+
+fun @public main() {}
