@@ -9,7 +9,7 @@ export default defineConfig({
     starlight({
       title: "Blom",
       description:
-        "Blom is a programming language built in Go, offering compilation with QBE, direct interpretation, and transpilation to multiple languages.",
+        "Blom is a small, statically typed programming language that compiles to native code through QBE.",
       logo: {
         src: "./src/assets/logo.png",
       },
@@ -31,12 +31,45 @@ export default defineConfig({
       },
       sidebar: [
         {
-          label: "Guides",
-          items: [{ label: "Example Guide", slug: "guides/example" }],
+          label: "Start here",
+          items: [
+            { label: "Getting started", slug: "guides/getting-started" },
+            { label: "Examples", slug: "guides/examples" },
+          ],
+        },
+        {
+          label: "Language",
+          items: [
+            { label: "Basics", slug: "language/basics" },
+            { label: "Variables", slug: "language/variables" },
+            { label: "Types and literals", slug: "language/types" },
+            { label: "Operators", slug: "language/operators" },
+            { label: "Control flow", slug: "language/control-flow" },
+            { label: "Functions", slug: "language/functions" },
+            { label: "Strings", slug: "language/strings" },
+            { label: "Arrays and slices", slug: "language/arrays" },
+            { label: "Pointers", slug: "language/pointers" },
+            { label: "Structs and methods", slug: "language/structs" },
+            { label: "Modules and visibility", slug: "language/modules" },
+            { label: "Calling C", slug: "language/calling-c" },
+          ],
+        },
+        {
+          label: "Standard library",
+          items: [
+            { label: "Overview", slug: "reference/std" },
+            { label: "std/io", slug: "reference/std/io" },
+            { label: "std/string", slug: "reference/std/string" },
+            { label: "std/math", slug: "reference/std/math" },
+            { label: "std/mem", slug: "reference/std/mem" },
+            { label: "std/random", slug: "reference/std/random" },
+            { label: "std/time", slug: "reference/std/time" },
+            { label: "std/process", slug: "reference/std/process" },
+          ],
         },
         {
           label: "Reference",
-          autogenerate: { directory: "reference" },
+          items: [{ label: "Command-line tools", slug: "reference/cli" }],
         },
       ],
     }),
