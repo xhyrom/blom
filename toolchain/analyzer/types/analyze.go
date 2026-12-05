@@ -74,7 +74,7 @@ func (a *TypeAnalyzer) analyzeExpression(expression ast.Node) ast.Type {
 	case *ast.IntLiteral:
 		return ast.Int32
 	case *ast.FloatLiteral:
-		return ast.Float32
+		return ast.Float64
 	case *ast.StringLiteral:
 		return ast.String
 	case *ast.CharLiteral:
@@ -167,6 +167,11 @@ func (a *TypeAnalyzer) canBeImplicitlyCast(from ast.Type, to ast.Type) bool {
 	}
 
 	if from == to {
+		return true
+	}
+
+	// characters widen to any integer type (e.g. to pass them to putchar)
+	if from == ast.Char && to.IsInteger() {
 		return true
 	}
 

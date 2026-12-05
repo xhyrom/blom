@@ -1,79 +1,135 @@
 package ir
 
-import "strings"
+import (
+	"fmt"
+	"strings"
+)
 
-// A complete QBE module
+// Module is a compilation unit: aggregate types, data and functions.
 type Module struct {
-	Functions []Function
-	Types     []TypeDefinition
-	Data      []Data
+	Types     []*Aggregate
+	Data      []*Data
+	Functions []*Function
 }
 
-func NewModule() Module {
-	return Module{
-		Functions: make([]Function, 0),
-		Types:     make([]TypeDefinition, 0),
-		Data:      make([]Data, 0),
-	}
+// AddType appends an aggregate type definition and returns it.
+func (m *Module) AddType(t *Aggregate) *Aggregate {
+	m.Types = append(m.Types, t)
+	return t
 }
 
-func (m *Module) AddFunction(f Function) {
+// AddData appends a data definition and returns it.
+func (m *Module) AddData(d *Data) *Data {
+	m.Data = append(m.Data, d)
+	return d
+}
+
+// AddFunction appends a function definition and returns it.
+func (m *Module) AddFunction(f *Function) *Function {
 	m.Functions = append(m.Functions, f)
+	return f
 }
 
-func (m *Module) GetFunctionByName(name string) *Function {
-	for i, f := range m.Functions {
+// Function returns the function called name, or nil.
+func (m *Module) Function(name string) *Function {
+	for _, f := range m.Functions {
 		if f.Name == name {
-			return &m.Functions[i]
+			return f
 		}
 	}
-
 	return nil
 }
 
-func (m *Module) SetFunctionByName(name string, function Function) {
-	for i, f := range m.Functions {
-		if f.Name == name {
-			m.Functions[i] = function
+// Type returns the aggregate type called name, or nil.
+func (m *Module) Type(name string) *Aggregate {
+	for _, t := range m.Types {
+		if t.Name == name {
+			return t
+		}
+	}
+	return nil
+}
+
+// orderedTypes returns the aggregates to define: m.Types in order, then
+// aggregates only referenced from fields or function signatures and calls,
+// each one preceded by the aggregates it depends on (the IL requires types
+// to be defined before use).
+func (m *Module) orderedTypes() []*Aggregate {
+	var out []*Aggregate
+	done := map[*Aggregate]bool{}
+	names := map[string]*Aggregate{}
+	var visit func(a *Aggregate, path []*Aggregate)
+	visit = func(a *Aggregate, path []*Aggregate) {
+		if done[a] {
 			return
 		}
+		for _, p := range path {
+			if p == a {
+				panic(fmt.Sprintf("ir: type :%s contains itself", a.Name))
+			}
+		}
+		if other, ok := names[a.Name]; ok && other != a {
+			panic(fmt.Sprintf("ir: two different types are named :%s", a.Name))
+		}
+		names[a.Name] = a
+		for _, d := range a.deps() {
+			visit(d, append(path, a))
+		}
+		done[a] = true
+		out = append(out, a)
 	}
-}
-
-func (m *Module) GetTypeByName(name string) *TypeDefinition {
-	for i, t := range m.Types {
-		if t.Name == name {
-			return &m.Types[i]
+	use := func(t Type) {
+		if a, ok := t.(*Aggregate); ok {
+			visit(a, nil)
 		}
 	}
-
-	return nil
-}
-
-func (m *Module) AddType(t TypeDefinition) {
-	m.Types = append(m.Types, t)
-}
-
-func (m *Module) AddData(d Data) {
-	m.Data = append(m.Data, d)
-}
-
-func (m Module) String() string {
-	var parts []string
-
-	for _, typ := range m.Types {
-		parts = append(parts, typ.String())
+	for _, t := range m.Types {
+		visit(t, nil)
 	}
-
-	for _, data := range m.Data {
-		parts = append(parts, data.String())
-	}
-
-	for _, function := range m.Functions {
-		if !function.External {
-			parts = append(parts, function.String())
+	for _, f := range m.Functions {
+		use(f.Return)
+		for _, p := range f.Params {
+			use(p.Type)
+		}
+		for _, b := range f.Blocks {
+			for _, s := range b.Stmts {
+				if c, ok := s.Instr.(Call); ok {
+					use(s.Type)
+					for _, a := range c.Args {
+						use(a.Type)
+					}
+				}
+			}
 		}
 	}
+	return out
+}
 
-	return strings.Join(parts, "\n")
+// String renders the module: type definitions, then data definitions, then
+// functions, each group separated by a blank line, with a blank line between
+// functions and a trailing newline. The output only depends on the module's
+// contents.
+func (m *Module) String() string {
+	var sections []string
+	if types := m.orderedTypes(); len(types) > 0 {
+		defs := make([]string, len(types))
+		for i, t := range types {
+			defs[i] = t.Definition()
+		}
+		sections = append(sections, strings.Join(defs, "\n"))
+	}
+	if len(m.Data) > 0 {
+		defs := make([]string, len(m.Data))
+		for i, d := range m.Data {
+			defs[i] = d.String()
+		}
+		sections = append(sections, strings.Join(defs, "\n"))
+	}
+	for _, f := range m.Functions {
+		sections = append(sections, f.String())
+	}
+	if len(sections) == 0 {
+		return ""
+	}
+	return strings.Join(sections, "\n\n") + "\n"
 }

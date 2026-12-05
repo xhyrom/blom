@@ -14,6 +14,9 @@ func (p *Parser) parseLiteral() ast.Node {
 	case tokens.CharLiteral:
 		token := p.Consume()
 		value := []rune(token.Value)[0]
+		if len(token.Value) == 1 {
+			value = rune(token.Value[0]) // keep bytes like '\xff' intact
+		}
 		return &ast.CharLiteral{
 			Value: value,
 			Loc:   token.Location,

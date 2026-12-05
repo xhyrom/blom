@@ -60,7 +60,6 @@ func (p *Parser) parseForLoop() ast.Node {
 	step = p.parseExpression()
 
 	block := p.parseBlock()
-	block.Body = append(block.Body, step)
 
 	if declaration != nil {
 		return &ast.Block{
@@ -69,6 +68,7 @@ func (p *Parser) parseForLoop() ast.Node {
 				&ast.WhileLoop{
 					Condition: condition,
 					Block:     block,
+					Step:      step,
 					Loc:       condition.Location(),
 				},
 			},
@@ -79,6 +79,7 @@ func (p *Parser) parseForLoop() ast.Node {
 	return &ast.WhileLoop{
 		Condition: condition,
 		Block:     block,
+		Step:      step,
 		Loc:       condition.Location(),
 	}
 }
