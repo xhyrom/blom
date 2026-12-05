@@ -1,8 +1,8 @@
 // A hash set.
 //
-//     import std/set;
+//     import std/set::Set;
 //
-//     var seen = set::Set<string>::new();
+//     var seen = Set<string>::new();
 //     if seen.insert("blom") { io::println("new!"); }
 //     io::println(seen.contains("blom"));
 //     for word in seen { ... }

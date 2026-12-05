@@ -1,8 +1,8 @@
 // A hash map with open addressing.
 //
-//     import std/map;
+//     import std/map::Map;
 //
-//     var ages = map::Map<string, i64>::new();
+//     var ages = Map<string, i64>::new();
 //     ages.insert("ada", 36);
 //     ages.insert("linus", 54);
 //
