@@ -23,7 +23,7 @@ func (c *Codegen) fatType() *ir.Aggregate {
 
 // arrayType is the QBE aggregate of an array type.
 func (c *Codegen) arrayType(t ast.ArrayType) *ir.Aggregate {
-	name := strings.NewReplacer("[", "a", "]", "_", ".", "_", "*", "p").Replace(t.String())
+	name := c.aggregateName(t.String())
 	if existing := c.module.Type(name); existing != nil {
 		return existing
 	}
@@ -194,6 +194,15 @@ func (c *Codegen) stringEqual(left ir.Value, right ir.Value) ir.Value {
 	return equal
 }
 
+// stringCompare orders two strings: negative, zero or positive.
+func (c *Codegen) stringCompare(left ir.Value, right ir.Value) ir.Value {
+	c.useRuntime("blom.string_compare")
+	order, _ := c.b.Call(ir.Word, ir.Global{Name: "blom.string_compare"}, []ir.Arg{
+		{Type: ir.Long, Value: left}, {Type: ir.Long, Value: right},
+	}, ir.NotVariadic)
+	return order
+}
+
 // useRuntime emits a runtime helper function the first time it is needed.
 func (c *Codegen) useRuntime(name string) {
 	if c.runtime[name] {
@@ -246,6 +255,38 @@ func (c *Codegen) useRuntime(name string) {
 			{Type: ir.Long, Value: leftLength},
 		}, ir.NotVariadic)
 		b.Ret(b.Compare(ir.Word, ir.Eq, result, ir.Int(0)))
+	case "blom.string_compare":
+		// memcmp over the common prefix, then the shorter string first
+		left, right := b.Temp("left"), b.Temp("right")
+		fn.Params = []ir.Param{{Type: ir.Long, Name: left}, {Type: ir.Long, Name: right}}
+		fn.Return = ir.Word
+
+		leftLength := b.Load(ir.Long, b.Binary(ir.Long, ir.Add, left, ir.Int(8)))
+		rightLength := b.Load(ir.Long, b.Binary(ir.Long, ir.Add, right, ir.Int(8)))
+
+		shorterLeft, shorterRight, compare := b.Label("left"), b.Label("right"), b.Label("compare")
+		b.Jnz(b.Compare(ir.Long, ir.Slt, leftLength, rightLength), shorterLeft, shorterRight)
+		b.StartBlock(shorterLeft)
+		b.Jmp(compare)
+		b.StartBlock(shorterRight)
+		b.Jmp(compare)
+		b.StartBlock(compare)
+		common := b.Phi(ir.Long, ir.PhiArg{Label: shorterLeft, Value: leftLength}, ir.PhiArg{Label: shorterRight, Value: rightLength})
+
+		order, _ := b.Call(ir.Word, ir.Global{Name: "memcmp"}, []ir.Arg{
+			{Type: ir.Long, Value: b.Load(ir.Long, left)},
+			{Type: ir.Long, Value: b.Load(ir.Long, right)},
+			{Type: ir.Long, Value: common},
+		}, ir.NotVariadic)
+
+		differ, byLength := b.Label("differ"), b.Label("length")
+		b.Jnz(order, differ, byLength)
+		b.StartBlock(differ)
+		b.Ret(order)
+		b.StartBlock(byLength)
+		longer := b.Compare(ir.Long, ir.Sgt, leftLength, rightLength)
+		shorter := b.Compare(ir.Long, ir.Slt, leftLength, rightLength)
+		b.Ret(b.Binary(ir.Word, ir.Sub, longer, shorter))
 	default:
 		panic("codegen: unknown runtime helper " + name)
 	}

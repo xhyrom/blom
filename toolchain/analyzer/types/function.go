@@ -58,7 +58,8 @@ func (a *TypeAnalyzer) analyzeReturn(ret *ast.Return) {
 	name := function.Path.Dotify()
 
 	if ret.Value == nil {
-		if function.Return != ast.Void {
+		// `return;` in main exits with 0
+		if function.Return != ast.Void && !isMain(function) {
 			dbg := debug.NewSourceLocationFromNode(a.Source, ret)
 			dbg.ThrowError(
 				fmt.Sprintf("Function '%s' must return a value of type '%s'", name, function.Return),

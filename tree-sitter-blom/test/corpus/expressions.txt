@@ -1,0 +1,686 @@
+================================================================================
+Assignment is right associative
+================================================================================
+
+fun f() {
+    x = y = z;
+    x += y -= 1;
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (assignment_expression
+            left: (identifier)
+            right: (identifier))))
+      (expression_statement
+        (compound_assignment_expression
+          left: (identifier)
+          right: (compound_assignment_expression
+            left: (identifier)
+            right: (integer_literal)))))))
+
+================================================================================
+Compound assignments
+================================================================================
+
+fun f() {
+    a += 1; a -= 1; a *= 2; a /= 2; a %= 3;
+    a &= 1; a |= 2; a ^= 3; a <<= 1; a >>= 1;
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (expression_statement
+        (compound_assignment_expression
+          left: (identifier)
+          right: (integer_literal)))
+      (expression_statement
+        (compound_assignment_expression
+          left: (identifier)
+          right: (integer_literal)))
+      (expression_statement
+        (compound_assignment_expression
+          left: (identifier)
+          right: (integer_literal)))
+      (expression_statement
+        (compound_assignment_expression
+          left: (identifier)
+          right: (integer_literal)))
+      (expression_statement
+        (compound_assignment_expression
+          left: (identifier)
+          right: (integer_literal)))
+      (expression_statement
+        (compound_assignment_expression
+          left: (identifier)
+          right: (integer_literal)))
+      (expression_statement
+        (compound_assignment_expression
+          left: (identifier)
+          right: (integer_literal)))
+      (expression_statement
+        (compound_assignment_expression
+          left: (identifier)
+          right: (integer_literal)))
+      (expression_statement
+        (compound_assignment_expression
+          left: (identifier)
+          right: (integer_literal)))
+      (expression_statement
+        (compound_assignment_expression
+          left: (identifier)
+          right: (integer_literal))))))
+
+================================================================================
+Assignment targets
+================================================================================
+
+fun f() {
+    *p = 3;
+    v.x = 1.0;
+    p.next.value = 2;
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (expression_statement
+        (assignment_expression
+          left: (unary_expression
+            operand: (identifier))
+          right: (integer_literal)))
+      (expression_statement
+        (assignment_expression
+          left: (field_expression
+            value: (identifier)
+            field: (field_identifier))
+          right: (float_literal)))
+      (expression_statement
+        (assignment_expression
+          left: (field_expression
+            value: (field_expression
+              value: (identifier)
+              field: (field_identifier))
+            field: (field_identifier))
+          right: (integer_literal))))))
+
+================================================================================
+Logical operators
+================================================================================
+
+fun f() {
+    x = a || b && c;
+    y = a or b and not_c;
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (binary_expression
+            left: (identifier)
+            right: (binary_expression
+              left: (identifier)
+              right: (identifier)))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (binary_expression
+            left: (identifier)
+            right: (binary_expression
+              left: (identifier)
+              right: (identifier))))))))
+
+================================================================================
+Bitwise operators bind looser than comparisons
+================================================================================
+
+fun f() {
+    x = a & 1 == 1;
+    y = a | b ^ c & d;
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (binary_expression
+            left: (identifier)
+            right: (binary_expression
+              left: (integer_literal)
+              right: (integer_literal)))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (binary_expression
+            left: (identifier)
+            right: (binary_expression
+              left: (identifier)
+              right: (binary_expression
+                left: (identifier)
+                right: (identifier)))))))))
+
+================================================================================
+Comparison, shift and arithmetic precedence
+================================================================================
+
+fun f() {
+    x = a < b << 1 + 2 * 3;
+    y = a - b - c;
+    z = a % b / c != d >= e;
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (binary_expression
+            left: (identifier)
+            right: (binary_expression
+              left: (identifier)
+              right: (binary_expression
+                left: (integer_literal)
+                right: (binary_expression
+                  left: (integer_literal)
+                  right: (integer_literal)))))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (binary_expression
+            left: (binary_expression
+              left: (identifier)
+              right: (identifier))
+            right: (identifier))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (binary_expression
+            left: (binary_expression
+              left: (binary_expression
+                left: (identifier)
+                right: (identifier))
+              right: (identifier))
+            right: (binary_expression
+              left: (identifier)
+              right: (identifier))))))))
+
+================================================================================
+Casts
+================================================================================
+
+fun f() {
+    a = x as i64;
+    b = -x as i32;
+    c = x as i64 * 2;
+    d = p as Node*;
+    e = *(address as i32*);
+    g = 4000000000 as u32 as i64;
+    h = a * b as f64;
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (cast_expression
+            value: (identifier)
+            type: (primitive_type))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (cast_expression
+            value: (unary_expression
+              operand: (identifier))
+            type: (primitive_type))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (binary_expression
+            left: (cast_expression
+              value: (identifier)
+              type: (primitive_type))
+            right: (integer_literal))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (cast_expression
+            value: (identifier)
+            type: (pointer_type
+              type: (type_identifier)))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (unary_expression
+            operand: (parenthesized_expression
+              (cast_expression
+                value: (identifier)
+                type: (pointer_type
+                  type: (primitive_type)))))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (cast_expression
+            value: (cast_expression
+              value: (integer_literal)
+              type: (primitive_type))
+            type: (primitive_type))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (binary_expression
+            left: (identifier)
+            right: (cast_expression
+              value: (identifier)
+              type: (primitive_type))))))))
+
+================================================================================
+Unary operators
+================================================================================
+
+fun f() {
+    a = -x;
+    b = ~x;
+    c = !b;
+    d = &x;
+    e = *p;
+    g = -a * b;
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (unary_expression
+            operand: (identifier))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (unary_expression
+            operand: (identifier))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (unary_expression
+            operand: (identifier))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (unary_expression
+            operand: (identifier))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (unary_expression
+            operand: (identifier))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (binary_expression
+            left: (unary_expression
+              operand: (identifier))
+            right: (identifier)))))))
+
+================================================================================
+Calls, module paths and methods
+================================================================================
+
+fun f() {
+    g(a, b);
+    io::println(x);
+    math::i64::max();
+    Vec2::new(1.0, 2.0).length();
+    v.length();
+    5.squared();
+    self.position = self.position.add(self.velocity);
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (expression_statement
+        (call_expression
+          function: (identifier)
+          arguments: (argument_list
+            (identifier)
+            (identifier))))
+      (expression_statement
+        (call_expression
+          function: (scoped_identifier
+            path: (identifier)
+            name: (identifier))
+          arguments: (argument_list
+            (identifier))))
+      (expression_statement
+        (call_expression
+          function: (scoped_identifier
+            path: (scoped_identifier
+              path: (identifier)
+              name: (primitive_type))
+            name: (identifier))
+          arguments: (argument_list)))
+      (expression_statement
+        (call_expression
+          function: (field_expression
+            value: (call_expression
+              function: (scoped_identifier
+                path: (identifier)
+                name: (identifier))
+              arguments: (argument_list
+                (float_literal)
+                (float_literal)))
+            field: (field_identifier))
+          arguments: (argument_list)))
+      (expression_statement
+        (call_expression
+          function: (field_expression
+            value: (identifier)
+            field: (field_identifier))
+          arguments: (argument_list)))
+      (expression_statement
+        (call_expression
+          function: (field_expression
+            value: (integer_literal)
+            field: (field_identifier))
+          arguments: (argument_list)))
+      (expression_statement
+        (assignment_expression
+          left: (field_expression
+            value: (identifier)
+            field: (field_identifier))
+          right: (call_expression
+            function: (field_expression
+              value: (field_expression
+                value: (identifier)
+                field: (field_identifier))
+              field: (field_identifier))
+            arguments: (argument_list
+              (field_expression
+                value: (identifier)
+                field: (field_identifier)))))))))
+
+================================================================================
+Field access
+================================================================================
+
+fun f() {
+    x = a.b.c;
+    y = *p.x;
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (field_expression
+            value: (field_expression
+              value: (identifier)
+              field: (field_identifier))
+            field: (field_identifier))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (unary_expression
+            operand: (field_expression
+              value: (identifier)
+              field: (field_identifier))))))))
+
+================================================================================
+Struct literals
+================================================================================
+
+fun f() {
+    a = Vec2 { x: 1.0, y: 2.0 };
+    b = point::Point { x: 1, y: 2, };
+    c = Empty {};
+    d = Line { from: Vec2 { x: 0.0 }, to: Vec2::new(1.0, 1.0) };
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (struct_expression
+            name: (type_identifier)
+            body: (field_initializer_list
+              (field_initializer
+                name: (field_identifier)
+                value: (float_literal))
+              (field_initializer
+                name: (field_identifier)
+                value: (float_literal))))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (struct_expression
+            name: (scoped_type_identifier
+              path: (identifier)
+              name: (type_identifier))
+            body: (field_initializer_list
+              (field_initializer
+                name: (field_identifier)
+                value: (integer_literal))
+              (field_initializer
+                name: (field_identifier)
+                value: (integer_literal))))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (struct_expression
+            name: (type_identifier)
+            body: (field_initializer_list))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (struct_expression
+            name: (type_identifier)
+            body: (field_initializer_list
+              (field_initializer
+                name: (field_identifier)
+                value: (struct_expression
+                  name: (type_identifier)
+                  body: (field_initializer_list
+                    (field_initializer
+                      name: (field_identifier)
+                      value: (float_literal)))))
+              (field_initializer
+                name: (field_identifier)
+                value: (call_expression
+                  function: (scoped_identifier
+                    path: (identifier)
+                    name: (identifier))
+                  arguments: (argument_list
+                    (float_literal)
+                    (float_literal)))))))))))
+
+================================================================================
+Sizeof and parentheses
+================================================================================
+
+fun f() {
+    a = sizeof(i64);
+    b = sizeof(geo::Vec2*);
+    c = (a + b) * c;
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (sizeof_expression
+            type: (primitive_type))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (sizeof_expression
+            type: (pointer_type
+              type: (scoped_type_identifier
+                path: (identifier)
+                name: (type_identifier))))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (binary_expression
+            left: (parenthesized_expression
+              (binary_expression
+                left: (identifier)
+                right: (identifier)))
+            right: (identifier)))))))
+
+================================================================================
+Infix calls
+================================================================================
+
+fun f() {
+    a = 3 max 9;
+    b = 1 + 2 max 2 * 1;
+    c = 3 max 2 == 3;
+    d = 10 ops::minus 4;
+    e = 1 max 2 max 3;
+    g = Vec2 { x: 1, y: 2 } dot Vec2 { x: 3, y: 4 };
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (infix_call
+            left: (integer_literal)
+            function: (identifier)
+            right: (integer_literal))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (infix_call
+            left: (binary_expression
+              left: (integer_literal)
+              right: (integer_literal))
+            function: (identifier)
+            right: (binary_expression
+              left: (integer_literal)
+              right: (integer_literal)))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (binary_expression
+            left: (infix_call
+              left: (integer_literal)
+              function: (identifier)
+              right: (integer_literal))
+            right: (integer_literal))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (infix_call
+            left: (integer_literal)
+            function: (scoped_identifier
+              path: (identifier)
+              name: (identifier))
+            right: (integer_literal))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (infix_call
+            left: (infix_call
+              left: (integer_literal)
+              function: (identifier)
+              right: (integer_literal))
+            function: (identifier)
+            right: (integer_literal))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (infix_call
+            left: (struct_expression
+              name: (type_identifier)
+              body: (field_initializer_list
+                (field_initializer
+                  name: (field_identifier)
+                  value: (integer_literal))
+                (field_initializer
+                  name: (field_identifier)
+                  value: (integer_literal))))
+            function: (identifier)
+            right: (struct_expression
+              name: (type_identifier)
+              body: (field_initializer_list
+                (field_initializer
+                  name: (field_identifier)
+                  value: (integer_literal))
+                (field_initializer
+                  name: (field_identifier)
+                  value: (integer_literal))))))))))

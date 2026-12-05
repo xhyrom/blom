@@ -1,0 +1,234 @@
+// A hash map with open addressing.
+//
+//     import std/map;
+//
+//     var ages = map::Map<string, i64>::new();
+//     ages.insert("ada", 36);
+//     ages.insert("linus", 54);
+//
+//     var age: i64 = 0;
+//     if ages.get("ada", &age) { ... }
+//     val years = ages.get_or("grace", 0);
+//
+//     for entry in ages {
+//         io::println("{entry.key}: {entry.value}");
+//     }
+//     ages.free();
+//
+// Keys need a `hash()` method and `==`: std/hash provides hash for the
+// primitives and strings; structs need `hash` and `equals` (see std/hash).
+// Iteration order is unspecified.
+
+import std/mem;
+import std/hash;
+
+struct @public Entry<K, V> {
+    key: K,
+    value: V,
+}
+
+struct @public Map<K, V> {
+    keys: K*,
+    values: V*,
+    // 0 = empty, 1 = used, 2 = removed
+    states: u8*,
+    capacity: i64,
+    length: i64,
+    removed: i64,
+}
+
+fun @public Map<K, V>::new() -> Map<K, V> {
+    return Map<K, V> {
+        keys: mem::null() as K*,
+        values: mem::null() as V*,
+        states: mem::null() as u8*,
+        capacity: 0,
+        length: 0,
+        removed: 0,
+    };
+}
+
+fun @public Map<K, V>::len(self: Map<K, V>*) -> i64 {
+    return self.length;
+}
+
+fun @public Map<K, V>::is_empty(self: Map<K, V>*) -> bool {
+    return self.length == 0;
+}
+
+// slot returns where key is stored, or -1.
+fun Map<K, V>::slot(self: Map<K, V>*, key: K) -> i64 {
+    if self.capacity == 0 {
+        return -1;
+    }
+
+    val mask = (self.capacity - 1) as u64;
+    var i = (key.hash() & mask) as i64;
+
+    while true {
+        val state = self.states[i];
+        if state == 0 {
+            return -1;
+        }
+        if state == 1 && self.keys[i] == key {
+            return i;
+        }
+        i = ((i + 1) as u64 & mask) as i64;
+    }
+}
+
+// insert sets the value of key; it returns true if the key was new.
+fun @public Map<K, V>::insert(self: Map<K, V>*, key: K, value: V) -> bool {
+    if (self.length + self.removed + 1) * 4 > self.capacity * 3 {
+        self.grow();
+    }
+
+    val mask = (self.capacity - 1) as u64;
+    var i = (key.hash() & mask) as i64;
+    var free: i64 = -1;
+
+    while true {
+        val state = self.states[i];
+        if state == 0 {
+            break;
+        }
+        if state == 2 && free < 0 {
+            free = i;
+        }
+        if state == 1 && self.keys[i] == key {
+            self.values[i] = value;
+            return false;
+        }
+        i = ((i + 1) as u64 & mask) as i64;
+    }
+
+    if free >= 0 {
+        i = free;
+        self.removed -= 1;
+    }
+
+    self.keys[i] = key;
+    self.values[i] = value;
+    self.states[i] = 1;
+    self.length += 1;
+    return true;
+}
+
+// get copies the value of key into value and reports whether it was there.
+fun @public Map<K, V>::get(self: Map<K, V>*, key: K, value: V*) -> bool {
+    val i = self.slot(key);
+    if i < 0 {
+        return false;
+    }
+    *value = self.values[i];
+    return true;
+}
+
+// get_or returns the value of key, or fallback when it is missing.
+fun @public Map<K, V>::get_or(self: Map<K, V>*, key: K, fallback: V) -> V {
+    val i = self.slot(key);
+    if i < 0 {
+        return fallback;
+    }
+    return self.values[i];
+}
+
+// find returns a pointer to the value of key (to change it in place), or
+// null when it is missing.
+fun @public Map<K, V>::find(self: Map<K, V>*, key: K) -> V* {
+    val i = self.slot(key);
+    if i < 0 {
+        return mem::null() as V*;
+    }
+    return self.values + i;
+}
+
+// entry returns a pointer to the value of key, inserting fallback first when
+// it is missing: `*counts.entry(word, 0) += 1;`
+fun @public Map<K, V>::entry(self: Map<K, V>*, key: K, fallback: V) -> V* {
+    if self.slot(key) < 0 {
+        self.insert(key, fallback);
+    }
+    return self.values + self.slot(key);
+}
+
+fun @public Map<K, V>::contains(self: Map<K, V>*, key: K) -> bool {
+    return self.slot(key) >= 0;
+}
+
+// remove deletes key and reports whether it was there.
+fun @public Map<K, V>::remove(self: Map<K, V>*, key: K) -> bool {
+    val i = self.slot(key);
+    if i < 0 {
+        return false;
+    }
+    self.states[i] = 2;
+    self.length -= 1;
+    self.removed += 1;
+    return true;
+}
+
+fun @public Map<K, V>::clear(self: Map<K, V>*) {
+    if self.capacity > 0 {
+        mem::set(self.states, 0, self.capacity as u64);
+    }
+    self.length = 0;
+    self.removed = 0;
+}
+
+fun @public Map<K, V>::free(self: Map<K, V>*) {
+    if self.capacity > 0 {
+        mem::free(self.keys);
+        mem::free(self.values);
+        mem::free(self.states);
+    }
+    *self = Map<K, V>::new();
+}
+
+fun Map<K, V>::grow(self: Map<K, V>*) {
+    var capacity = self.capacity * 2;
+    if capacity < 8 {
+        capacity = 8;
+    }
+
+    val old = *self;
+    self.keys = mem::alloc(capacity as u64 * sizeof(K)) as K*;
+    self.values = mem::alloc(capacity as u64 * sizeof(V)) as V*;
+    self.states = mem::zeroed(capacity as u64) as u8*;
+    self.capacity = capacity;
+    self.length = 0;
+    self.removed = 0;
+
+    for i in 0..old.capacity {
+        if old.states[i] == 1 {
+            self.insert(old.keys[i], old.values[i]);
+        }
+    }
+
+    if old.capacity > 0 {
+        mem::free(old.keys);
+        mem::free(old.values);
+        mem::free(old.states);
+    }
+}
+
+fun @public Map<K, V>::iter(self: Map<K, V>*) -> MapIterator<K, V> {
+    return MapIterator<K, V> { map: self, index: 0 };
+}
+
+struct @public MapIterator<K, V> {
+    map: Map<K, V>*,
+    index: i64,
+}
+
+fun @public MapIterator<K, V>::next(self: MapIterator<K, V>*, entry: Entry<K, V>*) -> bool {
+    while self.index < self.map.capacity {
+        val i = self.index;
+        self.index += 1;
+        if self.map.states[i] == 1 {
+            *entry = Entry<K, V> { key: self.map.keys[i], value: self.map.values[i] };
+            return true;
+        }
+    }
+    return false;
+}

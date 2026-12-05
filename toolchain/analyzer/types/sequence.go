@@ -3,6 +3,7 @@ package types
 import (
 	"blom/ast"
 	"blom/debug"
+	"blom/tokens"
 	"fmt"
 	"regexp"
 )
@@ -80,6 +81,13 @@ func (a *TypeAnalyzer) analyzeSlice(slice *ast.Slice) ast.Type {
 }
 
 func (a *TypeAnalyzer) analyzeForIn(loop *ast.ForIn) {
+	if _, isRange := loop.Iterable.(*ast.Range); !isRange {
+		if _, sequence := element(a.analyzeExpression(loop.Iterable)); !sequence {
+			a.lowerIteration(loop)
+			return
+		}
+	}
+
 	a.Scopes.Append()
 	defer a.Scopes.Pop()
 
@@ -268,4 +276,85 @@ func (a *TypeAnalyzer) checkMain(function *ast.FunctionDeclaration) {
 		"'main' takes no parameters, the command line as 'args: []string', or C's 'argc: i32, argv: cstr*'",
 		true,
 	)
+}
+
+// lowerIteration turns `for x in value` over a user type into a while loop
+// driving its iterator: value.iter() (or value itself) must have a method
+// `next(self: It*, item: E*) -> bool`.
+//
+//	{
+//	    var it = value.iter();
+//	    var x: E;
+//	    while it.next(&x) { body }
+//	}
+func (a *TypeAnalyzer) lowerIteration(loop *ast.ForIn) {
+	a.currentNode = loop
+	loc := loop.Iterable.Location()
+	iterable := loop.Iterable
+	iterableType := a.analyzeExpression(iterable)
+
+	if len(a.methodsOf(iterableType, "iter")) > 0 {
+		iterable = &ast.MethodCall{
+			Callee: &ast.Field{Base: iterable, Member: &ast.IdentifierLiteral{Value: "iter", Loc: loc}, Loc: loc},
+			Loc:    loc,
+		}
+		iterableType = a.analyzeExpression(iterable)
+	}
+
+	next := a.methodsOf(iterableType, "next")
+	if len(next) == 0 || len(next[0].Params) != 2 || !next[0].Params[1].Type.IsPointer() || next[0].Return != ast.Boolean {
+		dbg := debug.NewSourceLocationFromNode(a.Source, loop.Iterable)
+		dbg.ThrowError(
+			fmt.Sprintf("Can't iterate over a value of type '%s'", iterableType),
+			true,
+			debug.NewHint("Iterate over a range, a string, an array, a slice, or a type with iter() returning a type with next(self: It*, item: T*) -> bool", ""),
+		)
+	}
+
+	itemType := next[0].Params[1].Type.(ast.PointerType).Inner
+	iterator := ast.IdentifierLiteral{Value: fmt.Sprintf("for.iterator.%d", loc.Row*1000+loc.Column), Loc: loc}
+	value := loop.Value
+
+	body := []ast.Node{}
+	declarations := []ast.Node{
+		&ast.VariableDeclaration{Name: iterator, Init: iterable, Mutable: true, Loc: loc},
+		&ast.VariableDeclaration{Name: value, Type: itemType, Mutable: true, Loc: value.Loc},
+	}
+
+	if loop.Index != nil {
+		index := *loop.Index
+		declarations = append(declarations, &ast.VariableDeclaration{
+			Name: index, Type: ast.Int64, Mutable: true, Loc: index.Loc,
+			Init: &ast.UnaryExpression{Operator: tokens.Minus, Operand: &ast.IntLiteral{Value: 1, Loc: index.Loc}, Loc: index.Loc},
+		})
+		body = append(body, &ast.Assignment{
+			Left: &ast.IdentifierLiteral{Value: index.Value, Loc: index.Loc}, Right: &ast.IntLiteral{Value: 1, Loc: index.Loc},
+			Operator: tokens.Plus, Loc: index.Loc,
+		})
+	}
+
+	body = append(body, loop.Block)
+
+	condition := &ast.MethodCall{
+		Callee: &ast.Field{Base: &ast.IdentifierLiteral{Value: iterator.Value, Loc: loc}, Member: &ast.IdentifierLiteral{Value: "next", Loc: loc}, Loc: loc},
+		Args:   []ast.Node{&ast.UnaryExpression{Operator: tokens.Ampersand, Operand: &ast.IdentifierLiteral{Value: value.Value, Loc: value.Loc}, Loc: value.Loc}},
+		Loc:    loc,
+	}
+
+	loop.Lowered = &ast.Block{
+		Body: append(declarations, &ast.WhileLoop{Condition: condition, Block: &ast.Block{Body: body, Loc: loop.Block.Loc}, Loc: loc}),
+		Loc:  loop.Loc,
+	}
+
+	a.analyzeStatement(loop.Lowered)
+}
+
+// methodsOf finds the methods called name of t (or of what t points to),
+// instantiating generic ones.
+func (a *TypeAnalyzer) methodsOf(t ast.Type, name string) []*ast.FunctionDeclaration {
+	if methods := a.StructManager.Methods(t, name); len(methods) > 0 {
+		return methods
+	}
+
+	return a.genericMethods(t, name, a.currentNode)
 }

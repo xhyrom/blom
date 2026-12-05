@@ -1,0 +1,36 @@
+import std/io;
+
+// any type with iter() (or next()) works in a for loop
+struct Countdown { from: i32 }
+
+struct CountdownIterator { current: i32 }
+
+fun Countdown::iter(self: Countdown) -> CountdownIterator {
+    return CountdownIterator { current: self.from };
+}
+
+fun CountdownIterator::next(self: CountdownIterator*, item: i32*) -> bool {
+    if self.current <= 0 {
+        return false;
+    }
+    *item = self.current;
+    self.current -= 1;
+    return true;
+}
+
+fun @public main() {
+    val countdown = Countdown { from: 3 };
+    for i, n in countdown {
+        if n == 2 {
+            continue;
+        }
+        io::print("{i}:{n} ");
+    }
+    io::println();
+
+    var direct = CountdownIterator { current: 2 };
+    for n in direct {
+        io::print("{n} ");
+    }
+    io::println();
+}

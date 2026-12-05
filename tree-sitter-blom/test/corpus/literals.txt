@@ -1,0 +1,207 @@
+================================================================================
+Integer literals
+================================================================================
+
+fun f() {
+    a = 42;
+    b = 1_000_000;
+    c = 0xff;
+    d = 0b1010;
+    e = 0o17;
+    g = 1e9;
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (integer_literal)))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (integer_literal)))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (integer_literal)))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (integer_literal)))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (integer_literal)))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (integer_literal))))))
+
+================================================================================
+Float literals
+================================================================================
+
+fun f() {
+    a = 3.14;
+    b = 2.5e-3;
+    c = 1.5e3;
+    d = 1_000.000_1;
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (float_literal)))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (float_literal)))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (float_literal)))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (float_literal))))))
+
+================================================================================
+Character literals
+================================================================================
+
+fun f() {
+    a = 'a';
+    b = '\n';
+    c = '\x41';
+    d = '\'';
+    e = '"';
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (char_literal
+            (character))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (char_literal
+            (escape_sequence))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (char_literal
+            (escape_sequence))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (char_literal
+            (escape_sequence))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (char_literal
+            (character)))))))
+
+================================================================================
+String literals
+================================================================================
+
+fun f() {
+    a = "";
+    b = "hello, world";
+    c = "tab\tnew line\n\0\a\b\f\v\e\\\"\'\x41";
+    d = "not // a comment";
+    e = "multi
+line";
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (string_literal)))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (string_literal
+            (string_content))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (string_literal
+            (string_content)
+            (escape_sequence)
+            (string_content)
+            (escape_sequence)
+            (escape_sequence)
+            (escape_sequence)
+            (escape_sequence)
+            (escape_sequence)
+            (escape_sequence)
+            (escape_sequence)
+            (escape_sequence)
+            (escape_sequence)
+            (escape_sequence)
+            (escape_sequence))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (string_literal
+            (string_content))))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (string_literal
+            (string_content)))))))
+
+================================================================================
+Boolean literals
+================================================================================
+
+fun f() {
+    a = true;
+    b = false;
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (boolean_literal)))
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (boolean_literal))))))

@@ -6,6 +6,9 @@ type BinaryExpression struct {
 	Left     Node
 	Right    Node
 	Operator tokens.TokenKind
+	// Resolved replaces the expression when the analyzer maps an operator
+	// on structs to a method (`a == b` -> `a.equals(b)`).
+	Resolved Node
 	Loc      tokens.Location
 }
 

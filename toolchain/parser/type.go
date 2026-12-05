@@ -41,9 +41,13 @@ func (p *Parser) parseType() (ast.Type, tokens.Location) {
 	}
 
 	if ty == nil {
-		// a struct; the resolver qualifies the name and the analyzer checks
-		// that it exists
-		ty = ast.StructType{Name: strings.Join(segments, ".")}
+		// a struct, maybe generic; the resolver qualifies the name and the
+		// analyzer checks that it exists
+		var args []ast.Type
+		if p.Current().Kind == tokens.LessThan {
+			args = p.parseTypeArgs()
+		}
+		ty = ast.StructType{Name: strings.Join(segments, "."), Args: ast.InternTypeArgs(args)}
 	}
 
 	// `*` after a type makes it a pointer, unless an operand follows: then it

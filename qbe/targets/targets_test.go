@@ -18,8 +18,8 @@ func TestParse(t *testing.T) {
 			t.Errorf("Parse(%q) = %q, %v", tgt, got, err)
 		}
 	}
-	if _, err := targets.Parse("amd64_win"); err == nil || !strings.Contains(err.Error(), "amd64_sysv") {
-		t.Errorf("Parse(amd64_win) error = %v, want one listing valid targets", err)
+	if _, err := targets.Parse("sparc"); err == nil || !strings.Contains(err.Error(), "amd64_sysv") {
+		t.Errorf("Parse(sparc) error = %v, want one listing valid targets", err)
 	}
 }
 

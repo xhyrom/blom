@@ -1,0 +1,33 @@
+================================================================================
+Line comments
+================================================================================
+
+// a module comment
+import std/io; // trailing
+
+// before a function
+fun main() {
+    // inside a block
+    x = 1; // after a statement
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (comment)
+  (import_declaration
+    path: (import_path
+      (identifier)
+      (identifier)))
+  (comment)
+  (comment)
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (comment)
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (integer_literal)))
+      (comment))))

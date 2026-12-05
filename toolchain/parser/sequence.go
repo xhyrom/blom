@@ -155,11 +155,26 @@ func (p *Parser) parseStringLiteral(token tokens.Token) ast.Node {
 func (p *Parser) parseFormatArgument(token tokens.Token, source string, offset int) ast.Node {
 	expression, spec := source, ""
 
-	// the spec follows a single ':' (not part of a '::' path)
-	for i := len(source) - 1; i >= 0; i-- {
-		if source[i] == ':' && (i == 0 || source[i-1] != ':') && (i+1 == len(source) || source[i+1] != ':') {
+	// the spec follows the last single ':' outside brackets and strings
+	// (not part of a '::' path, nor a struct literal's `field: value`)
+	depth, quoted := 0, false
+	for i := 0; i < len(source); i++ {
+		switch c := source[i]; {
+		case quoted && c == '\\':
+			i++
+		case c == '"':
+			quoted = !quoted
+		case quoted:
+		case c == '(' || c == '[' || c == '{':
+			depth++
+		case c == ')' || c == ']' || c == '}':
+			depth--
+		case c == ':' && depth == 0:
+			if i+1 < len(source) && source[i+1] == ':' {
+				i++ // a path
+				continue
+			}
 			expression, spec = source[:i], source[i+1:]
-			break
 		}
 	}
 

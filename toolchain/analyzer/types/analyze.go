@@ -14,10 +14,12 @@ type TypeAnalyzer struct {
 	Scopes          *scope.Scopes[*Variable]
 	FunctionManager *manager.FunctionManager
 	StructManager   *manager.StructManager
+	Templates       *Templates
 	Context         *AnalysisContext
 
 	currentFunction *ast.FunctionDeclaration
 	loopDepth       int
+	currentNode     ast.Node
 	// interpolated strings used as call arguments, the only place they may
 	// appear
 	temporaries map[*ast.InterpolatedString]bool
@@ -28,30 +30,56 @@ type Variable struct {
 	Mutable bool
 }
 
-func New(file string, program *ast.Program, functionManager *manager.FunctionManager, structManager *manager.StructManager) *TypeAnalyzer {
+func New(file string, program *ast.Program, functionManager *manager.FunctionManager, structManager *manager.StructManager, templates *Templates) *TypeAnalyzer {
 	return &TypeAnalyzer{
 		Source:          file,
 		Program:         program,
 		Scopes:          scope.NewScopes[*Variable](),
 		FunctionManager: functionManager,
 		StructManager:   structManager,
+		Templates:       templates,
 		Context:         NewAnalysisContext(),
 		temporaries:     make(map[*ast.InterpolatedString]bool),
 	}
 }
 
 func (a *TypeAnalyzer) Analyze() {
-	for _, node := range a.Program.Body {
-		a.analyzeStatement(node)
+	// instances of generics are appended while analyzing; they are
+	// analyzed in turn
+	for i := 0; i < len(a.Program.Body); i++ {
+		a.analyzeStatement(a.Program.Body[i])
 	}
+
+	// templates themselves are not compiled
+	body := a.Program.Body[:0]
+	for _, node := range a.Program.Body {
+		switch node := node.(type) {
+		case *ast.FunctionDeclaration:
+			if node.IsGeneric() {
+				continue
+			}
+		case *ast.StructDeclaration:
+			if node.IsGeneric() {
+				continue
+			}
+		}
+		body = append(body, node)
+	}
+	a.Program.Body = body
 }
 
 func (a *TypeAnalyzer) analyzeStatement(statement ast.Node) (ast.Type, bool) {
 	switch statement := statement.(type) {
 	case *ast.FunctionDeclaration:
-		a.analyzeFunctionDeclaration(statement)
+		if !statement.IsGeneric() {
+			defer a.enterInstance(statement)()
+			a.analyzeFunctionDeclaration(statement)
+		}
 	case *ast.StructDeclaration:
-		a.analyzeStructDeclaration(statement)
+		if !statement.IsGeneric() {
+			defer a.enterInstance(statement)()
+			a.analyzeStructDeclaration(statement)
+		}
 	case *ast.VariableDeclaration:
 		a.analyzeVariableDeclarationStatement(statement)
 	case *ast.WhileLoop:

@@ -10,6 +10,9 @@ import (
 )
 
 type Codegen struct {
+	// ShortSymbols shortens long aggregate type names, for qbe before 1.3
+	ShortSymbols bool
+
 	module    *ir.Module
 	functions map[string]*ast.FunctionDeclaration // by symbol name
 	structs   map[string]*ast.StructDeclaration   // by qualified name

@@ -20,10 +20,13 @@ func New(backend Backend) *Codegen {
 	return &Codegen{Backend: backend}
 }
 
-func (c Codegen) Generate(program *ast.Program) string {
+// Generate compiles program; shortSymbols keeps type names within the
+// identifier limit of qbe releases before 1.3.
+func (c Codegen) Generate(program *ast.Program, shortSymbols bool) string {
 	switch c.Backend {
 	case QBE:
 		qbe := qbe.New()
+		qbe.ShortSymbols = shortSymbols
 		qbe.Generate(program)
 
 		return qbe.Emit()

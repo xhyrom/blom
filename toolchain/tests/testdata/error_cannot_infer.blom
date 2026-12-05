@@ -1,0 +1,9 @@
+// expect-error: Can't infer the type arguments of 'make'
+fun make<T>() -> T {
+    var value: T;
+    return value;
+}
+
+fun @public main() {
+    val x = make();
+}

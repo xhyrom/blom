@@ -217,6 +217,10 @@ func isComparison(operator tokens.TokenKind) bool {
 }
 
 func (c *Codegen) binary(node *ast.BinaryExpression, hint ast.Type) operand {
+	if node.Resolved != nil {
+		return c.expr(node.Resolved, hint)
+	}
+
 	operator := node.Operator
 
 	if operator == tokens.And || operator == tokens.Or {
@@ -242,11 +246,18 @@ func (c *Codegen) binary(node *ast.BinaryExpression, hint ast.Type) operand {
 	}
 
 	if left.typ == ast.String && right.typ == ast.String {
-		equal := c.stringEqual(left.value, right.value)
-		if operator == tokens.NotEquals {
-			equal = c.b.Compare(ir.Word, ir.Eq, equal, ir.Int(0))
+		switch operator {
+		case tokens.Equals, tokens.NotEquals:
+			equal := c.stringEqual(left.value, right.value)
+			if operator == tokens.NotEquals {
+				equal = c.b.Compare(ir.Word, ir.Eq, equal, ir.Int(0))
+			}
+			return operand{value: equal, typ: ast.Boolean}
+		default:
+			// order by the sign of the byte-wise comparison
+			order := c.stringCompare(left.value, right.value)
+			return operand{value: c.b.Compare(ir.Word, comparison(operator, ast.Int32), order, ir.Int(0)), typ: ast.Boolean}
 		}
-		return operand{value: equal, typ: ast.Boolean}
 	}
 
 	return c.arithmetic(operator, left, right, node)
