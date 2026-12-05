@@ -5,7 +5,7 @@ description: Declaring and calling functions, return values, void, overloading, 
 
 Functions are declared with `fun`, a name, typed parameters and an optional return type after `->`:
 
-```blom new
+```blom
 import std/io;
 
 fun add(a: i32, b: i32) -> i32 {
@@ -50,7 +50,7 @@ A function with a return type must `return` a value on every path through it. Th
 
 Functions can call themselves:
 
-```blom new
+```blom
 import std/io;
 
 fun fib(n: i64) -> i64 {
@@ -72,7 +72,7 @@ fun @public main() {
 
 Several functions may share a name if their parameter types differ. The compiler uses the overload whose parameter types match the arguments exactly; if there is none, it takes the first one, in declaration order, that accepts the arguments after implicit conversions. This is how `io::println` prints any primitive type.
 
-```blom new
+```blom
 import std/io;
 
 fun describe(value: i32) {
@@ -114,7 +114,7 @@ A function whose name is `Type::name` belongs to a type. With a first parameter 
 
 A function marked `@infix` with exactly two parameters can also be called by writing its name between its arguments:
 
-```blom infix
+```blom
 import std/io;
 
 fun @infix max(a: i32, b: i32) -> i32 {

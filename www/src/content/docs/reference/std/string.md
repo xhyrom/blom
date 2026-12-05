@@ -11,7 +11,7 @@ Helpers for working with [strings](/language/strings/): methods on `string`, cha
 
 ## Example
 
-```blom new
+```blom
 import std/io;
 import std/string;
 
@@ -56,7 +56,7 @@ Call these on any `string`, for example `text.trim()`. None of them allocate.
 
 `split` returns a `string::Splitter`; each call to `next` writes the next piece (a view) and returns `false` when there are none left. Empty pieces are kept.
 
-```blom new
+```blom
 import std/io;
 import std/string;
 

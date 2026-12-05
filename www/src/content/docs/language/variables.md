@@ -35,7 +35,7 @@ Use `var` for anything that changes: counters, accumulators, structs you modify.
 
 When a variable has an initial value, the type can be left out and is taken from the value:
 
-```blom new
+```blom
 import std/io;
 
 fun big() -> i64 {
@@ -72,7 +72,7 @@ With an explicit type, a literal takes that type: `val small: u8 = 200;` stores 
 
 A variable declared with a type but without a value starts at zero: `0` for numbers, `false` for `bool`, a null pointer for pointers, and all fields zeroed for structs.
 
-```blom new
+```blom
 import std/io;
 
 fun @public main() {

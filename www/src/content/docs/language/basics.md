@@ -28,7 +28,7 @@ fun @public main() {
 
 Execution starts in `main`. It must be `@public`. It may return an `i32`, which becomes the process exit code; without a return type it returns `0`. To read the command line, give it a parameter of type `[]string`, a [slice](/language/arrays/) of strings:
 
-```blom new
+```blom
 import std/io;
 
 fun @public main(args: []string) -> i32 {

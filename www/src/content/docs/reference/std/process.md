@@ -11,7 +11,7 @@ The running process. Command-line arguments aren't here: they're the [`args` par
 
 ## Example
 
-```blom new
+```blom
 import std/io;
 import std/process;
 

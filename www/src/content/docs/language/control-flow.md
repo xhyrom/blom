@@ -103,7 +103,7 @@ For a loop with only a condition, use `while`.
 
 A range `a..b` counts from `a` up to, but not including, `b`:
 
-```blom new
+```blom
 import std/io;
 
 fun @public main() {
@@ -116,7 +116,7 @@ fun @public main() {
 
 A string yields its bytes as `char`s, and an [array or slice](/language/arrays/) yields its elements:
 
-```blom new
+```blom
 import std/io;
 
 fun @public main() {
@@ -139,7 +139,7 @@ fun @public main() {
 
 With two names, the first one is the position (an `i64`, starting at 0) and the second the element:
 
-```blom new
+```blom
 import std/io;
 
 fun @public main() {

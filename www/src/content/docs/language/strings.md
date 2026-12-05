@@ -5,7 +5,7 @@ description: String values, length, indexing, slicing, comparison, interpolation
 
 A `string` is a piece of UTF-8 text. Under the hood it's two values, a pointer to the bytes and their length, so getting the length is instant and a string can point into the middle of another one without copying.
 
-```blom new
+```blom
 import std/io;
 
 fun @public main() {
@@ -21,7 +21,7 @@ String literals live in the program's read-only data and are valid for the whole
 
 `text.len()` is the number of **bytes**, as an `i64`. `text[i]` is the byte at position `i`, as a `char`. Indexing is bounds-checked: reading past the end stops the program with a message like `index 5 out of bounds for length 3`.
 
-```blom new
+```blom
 import std/io;
 
 fun @public main() {
@@ -46,7 +46,7 @@ Because strings are UTF-8, a character outside ASCII takes more than one byte: `
 
 `for c in text` visits every byte as a `char`; `for i, c in text` also gives its position:
 
-```blom new
+```blom
 import std/io;
 import std/string;
 
@@ -66,7 +66,7 @@ fun @public main() {
 
 `text[a..b]` is the part of `text` from byte `a` up to, but not including, byte `b`. Either end can be left out: `text[a..]` runs to the end, `text[..b]` starts at the beginning, and `text[..]` is the whole string.
 
-```blom new
+```blom
 import std/io;
 
 fun @public main() {
@@ -83,7 +83,7 @@ A slice is a view: it shares the bytes of the original string and copies nothing
 
 `==` and `!=` compare the contents of two strings, so two strings with the same bytes are equal wherever they are stored:
 
-```blom new
+```blom
 import std/io;
 
 fun @public main() {
@@ -100,7 +100,7 @@ The `<`, `>` family doesn't work on strings. [`std/string`](/reference/std/strin
 
 A string literal can contain values in braces. Each `{name}` is replaced by the value of the variable `name`:
 
-```blom new
+```blom
 import std/io;
 
 fun @public main() {
@@ -136,7 +136,7 @@ To write a literal brace, double it: `"{{x}}"` is the text `{x}`.
 
 An interpolated string is built on the spot and only lives for the call it's passed to. It can therefore only be used directly as a function argument, as in `io::println("n = {n}")` or `builder.push("{key}={value}")`. Storing it in a variable is an error. To keep the text, copy it to the heap with `string::copy`, and free it when you're done:
 
-```blom new
+```blom
 import std/io;
 import std/string;
 
@@ -152,7 +152,7 @@ fun @public main() {
 
 There's no `+` for strings: joining strings needs memory, and Blom doesn't allocate behind your back. To assemble text piece by piece, use a `string::Builder`, which grows a heap buffer as needed:
 
-```blom new
+```blom
 import std/io;
 import std/string;
 

@@ -12,7 +12,7 @@ Blom has two sequence types:
 
 An array literal lists its elements in brackets. An array declared with a type and no value is zeroed:
 
-```blom new
+```blom
 import std/io;
 
 fun @public main() {
@@ -31,7 +31,7 @@ fun @public main() {
 
 Arrays are values, just like structs: assigning an array or passing it to a function copies all its elements.
 
-```blom new
+```blom
 import std/io;
 
 fun @public main() {
@@ -61,7 +61,7 @@ Indexing a raw pointer, `p[i]`, is not checked; see [Pointers](/language/pointer
 
 Slices are the way to pass "some number of elements" to a function, whatever array they come from:
 
-```blom new
+```blom
 import std/io;
 
 fun sum(values: []i32) -> i32 {
@@ -95,7 +95,7 @@ A slice is only valid while the memory it points to is. Don't return a slice of 
 
 For sizes known only at run time, allocate memory with [`std/mem`](/reference/std/mem/) and slice the pointer with `p[0..n]`. You get bounds-checked indexing and `for ... in` on heap memory:
 
-```blom new
+```blom
 import std/io;
 import std/mem;
 
@@ -125,7 +125,7 @@ fun @public main() {
 
 An array can be a struct field. It's stored inside the struct and copied with it:
 
-```blom new
+```blom
 import std/io;
 
 struct Board {

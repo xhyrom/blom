@@ -11,7 +11,7 @@ Console input and output. Standard output is buffered by the C library; `io::flu
 
 ## Example
 
-```blom new
+```blom
 import std/io;
 
 fun @public main() {
@@ -49,7 +49,7 @@ Smaller types are widened to fit: an `i8` or `u16` prints through the `i32` over
 
 To print several values, or to control the format, use [interpolation](/language/strings/#interpolation):
 
-```blom new
+```blom
 import std/io;
 
 fun @public main() {
@@ -78,7 +78,7 @@ These are C's functions, declared `@native`. They take `cstr`; string literals c
 | `fun read_f64(result: f64*) -> bool` | reads a floating point number into `result`; `false` if there wasn't one |
 | `fun read_line(line: string::Builder*) -> bool` | replaces the builder's contents with the next line, without the newline; `false` at the end of the input. Lines of any length fit |
 
-```blom new
+```blom
 import std/io;
 import std/string;
 

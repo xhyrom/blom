@@ -18,7 +18,7 @@ Fields are separated by commas, and a trailing comma is allowed. A field can be 
 
 Create a value by naming the struct and giving its fields. Fields you leave out are zero, so `Vec2 {}` is the origin:
 
-```blom new
+```blom
 import std/io;
 
 struct Vec2 {
@@ -157,7 +157,7 @@ Calling a method the type doesn't have is an error (`Type 'Vec2' has no method '
 
 A `Type::name` function without a `self` parameter is a static function. It's called with the type name, and is the usual way to write constructors:
 
-```blom new
+```blom
 import std/io;
 
 struct Vec2 {

@@ -11,7 +11,7 @@ Clocks and sleeping.
 
 ## Example
 
-```blom new
+```blom
 import std/io;
 import std/time;
 

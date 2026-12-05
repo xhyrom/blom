@@ -14,6 +14,5 @@ or, from the repository root, `moon run www:dev` / `moon run www:build`.
 - `blom` code blocks are highlighted with the TextMate grammar in `blom-textmate-grammar.json`.
 - Every `blom` sample should compile with the current compiler. Keep samples complete programs (with `fun @public main()`) where you can, so they can be checked by extracting them and running `blom run`. Words after `blom` on the code fence mark samples that need special handling when checking:
   - `fails`: the sample shows a compiler error and must not compile,
-  - `nocheck`: a fragment (a declaration, an excerpt), not a program,
-  - `infix`, `new`: uses features that land in a newer compiler than the one on this branch.
+  - `nocheck`: a fragment (a declaration, an excerpt), not a program.
 - `bun run build` warns about broken internal links; keep it warning-free.

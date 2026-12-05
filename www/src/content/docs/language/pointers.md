@@ -60,7 +60,7 @@ Mind the parentheses: `*numbers + 9` is "the first element plus 9", while `*(num
 
 `p[i]` is a shorter way to write `*(p + i)`, for reading and for assigning. Like `*(p + i)` it is **not** bounds-checked: a pointer doesn't know how much memory it points to.
 
-```blom new
+```blom
 import std/io;
 import std/mem;
 
@@ -157,7 +157,7 @@ fun @public main() {
 
 When you know how many elements a pointer points to, slice it: `p[0..n]` is a [slice](/language/arrays/) `[]T` of the first `n` elements. A slice remembers its length, so indexing it is bounds-checked and you can loop over it with `for ... in`:
 
-```blom new
+```blom
 import std/io;
 import std/mem;
 

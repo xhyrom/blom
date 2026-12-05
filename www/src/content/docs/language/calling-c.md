@@ -55,7 +55,7 @@ C functions take strings as `cstr`: a pointer to bytes that ends with a NUL byte
 - A `string` **variable** needs `string::to_cstr(text)`, which copies it into a NUL-terminated heap buffer. Free it with `mem::free` when C no longer needs it.
 - A `cstr` returned by C becomes a `string` with `string::from_cstr(c)`, which views the same bytes.
 
-```blom new
+```blom
 import std/io;
 import std/mem;
 import std/string;
@@ -86,7 +86,7 @@ C functions return `NULL` for "nothing"; check a returned pointer with `as u64 !
 
 Writing `...` as the last parameter declares a C variadic function such as `printf`. Any number of extra arguments of any type can follow the fixed ones; `f32` values are promoted to `f64` and small integers to `i32`, as C expects.
 
-```blom new
+```blom
 fun @native printf(format: cstr, ...) -> i32;
 
 fun @public main() {
