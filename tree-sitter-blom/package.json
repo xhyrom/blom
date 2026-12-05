@@ -1,7 +1,7 @@
 {
   "name": "tree-sitter-blom",
-  "version": "0.1.0",
-  "description": "A programming language built in Go, offering compilation with QBE, direct interpretation, and transpilation to multiple languages",
+  "version": "0.2.0",
+  "description": "Tree-sitter grammar for Blom, a small statically typed language that compiles to native code through QBE",
   "repository": "https://github.com/xhyrom/blom",
   "license": "EUPL-1.2",
   "author": {

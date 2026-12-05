@@ -1,6 +1,16 @@
 # tree-sitter-blom
 
-A [tree-sitter](https://tree-sitter.github.io/) 🌳 grammar for the Blom programming language.
+A [tree-sitter](https://tree-sitter.github.io/) 🌳 grammar for Blom, a small statically typed language that compiles to native code through QBE.
+
+## Development
+
+```sh
+bun install
+bunx tree-sitter generate   # regenerate src/ from grammar.js
+bunx tree-sitter test       # run the corpus tests in test/corpus
+bunx tree-sitter parse file.blom
+bunx tree-sitter highlight file.blom
+```
 
 ## Important Note
 

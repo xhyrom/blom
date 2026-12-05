@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.13)
 
 project(tree-sitter-blom
-        VERSION "0.1.0"
-        DESCRIPTION "A programming language built in Go, offering compilation with QBE, direct interpretation, and transpilation to multiple languages"
+        VERSION "0.2.0"
+        DESCRIPTION "Tree-sitter grammar for Blom, a small statically typed language that compiles to native code through QBE"
         HOMEPAGE_URL "https://github.com/xhyrom/blom"
         LANGUAGES C)
 

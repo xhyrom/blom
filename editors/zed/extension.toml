@@ -1,6 +1,6 @@
 id = "blom"
 name = "Blom"
-version = "0.0.1"
+version = "0.1.0"
 schema_version = 1
 authors = ["Jozef Steinhübl <contact@xhyrom.dev>"]
 description = "Support for Blom programming language."
@@ -8,4 +8,8 @@ repository = "https://github.com/xhyrom/blom"
 
 [grammars.blom]
 repository = "https://github.com/xhyrom-utils/tree-sitter-blom"
+# Must be bumped to the xhyrom-utils/tree-sitter-blom commit that contains the
+# grammar from tree-sitter-blom/ once it has been pushed to the mirror (the
+# `delegate` moon task / workflow pushes the subtree after a merge). Until then
+# this still points at the old grammar, which the queries here don't match.
 commit = "901b4ba4f0ff9895b824412bab0f3ccaba6d122e"
