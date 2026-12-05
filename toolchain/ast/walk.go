@@ -79,6 +79,18 @@ func children(node Node) []Node {
 		return n.Parts
 	case *ArrayLiteral:
 		return n.Elements
+	case *Match:
+		result := []Node{n.Value}
+		for _, arm := range n.Arms {
+			for _, pattern := range arm.Patterns {
+				result = append(result, patternLiterals(pattern)...)
+			}
+			if arm.Guard != nil {
+				result = append(result, arm.Guard)
+			}
+			result = append(result, arm.Body)
+		}
+		return result
 	case *FormatArgument:
 		return []Node{n.Value}
 	case *Field:
@@ -111,4 +123,15 @@ func children(node Node) []Node {
 	}
 
 	return nil
+}
+
+func patternLiterals(pattern *Pattern) []Node {
+	var result []Node
+	if pattern.Literal != nil {
+		result = append(result, pattern.Literal)
+	}
+	for _, field := range pattern.Fields {
+		result = append(result, patternLiterals(field)...)
+	}
+	return result
 }

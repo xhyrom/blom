@@ -5,6 +5,7 @@ import (
 	"blom/ast"
 	"blom/debug"
 	"blom/scope"
+	"fmt"
 	"math"
 )
 
@@ -24,6 +25,8 @@ type TypeAnalyzer struct {
 	// appear
 	temporaries map[*ast.InterpolatedString]bool
 	interfaces  map[string]*ast.InterfaceDeclaration
+	// variant constructors whose type arguments the context decides
+	openVariants map[*ast.VariantRef]openVariant
 }
 
 type Variable struct {
@@ -42,6 +45,7 @@ func New(file string, program *ast.Program, functionManager *manager.FunctionMan
 		Context:         NewAnalysisContext(),
 		temporaries:     make(map[*ast.InterpolatedString]bool),
 		interfaces:      builtinInterfaces(),
+		openVariants:    make(map[*ast.VariantRef]openVariant),
 	}
 }
 
@@ -53,6 +57,7 @@ func (a *TypeAnalyzer) Analyze() {
 	for i := 0; i < len(a.Program.Body); i++ {
 		a.analyzeStatement(a.Program.Body[i])
 	}
+	a.checkOpenVariants()
 
 	a.Program.Interfaces = make(map[string]bool, len(a.interfaces))
 	for name := range a.interfaces {
@@ -105,6 +110,8 @@ func (a *TypeAnalyzer) analyzeStatement(statement ast.Node) (ast.Type, bool) {
 		a.analyzeForIn(statement)
 	case *ast.FunctionCall, *ast.MethodCall, *ast.InfixCall:
 		a.analyzeCall(statement.(ast.Call))
+	case *ast.Match:
+		a.analyzeMatch(statement)
 	default:
 		if statement.Kind() != ast.IfNode && statement.Kind() != ast.AssignmentNode && statement.Kind() != ast.BlockNode {
 			dbg := debug.NewSourceLocationAt(a.Source, statement.Location())
@@ -176,6 +183,15 @@ func (a *TypeAnalyzer) analyzeExpression(expression ast.Node) ast.Type {
 		return a.analyzeArrayLiteral(expression.(*ast.ArrayLiteral))
 	case *ast.Slice:
 		return a.analyzeSlice(expression.(*ast.Slice))
+	case *ast.Match:
+		return a.analyzeMatch(expression.(*ast.Match))
+	case *ast.Path:
+		path := expression.(*ast.Path)
+		if t, ok := a.analyzeVariantValue(path, *path, &path.Variant); ok {
+			return t
+		}
+		dbg := debug.NewSourceLocationFromNode(a.Source, path)
+		dbg.ThrowError(fmt.Sprintf("Unknown value '%s'", displayName(path.Plain())), true)
 	case *ast.SizeOf:
 		sizeOf := expression.(*ast.SizeOf)
 		a.validateType(sizeOf.Type, sizeOf)

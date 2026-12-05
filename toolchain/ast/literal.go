@@ -9,7 +9,10 @@ type IdentifierLiteral struct {
 	// TypeArgs are explicit type arguments in a path: `List<i32>::new`,
 	// `max<i64>(a, b)`.
 	TypeArgs []Type
-	Loc      tokens.Location
+	// Variant is set when the name is a unit variant of the prelude's
+	// enums (`None`).
+	Variant *VariantRef
+	Loc     tokens.Location
 }
 
 // Display formats the segment with its type arguments.

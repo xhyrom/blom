@@ -62,6 +62,7 @@ func New() *Codegen {
 
 func (c *Codegen) Generate(program *ast.Program) {
 	interfaceNames = program.Interfaces
+	enumNames = make(map[string]bool)
 	c.vtables = program.Vtables
 
 	for _, node := range program.Body {
@@ -73,6 +74,9 @@ func (c *Codegen) Generate(program *ast.Program) {
 			}
 		case *ast.StructDeclaration:
 			c.structs[node.Path.Dotify()] = node
+			if node.IsEnum() {
+				enumNames[node.Path.Dotify()] = true
+			}
 		}
 	}
 

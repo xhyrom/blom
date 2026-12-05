@@ -24,7 +24,38 @@ type StructDeclaration struct {
 	// Implements lists the interfaces the struct declares:
 	// `struct Version : Comparable<Version>`.
 	Implements []Type
-	Loc        tokens.Location
+	// Variants makes the declaration an enum: a value is one of them, with
+	// the variant's own fields (`enum Shape { Circle(f64), Empty }`).
+	Variants []Variant
+	Loc      tokens.Location
+}
+
+// Variant is one case of an enum, with the types of its fields.
+type Variant struct {
+	Name   IdentifierLiteral
+	Fields []Type
+}
+
+// IsEnum reports whether the declaration is an enum.
+func (s StructDeclaration) IsEnum() bool {
+	return s.Variants != nil
+}
+
+// Variant returns the index of the variant called name.
+func (s StructDeclaration) Variant(name string) (int, bool) {
+	for i, variant := range s.Variants {
+		if variant.Name.Value == name {
+			return i, true
+		}
+	}
+	return -1, false
+}
+
+// VariantRef is a resolved enum variant: a constructor call
+// (`Shape::Circle(1.0)`, `Some(5)`) or a unit variant (`None`).
+type VariantRef struct {
+	Type  StructType
+	Index int
 }
 
 func (s StructDeclaration) Kind() NodeKind {

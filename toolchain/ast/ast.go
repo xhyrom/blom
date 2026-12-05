@@ -47,6 +47,7 @@ const (
 	FormatArgumentNode
 	ArrayLiteralNode
 	InterfaceDeclarationNode
+	MatchNode
 )
 
 type Node interface {

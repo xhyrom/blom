@@ -16,6 +16,8 @@ type layout struct {
 	fields    map[string]ast.Type
 	size      uint64
 	align     uint64
+	// variants holds the field offsets of each variant of an enum
+	variants [][]uint64
 }
 
 func (c *Codegen) layoutOf(t ast.StructType) *layout {
@@ -33,6 +35,13 @@ func (c *Codegen) layoutOf(t ast.StructType) *layout {
 		offsets:   make(map[string]uint64),
 		fields:    make(map[string]ast.Type),
 		align:     1,
+	}
+
+	if declaration.IsEnum() {
+		c.enumLayout(declaration, l)
+		c.layouts[t.Key()] = l
+		c.module.AddType(l.aggregate)
+		return l
 	}
 
 	for _, field := range declaration.Fields {
@@ -173,7 +182,7 @@ func (c *Codegen) zeroFill(t ast.Type, address ir.Value) {
 		return
 	}
 
-	if isArray(t) {
+	if isArray(t) || isEnum(t) {
 		c.b.Call(ir.Long, ir.Global{Name: "memset"}, []ir.Arg{
 			{Type: ir.Long, Value: address}, {Type: ir.Word, Value: ir.Int(0)}, {Type: ir.Long, Value: ir.Int(int64(c.size(t)))},
 		}, ir.NotVariadic)

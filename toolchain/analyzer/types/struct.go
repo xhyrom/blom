@@ -12,6 +12,20 @@ import (
 func (a *TypeAnalyzer) analyzeStructDeclaration(declaration *ast.StructDeclaration) {
 	defer a.checkImplementations(declaration)
 
+	for _, variant := range declaration.Variants {
+		for _, field := range variant.Fields {
+			a.validateType(field, &variant.Name)
+			if field.Equal(declaration.Type()) {
+				dbg := debug.NewSourceLocationFromNode(a.Source, &variant.Name)
+				dbg.ThrowError(
+					fmt.Sprintf("Enum '%s' cannot contain itself", declaration.Type()),
+					true,
+					debug.NewHint("Store a pointer instead", "*"),
+				)
+			}
+		}
+	}
+
 	for _, field := range declaration.Fields {
 		a.validateType(field.Type, &field.Name)
 
@@ -62,6 +76,14 @@ func (a *TypeAnalyzer) structOf(t ast.StructType, at ast.Node) *ast.StructDeclar
 
 func (a *TypeAnalyzer) analyzeStructLiteral(literal *ast.StructLiteral) ast.Type {
 	declaration := a.structOf(literal.Type, literal)
+	if declaration.IsEnum() {
+		dbg := debug.NewSourceLocationFromNode(a.Source, literal)
+		dbg.ThrowError(
+			fmt.Sprintf("'%s' is an enum: construct one of its variants", literal.Type),
+			true,
+			debug.NewHint("Its variants: "+variantNames(declaration), ""),
+		)
+	}
 
 	for _, field := range literal.Fields {
 		declared, _, exists := declaration.Field(field.Name.Value)
@@ -120,6 +142,9 @@ func (a *TypeAnalyzer) analyzeField(field *ast.Field) ast.Type {
 func (a *TypeAnalyzer) analyzeMethodCall(call *ast.MethodCall) ast.Type {
 	if call.Resolved != nil {
 		return a.analyzeFunctionCall(call.Resolved)
+	}
+	if call.Builtin == "variant" {
+		return ast.Int32
 	}
 
 	callee := call.Callee.(*ast.Field)
