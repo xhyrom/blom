@@ -1,4 +1,4 @@
-fun @native printf(format: string, ...) -> i32;
+fun @native printf(format: cstr, ...) -> i32;
 
 fun half(x: f32) -> f32 {
     return x / 2.0;

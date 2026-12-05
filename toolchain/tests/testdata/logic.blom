@@ -1,8 +1,9 @@
-fun @native printf(format: string, ...) -> i32;
+import std/io;
 
+fun @native printf(format: cstr, ...) -> i32;
 
 fun check(result: bool, label: string) -> bool {
-    printf("check %s\n", label);
+    io::println("check {label}");
     return result;
 }
 

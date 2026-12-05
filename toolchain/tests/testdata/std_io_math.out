@@ -17,5 +17,5 @@ false
 2.5
 -2
 read 42 and 2.5
-line 'first l'
-line 'second'
+line 'first line' (10)
+line 'second' (6)

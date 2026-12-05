@@ -1,0 +1,34 @@
+import std/io;
+
+fun @public main() {
+    for i in 0..5 {
+        if i == 3 {
+            continue;
+        }
+        io::print("{i} ");
+    }
+    io::println();
+
+    var total: i64 = 0;
+    val n: i64 = 100;
+    for i in 1..n + 1 {
+        total += i;
+    }
+    io::println(total);
+
+    for i in -2..1 {
+        io::print("{i} ");
+    }
+    io::println();
+
+    for i in 10..3 {
+        io::println("never");
+    }
+
+    for i in 0..10 {
+        if i * i > 20 {
+            io::println("first square above 20: {i}");
+            break;
+        }
+    }
+}

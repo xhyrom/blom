@@ -1,5 +1,5 @@
-fun @native printf(format: string, ...) -> i32;
-fun @native puts(s: string) -> i32;
+fun @native printf(format: cstr, ...) -> i32;
+fun @native puts(s: cstr) -> i32;
 fun @native putchar(c: i32) -> i32;
 
 fun @public main() {

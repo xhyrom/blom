@@ -1,0 +1,7 @@
+// expect-error: expects argument 1 to be of type 'cstr', but got 'string'
+fun @native puts(text: cstr) -> i32;
+
+fun @public main() {
+    val name = "blom";
+    puts(name);
+}

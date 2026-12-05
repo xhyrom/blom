@@ -1,0 +1,5 @@
+// expect-error: Strings are immutable
+fun @public main() {
+    var name = "blom";
+    name[0] = 'B';
+}

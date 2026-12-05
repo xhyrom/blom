@@ -1,0 +1,18 @@
+import std/io;
+import std/mem;
+
+fun @public main() {
+    val count: i64 = 6;
+    val numbers = (mem::alloc(count as u64 * sizeof(i32)) as i32*)[0..count];
+
+    for i in 0..numbers.len() {
+        numbers[i] = (i * i) as i32;
+    }
+
+    var total = 0;
+    for n in numbers[2..] {
+        total += n;
+    }
+    io::println("{numbers.len()} {total} {numbers.ptr()[5]}");
+    mem::free(numbers.ptr());
+}

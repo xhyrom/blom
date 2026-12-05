@@ -1,0 +1,10 @@
+// expect-error: 'twice' can't be overloaded: it is @nomangle
+fun @nomangle twice(x: i32) -> i32 {
+    return x * 2;
+}
+
+fun @nomangle twice(x: i64) -> i64 {
+    return x * 2;
+}
+
+fun @public main() {}

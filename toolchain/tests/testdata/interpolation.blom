@@ -1,0 +1,21 @@
+import std/io;
+import std/math;
+
+struct Point { x: i32, y: i32 }
+
+fun Point::sum(self: Point) -> i32 {
+    return self.x + self.y;
+}
+
+fun @public main() {
+    val name = "blom";
+    val pi = 3.14159;
+    val count: u64 = 18446744073709551615;
+    val p = Point { x: 3, y: 4 };
+
+    io::println("plain text with {{braces}} and 100%");
+    io::println("name={name} pi={pi:.2} big={count} char={'z'} bool={1 < 2}");
+    io::println("[{42:5}] [{42:-5}] [{42:05}] [{255:x}] [{8:o}] [{1500.0:e}] [{name:6}]");
+    io::println("fields {p.x},{p.y} method {p.sum()} call {math::gcd(12, 18)} nested {"in" == "in"}");
+    io::println("expression {p.x * 10 + 1} cast {pi as i32} negative {-7}");
+}
