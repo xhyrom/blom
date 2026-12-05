@@ -4,7 +4,7 @@ endif
 
 LANGUAGE_NAME := tree-sitter-blom
 HOMEPAGE_URL := https://github.com/xhyrom/blom
-VERSION := 0.1.0
+VERSION := 0.2.0
 
 # repository
 SRC_DIR := src
