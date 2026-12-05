@@ -21,8 +21,10 @@ fun @public main() {
 
     if trimmed.starts_with("width") && trimmed.contains("=") {
         val start = trimmed.find("=") + 1;
-        val value = trimmed[start..].trim().parse_i64();
-        io::println("width is {value}");           // width is 640
+        var value: i64 = 0;
+        if trimmed[start..].parse_i64(&value) {
+            io::println("width is {value}");       // width is 640
+        }
     }
 
     var report = string::Builder::new();
@@ -46,7 +48,35 @@ Call these on any `string`, for example `text.trim()`. None of them allocate.
 | `fun string::contains(self: string, needle: string) -> bool` | whether `needle` occurs anywhere in the text |
 | `fun string::find(self: string, needle: string) -> i64` | the byte position of the first `needle`, or `-1` |
 | `fun string::trim(self: string) -> string` | the text without leading and trailing whitespace, as a view |
-| `fun string::parse_i64(self: string) -> i64` | the base 10 integer at the start of the text, ignoring leading whitespace; `0` if there is none |
+| `fun string::count(self: string, c: char) -> i64` | how many times `c` occurs |
+| `fun string::parse_i64(self: string, result: i64*) -> bool` | parses an optionally signed base 10 integer (surrounding whitespace allowed) into `result`; `false` if the text isn't a number |
+| `fun string::split(self: string, separator: string) -> Splitter` | walks the pieces between separators, see below |
+
+### Splitting
+
+`split` returns a `string::Splitter`; each call to `next` writes the next piece (a view) and returns `false` when there are none left. Empty pieces are kept.
+
+```blom new
+import std/io;
+import std/string;
+
+fun @public main() {
+    var parts = "a,bb,,c".split(",");
+    var part = "";
+    while parts.next(&part) {
+        io::print("<{part}>");      // <a><bb><><c>
+    }
+    io::println();
+}
+```
+
+## Comparing
+
+`==` and `!=` compare contents and are built in. For ordering:
+
+| Signature | Description |
+| --- | --- |
+| `fun compare(a: string, b: string) -> i32` | negative when `a` sorts before `b`, zero when equal, positive otherwise (byte order) |
 
 ## Characters
 
@@ -76,13 +106,13 @@ A Builder collects text in a heap buffer that grows as needed. Declare it with `
 | Signature | Description |
 | --- | --- |
 | `fun Builder::new() -> Builder` | an empty builder |
-| `fun Builder::with_capacity(capacity: u64) -> Builder` | an empty builder with room for `capacity` bytes |
+| `fun Builder::with_capacity(capacity: i64) -> Builder` | an empty builder with room for `capacity` bytes |
 | `fun Builder::push(self: Builder*, text: string)` | appends text; interpolated strings work too: `b.push("{x},")` |
 | `fun Builder::push_char(self: Builder*, c: char)` | appends one byte |
 | `fun Builder::push_i64(self: Builder*, value: i64)` | appends a number in decimal |
 | `fun Builder::push_f64(self: Builder*, value: f64)` | appends a number in `%g` style |
-| `fun Builder::reserve(self: Builder*, extra: u64)` | makes room for at least `extra` more bytes |
-| `fun Builder::len(self: Builder*) -> u64` | the number of bytes so far |
+| `fun Builder::reserve(self: Builder*, extra: i64)` | makes room for at least `extra` more bytes |
+| `fun Builder::len(self: Builder*) -> i64` | the number of bytes so far |
 | `fun Builder::clear(self: Builder*)` | empties the builder, keeping its buffer |
 | `fun Builder::as_string(self: Builder*) -> string` | the contents as a view, valid until the builder changes |
 | `fun Builder::to_string(self: Builder*) -> string` | an independent heap copy of the contents; free it with `string::free` |

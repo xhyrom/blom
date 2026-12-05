@@ -35,12 +35,14 @@ fun @public main() {
 | Signature | Description |
 | --- | --- |
 | `fun print(text: string)` | writes the text |
+| `fun print(text: cstr)` | writes a C string |
 | `fun print(value: i32)`, `i64`, `u32`, `u64` | writes the number in decimal |
 | `fun print(value: f64)` | writes the number in C's `%g` style: `2.5`, `1e+20` |
 | `fun print(value: bool)` | writes `true` or `false` |
 | `fun print(value: char)` | writes the byte |
 | `fun println()` | writes a newline |
 | `fun println(text: string)` and the same types as `print` | writes the value followed by a newline |
+| `fun eprintln(text: string)` | writes the text and a newline to standard error |
 | `fun flush()` | writes out everything buffered for standard output |
 
 Smaller types are widened to fit: an `i8` or `u16` prints through the `i32` overload, an `f32` through `f64`.
@@ -74,23 +76,21 @@ These are C's functions, declared `@native`. They take `cstr`; string literals c
 | --- | --- |
 | `fun read_i64(result: i64*) -> bool` | reads an integer into `result`, skipping leading whitespace; `false` if there wasn't one |
 | `fun read_f64(result: f64*) -> bool` | reads a floating point number into `result`; `false` if there wasn't one |
-| `fun read_line(buffer: u8*, size: i32) -> i32` | reads one line, without the newline, into `buffer`, which holds `size` bytes including a terminating NUL. Returns the line's length, or `-1` at the end of the input. A longer line is cut off |
+| `fun read_line(line: string::Builder*) -> bool` | replaces the builder's contents with the next line, without the newline; `false` at the end of the input. Lines of any length fit |
 
 ```blom new
 import std/io;
-import std/mem;
 import std/string;
 
 fun @public main() {
-    val buffer = mem::alloc(256) as u8*;
+    var line = string::Builder::new();
     var count = 0;
-    while io::read_line(buffer, 256) >= 0 {
-        val line = string::from_cstr(buffer as cstr);
-        if line.trim().len() > 0 {
+    while io::read_line(&line) {
+        if line.as_string().trim().len() > 0 {
             count += 1;
         }
     }
     io::println("{count} non-empty lines");
-    mem::free(buffer);
+    line.free();
 }
 ```
