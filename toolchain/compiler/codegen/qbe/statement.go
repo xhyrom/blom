@@ -11,12 +11,13 @@ func (c *Codegen) statement(node ast.Node) {
 	case *ast.VariableDeclaration:
 		slot := c.local(node.Name.Value, node.Type)
 
-		value := operand{value: zero(node.Type), typ: node.Type}
-		if node.Init != nil {
-			value = c.convert(c.expr(node.Init, node.Type), node.Type)
+		if node.Init == nil {
+			c.zeroFill(node.Type, slot)
+			return
 		}
 
-		c.b.Store(memory(node.Type), value.value, slot)
+		value := c.convert(c.expr(node.Init, node.Type), node.Type)
+		c.store(node.Type, value.value, slot)
 	case *ast.Block:
 		c.block(node)
 	case *ast.If:

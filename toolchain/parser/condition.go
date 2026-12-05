@@ -11,7 +11,7 @@ import (
 func (p *Parser) parseCondition() *ast.If {
 	p.Consume()
 
-	condition := p.parseExpression()
+	condition := p.parseConditionExpression()
 	if condition == nil {
 		dbg := debug.NewSourceLocationFromToken(p.Source(), p.Previous())
 		dbg.ThrowError("Expected condition", true, debug.NewHint("Did you forget to add a condition?", " <condition>"))

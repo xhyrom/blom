@@ -26,6 +26,7 @@ func (a *TypeAnalyzer) analyzeLoopControl(statement ast.Node) {
 func (a *TypeAnalyzer) analyzeCast(cast *ast.Cast) ast.Type {
 	from := a.analyzeExpression(cast.Value)
 	to := cast.Type
+	a.validateType(to, cast)
 
 	if !canCast(from, to) {
 		dbg := debug.NewSourceLocationFromNode(a.Source, cast)

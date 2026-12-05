@@ -1,0 +1,7 @@
+// expect-error: Operator '+' cannot be applied to 'Vec2' and 'Vec2'
+struct Vec2 { x: f64, y: f64 }
+
+fun @public main() {
+    val a = Vec2 {};
+    val b = a + a;
+}

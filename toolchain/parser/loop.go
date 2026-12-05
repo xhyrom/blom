@@ -11,7 +11,7 @@ import (
 func (p *Parser) parseWhileLoop() *ast.WhileLoop {
 	p.Consume()
 
-	condition := p.parseExpression()
+	condition := p.parseConditionExpression()
 	if condition == nil {
 		dbg := debug.NewSourceLocation(p.Source(), p.Current().Location.Row, p.Current().Location.Column)
 		dbg.ThrowError("Expected condition", true, debug.NewHint("Did you forget to add a condition?", "<condition>"))
@@ -35,7 +35,10 @@ func (p *Parser) parseForLoop() ast.Node {
 	var condition ast.Node
 	var step ast.Node
 
+	previous := p.noStructLiteral
+	p.noStructLiteral = true
 	stmt := p.parseStatement()
+	p.noStructLiteral = previous
 	if stmt == nil {
 		dbg := debug.NewSourceLocation(p.Source(), p.Current().Location.Row, p.Current().Location.Column)
 		dbg.ThrowError("Expected declaration or condition", true, debug.NewHint("Did you forget to add a declaration, condition and step?", " <declaration>; <condition>; <step>"), debug.NewHint("Did you forget to add a condition and step?", " <condition>; <step>"))
@@ -48,7 +51,7 @@ func (p *Parser) parseForLoop() ast.Node {
 	}
 
 	if declaration != nil {
-		condition = p.parseExpression()
+		condition = p.parseConditionExpression()
 
 		if p.Current().Kind != tokens.Semicolon {
 			dbg := debug.NewSourceLocationFromToken(p.Source(), p.Previous())
@@ -57,7 +60,7 @@ func (p *Parser) parseForLoop() ast.Node {
 		p.Consume()
 	}
 
-	step = p.parseExpression()
+	step = p.parseConditionExpression()
 
 	block := p.parseBlock()
 

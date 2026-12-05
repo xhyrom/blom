@@ -1,0 +1,41 @@
+import modules/geo/point;
+
+fun @native printf(format: string, ...) -> i32;
+
+fun i32::squared(self: i32) -> i32 {
+    return self * self;
+}
+
+fun i32::clamp(self: i32, low: i32, high: i32) -> i32 {
+    if self < low {
+        return low;
+    }
+    if self > high {
+        return high;
+    }
+    return self;
+}
+
+struct Counter {
+    count: i64,
+}
+
+fun Counter::bump(self: Counter*) -> Counter* {
+    self.count += 1;
+    return self;
+}
+
+fun @public main() {
+    val n = 7;
+    printf("%d %d %d\n", n.squared(), 5.squared(), 42.clamp(0, 10));
+
+    var counter = Counter {};
+    counter.bump().bump().bump();
+    printf("%ld\n", counter.count);
+
+    // a struct and its methods from another module
+    var a = point::Point::origin();
+    val b = point::Point { x: 3, y: 4 };
+    a.move_by(1, 1);
+    printf("%d %d %d\n", a.x, a.y, b.manhattan());
+}

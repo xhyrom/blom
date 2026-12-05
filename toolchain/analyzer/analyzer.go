@@ -10,6 +10,7 @@ type Analyzer struct {
 	Source          string
 	Program         *ast.Program
 	FunctionManager *manager.FunctionManager
+	StructManager   *manager.StructManager
 	TypeAnalyzer    *types.TypeAnalyzer
 }
 
@@ -18,6 +19,7 @@ func New(file string, program *ast.Program) *Analyzer {
 		Source:          file,
 		Program:         program,
 		FunctionManager: manager.NewFunctionManager(),
+		StructManager:   manager.NewStructManager(),
 	}
 }
 
@@ -37,7 +39,7 @@ func (a *Analyzer) GetAnalysisContext() *types.AnalysisContext {
 }
 
 func (a *Analyzer) analyzeTypes() {
-	a.TypeAnalyzer = types.New(a.Source, a.Program, a.FunctionManager)
+	a.TypeAnalyzer = types.New(a.Source, a.Program, a.FunctionManager, a.StructManager)
 	a.TypeAnalyzer.Analyze()
 }
 

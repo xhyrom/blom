@@ -26,7 +26,8 @@ func class(t ast.Type) ir.Basic {
 		return ir.Double
 	}
 
-	if t.IsPointer() || t.IsFunction() {
+	// structs are handled by address, like QBE aggregates
+	if t.IsPointer() || t.IsFunction() || isStruct(t) {
 		return ir.Long
 	}
 
@@ -49,20 +50,6 @@ func memory(t ast.Type) ir.Basic {
 	return class(t)
 }
 
-// abi is the type used for t in function signatures and calls, so that small
-// integers are passed the way C expects them.
-func abi(t ast.Type) ir.Type {
-	if t == ast.Void {
-		return nil
-	}
-
-	return memory(t)
-}
-
-func size(t ast.Type) uint64 {
-	return memory(t).Size()
-}
-
 func isSigned(t ast.Type) bool {
 	switch t {
 	case ast.Int8, ast.Int16, ast.Int32, ast.Int64:
@@ -82,6 +69,11 @@ func isFloat(t ast.Type) bool {
 
 func isAddress(t ast.Type) bool {
 	return t.IsPointer() || t == ast.String || t.IsFunction()
+}
+
+func isStruct(t ast.Type) bool {
+	_, ok := t.(ast.StructType)
+	return ok
 }
 
 // rank orders numeric types for the usual arithmetic conversions.

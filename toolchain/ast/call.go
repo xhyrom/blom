@@ -23,10 +23,13 @@ func (f FunctionCall) Location() tokens.Location {
 
 func (f FunctionCall) isCall() {}
 
+// MethodCall is `receiver.name(args)`. The analyzer resolves it to a call of
+// the method's function with the receiver as the first argument (Resolved).
 type MethodCall struct {
-	Callee Node
-	Args   []Node
-	Loc    tokens.Location
+	Callee   Node
+	Args     []Node
+	Resolved *FunctionCall
+	Loc      tokens.Location
 }
 
 func (m MethodCall) Kind() NodeKind {

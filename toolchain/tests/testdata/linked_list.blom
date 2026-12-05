@@ -1,0 +1,32 @@
+fun @native printf(format: string, ...) -> i32;
+fun @native malloc(size: u64) -> void*;
+fun @native free(pointer: void*);
+
+struct Node {
+    value: i32,
+    next: Node*,
+}
+
+fun push(head: Node*, value: i32) -> Node* {
+    val node = malloc(sizeof(Node)) as Node*;
+    *node = Node { value: value, next: head };
+    return node;
+}
+
+fun @public main() {
+    var list = 0 as u64 as Node*;
+    for var i = 1; i <= 5; i += 1 {
+        list = push(list, i * 10);
+    }
+
+    var total = 0;
+    var current = list;
+    while current as u64 != 0 {
+        printf("%d ", current.value);
+        total += current.value;
+        val next = current.next;
+        free(current);
+        current = next;
+    }
+    printf("= %d\n", total);
+}
