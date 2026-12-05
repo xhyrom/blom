@@ -1,9 +1,9 @@
 // A double-ended queue on a growable ring buffer: push and pop at both ends
 // in constant time.
 //
-//     import std/deque;
+//     import std/deque::Deque;
 //
-//     var queue = deque::Deque<i64>::new();
+//     var queue = Deque<i64>::new();
 //     queue.push_back(1);
 //     queue.push_front(0);
 //     while !queue.is_empty() {

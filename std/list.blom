@@ -1,8 +1,8 @@
 // A growable array.
 //
-//     import std/list;
+//     import std/list::List;
 //
-//     var numbers = list::List<i64>::new();
+//     var numbers = List<i64>::new();
 //     numbers.push(3);
 //     numbers.push(1);
 //     numbers.sort();
