@@ -1,0 +1,92 @@
+import std/io::*;
+import std/collections::{List, Map};
+import std/hash;
+
+interface Shape {
+    fun area() -> f64;
+    fun name() -> string;
+}
+
+struct Circle : Shape { radius: f64 }
+struct Square : Shape { side: f64 }
+
+fun Circle::area(self: Circle) -> f64 {
+    return 3.0 * self.radius * self.radius;
+}
+
+fun Circle::name(self: Circle) -> string {
+    return "circle";
+}
+
+fun Square::area(self: Square) -> f64 {
+    return self.side * self.side;
+}
+
+fun Square::name(self: Square) -> string {
+    return "square";
+}
+
+// generic over anything that is a Shape
+fun total_area<T : Shape>(shapes: []T) -> f64 {
+    var total = 0.0;
+    for shape in shapes {
+        total += shape.area();
+    }
+    return total;
+}
+
+fun describe<T : Shape>(shape: T) {
+    println("{shape.name()} with area {shape.area()}");
+}
+
+// the built-in interfaces work for primitives and strings too
+fun largest<T : Comparable<T>>(values: []T) -> T {
+    var best = values[0];
+    for value in values {
+        if value > best {
+            best = value;
+        }
+    }
+    return best;
+}
+
+struct Version : Comparable<Version>, Equatable<Version> {
+    major: i32,
+    minor: i32,
+}
+
+fun Version::compare(self: Version, other: Version) -> i32 {
+    if self.major != other.major {
+        return self.major - other.major;
+    }
+    return self.minor - other.minor;
+}
+
+fun Version::equals(self: Version, other: Version) -> bool {
+    return self.major == other.major && self.minor == other.minor;
+}
+
+struct Cell : Hashable { x: i64, y: i64 }
+
+fun Cell::hash(self: Cell) -> u64 {
+    return hash::combine(self.x.hash(), self.y.hash());
+}
+
+fun Cell::equals(self: Cell, other: Cell) -> bool {
+    return self.x == other.x && self.y == other.y;
+}
+
+fun @public main() {
+    describe(Circle { radius: 1.0 });
+    describe(Square { side: 2.0 });
+    println(total_area([Square { side: 1.0 }, Square { side: 3.0 }]));
+
+    println("{largest([3, 9, 2])} {largest(["pear", "apple"])} {largest([1.5, -2.0])}");
+    val newest = largest([Version { major: 1, minor: 2 }, Version { major: 1, minor: 10 }]);
+    println("{newest.major}.{newest.minor}");
+
+    var visits = Map<Cell, i32>::new();
+    *visits.entry(Cell { x: 1, y: 2 }, 0) += 1;
+    *visits.entry(Cell { x: 1, y: 2 }, 0) += 1;
+    println(visits.get_or(Cell { x: 1, y: 2 }, 0));
+}

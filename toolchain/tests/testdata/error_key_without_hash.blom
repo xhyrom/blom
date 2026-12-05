@@ -1,5 +1,4 @@
-// expect-error: Type 'Color' has no method 'hash'
-// expect-error: Note: in std::collections::map::Map<Color, i32>::insert, used at error_key_without_hash.blom:10:11
+// expect-error: 'Color' doesn't implement 'Hashable', which 'K' of 'std::collections::map::Map' requires
 import std/collections::Map;
 
 struct Color { r: u8, g: u8, b: u8 }
