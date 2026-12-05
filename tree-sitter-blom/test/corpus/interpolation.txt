@@ -1,0 +1,90 @@
+================================================================================
+Interpolated strings
+================================================================================
+
+fun f() {
+    io::println("x = {x}, pi = {pi:.2}");
+    io::println("{v.x + 1} {math::max(a, b)} {n:x} {name:-8}");
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (expression_statement
+        (call_expression
+          function: (scoped_identifier
+            path: (identifier)
+            name: (identifier))
+          arguments: (argument_list
+            (string_literal
+              (string_content)
+              (interpolation
+                expression: (identifier))
+              (string_content)
+              (interpolation
+                expression: (identifier)
+                format_spec: (format_spec))))))
+      (expression_statement
+        (call_expression
+          function: (scoped_identifier
+            path: (identifier)
+            name: (identifier))
+          arguments: (argument_list
+            (string_literal
+              (interpolation
+                expression: (binary_expression
+                  left: (field_expression
+                    value: (identifier)
+                    field: (field_identifier))
+                  right: (integer_literal)))
+              (string_content)
+              (interpolation
+                expression: (call_expression
+                  function: (scoped_identifier
+                    path: (identifier)
+                    name: (identifier))
+                  arguments: (argument_list
+                    (identifier)
+                    (identifier))))
+              (string_content)
+              (interpolation
+                expression: (identifier)
+                format_spec: (format_spec))
+              (string_content)
+              (interpolation
+                expression: (identifier)
+                format_spec: (format_spec)))))))))
+
+================================================================================
+Literal braces in strings
+================================================================================
+
+fun f() {
+    io::println("{{x}} is not interpolated, {x} is");
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (expression_statement
+        (call_expression
+          function: (scoped_identifier
+            path: (identifier)
+            name: (identifier))
+          arguments: (argument_list
+            (string_literal
+              (escape_sequence)
+              (string_content)
+              (escape_sequence)
+              (string_content)
+              (interpolation
+                expression: (identifier))
+              (string_content))))))))
