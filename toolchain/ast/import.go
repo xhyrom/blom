@@ -17,7 +17,10 @@ type Import struct {
 	Items []ImportItem
 	// Glob imports every public item (::*).
 	Glob bool
-	Loc  tokens.Location
+	// Public re-exports the imported items (`import @public ...`): modules
+	// importing this one can use them as if they were declared here.
+	Public bool
+	Loc    tokens.Location
 }
 
 // ImportItem is one imported name, optionally renamed.
