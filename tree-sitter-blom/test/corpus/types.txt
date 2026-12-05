@@ -115,3 +115,24 @@ fun f(a: Vec2, b: geo::Vec2, c: a::b::Point*) {
               name: (identifier))
             name: (type_identifier)))))
     body: (block)))
+
+================================================================================
+Types from a module named like a primitive
+================================================================================
+
+fun f(line: string::Builder*) {
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list
+      (parameter
+        name: (identifier)
+        type: (pointer_type
+          type: (scoped_type_identifier
+            path: (primitive_type)
+            name: (type_identifier)))))
+    body: (block)))

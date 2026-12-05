@@ -2233,6 +2233,10 @@
               },
               {
                 "type": "SYMBOL",
+                "name": "primitive_type"
+              },
+              {
+                "type": "SYMBOL",
                 "name": "scoped_identifier"
               }
             ]

@@ -443,9 +443,10 @@ module.exports = grammar({
     primitive_type: (_) => choice(...PRIMITIVE_TYPES),
 
     // A struct from another module: `geo::Vec2`.
+    // The module may share a primitive's name: `string::Builder`.
     scoped_type_identifier: ($) =>
       seq(
-        field("path", choice($.identifier, $.scoped_identifier)),
+        field("path", choice($.identifier, $.primitive_type, $.scoped_identifier)),
         "::",
         field("name", alias($.identifier, $.type_identifier)),
       ),
