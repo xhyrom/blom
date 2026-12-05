@@ -105,6 +105,8 @@ func (p *Parser) parseStatement() ast.Node {
 		return p.parseFunction()
 	case tokens.Struct:
 		return p.parseStruct()
+	case tokens.Interface:
+		return p.parseInterface()
 	case tokens.Return:
 		statement = p.parseReturn()
 	case tokens.If:

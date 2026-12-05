@@ -71,8 +71,14 @@ func (a *TypeAnalyzer) lookupStruct(t ast.StructType, at ast.Node) (*ast.StructD
 		dbg.ThrowError(fmt.Sprintf("'%s' takes %d type arguments, but got %d", t.Name, len(template.TypeParams), len(args)), true)
 	}
 
+	if at == nil {
+		at = template
+	}
+	a.checkBounds(template.Path.Plain(), template.TypeParams, template.Bounds, args, at)
+
 	instance := ast.Instantiate(template, bind(template.TypeParams, args))
 	instance.TypeParams = nil
+	instance.Bounds = nil
 	instance.Path.Segments[len(instance.Path.Segments)-1].TypeArgs = args
 
 	a.StructManager.Register(instance)
@@ -110,6 +116,7 @@ func (a *TypeAnalyzer) instantiateFunction(template *ast.FunctionDeclaration, ar
 
 	instance := ast.Instantiate(template, bind(template.TypeParams, args))
 	instance.TypeParams = nil
+	instance.Bounds = nil
 	instance.OwnerParams = 0
 	instance.Path = path
 
@@ -192,6 +199,18 @@ func (a *TypeAnalyzer) resolveGenericCall(call *ast.FunctionCall, argTypes []ast
 		for _, arg := range args {
 			a.validateType(arg, call)
 		}
+
+		// errors about type arguments point at the name of the type or
+		// function in the call
+		at := ast.Node(&call.Path.Segments[0])
+
+		// the type the function belongs to first (its bounds, on this line)
+		if template.OwnerParams > 0 {
+			owner := template.Path.Segments[:len(template.Path.Segments)-1]
+			ownerPath := ast.Path{Segments: owner}
+			a.lookupStruct(ast.StructType{Name: ownerPath.Plain(), Args: ast.InternTypeArgs(args[:template.OwnerParams])}, at)
+		}
+		a.checkBounds(template.Path.Plain(), template.TypeParams, template.Bounds, args, at)
 
 		instance := a.instantiateFunction(template, args, call)
 		call.Path = ast.Path{Segments: instance.Path.Segments, Loc: call.Path.Loc}

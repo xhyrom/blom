@@ -86,12 +86,14 @@ func (p *Parser) expectClosingAngle(open tokens.Token) {
 	}
 }
 
-// parseTypeParams parses the parameter names of a generic declaration:
-// `<T, U>`.
-func (p *Parser) parseTypeParams() []string {
+// parseTypeParams parses the parameters of a generic declaration with their
+// optional bounds: `<T, U>`, `<K : Hashable, V>`, `<T : Comparable<T>>`.
+// Bounds has one entry per name (nil without a bound).
+func (p *Parser) parseTypeParams() ([]string, []ast.Type) {
 	open := p.Consume()
 
 	var names []string
+	var bounds []ast.Type
 	for {
 		if p.Current().Kind != tokens.Identifier {
 			dbg := debug.NewSourceLocationFromToken(p.Source(), p.Previous())
@@ -107,6 +109,13 @@ func (p *Parser) parseTypeParams() []string {
 		}
 		names = append(names, name.Value)
 
+		var bound ast.Type
+		if p.Current().Kind == tokens.Colon {
+			p.Consume()
+			bound, _ = p.parseType()
+		}
+		bounds = append(bounds, bound)
+
 		if p.Current().Kind != tokens.Comma {
 			break
 		}
@@ -114,14 +123,25 @@ func (p *Parser) parseTypeParams() []string {
 	}
 
 	p.expectClosingAngle(open)
-	return names
+	return names, bounds
+}
+
+// hasBounds reports whether any parameter has a bound.
+func hasBounds(bounds []ast.Type) bool {
+	for _, bound := range bounds {
+		if bound != nil {
+			return true
+		}
+	}
+	return false
 }
 
 // parseFunctionName parses the path of a function declaration with its type
 // parameters: `max<T>`, `List<T>::push`, `geo::Vec2::new`.
-func (p *Parser) parseFunctionName() (*ast.Path, []string, int) {
+func (p *Parser) parseFunctionName() (*ast.Path, []string, []ast.Type, int) {
 	var segments []ast.IdentifierLiteral
 	var params [][]string
+	var bounds [][]ast.Type
 
 	for {
 		if p.Current().Kind != tokens.Identifier {
@@ -133,10 +153,12 @@ func (p *Parser) parseFunctionName() (*ast.Path, []string, int) {
 		segments = append(segments, ast.IdentifierLiteral{Value: name.Value, Loc: name.Location})
 
 		var segmentParams []string
+		var segmentBounds []ast.Type
 		if p.Current().Kind == tokens.LessThan {
-			segmentParams = p.parseTypeParams()
+			segmentParams, segmentBounds = p.parseTypeParams()
 		}
 		params = append(params, segmentParams)
+		bounds = append(bounds, segmentBounds)
 
 		if p.Current().Kind != tokens.DoubleColon {
 			break
@@ -153,13 +175,19 @@ func (p *Parser) parseFunctionName() (*ast.Path, []string, int) {
 	}
 
 	var typeParams []string
+	var typeBounds []ast.Type
 	owner := 0
 	if len(params) >= 2 {
 		owner = len(params[len(params)-2])
 		typeParams = append(typeParams, params[len(params)-2]...)
+		typeBounds = append(typeBounds, bounds[len(bounds)-2]...)
 	}
 	typeParams = append(typeParams, params[len(params)-1]...)
+	typeBounds = append(typeBounds, bounds[len(bounds)-1]...)
+	if !hasBounds(typeBounds) {
+		typeBounds = nil
+	}
 
 	last := segments[len(segments)-1]
-	return &ast.Path{Segments: segments, Loc: last.Loc}, typeParams, owner
+	return &ast.Path{Segments: segments, Loc: last.Loc}, typeParams, typeBounds, owner
 }

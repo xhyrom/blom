@@ -181,6 +181,8 @@ func (r *ModuleResolver) load(file string, program *ast.Program, namespace []str
 			mod.declared[key] = mod.declared[key] || node.HasAnnotation(ast.Public)
 		case *ast.StructDeclaration:
 			mod.types[node.Path.Plain()] = node.HasAnnotation(ast.Public)
+		case *ast.InterfaceDeclaration:
+			mod.types[node.Path.Plain()] = node.HasAnnotation(ast.Public)
 		}
 	}
 
@@ -336,6 +338,23 @@ func (r *ModuleResolver) qualify(mod *module) {
 			for i := range node.Fields {
 				node.Fields[i].Type = r.resolveType(mod, node.Fields[i].Type, node)
 			}
+			for i := range node.Bounds {
+				node.Bounds[i] = r.resolveType(mod, node.Bounds[i], node)
+			}
+			for i := range node.Implements {
+				node.Implements[i] = r.resolveType(mod, node.Implements[i], node)
+			}
+			r.params = nil
+		case *ast.InterfaceDeclaration:
+			r.params = setOf(node.TypeParams)
+			node.Path = withNamespace(mod.namespace, node.Path)
+			for i := range node.Methods {
+				method := &node.Methods[i]
+				for j := range method.Params {
+					method.Params[j].Type = r.resolveType(mod, method.Params[j].Type, node)
+				}
+				method.Return = r.resolveType(mod, method.Return, node)
+			}
 			r.params = nil
 		case *ast.FunctionDeclaration:
 			r.qualifyFunction(mod, node)
@@ -351,6 +370,9 @@ func (r *ModuleResolver) qualifyFunction(mod *module, fn *ast.FunctionDeclaratio
 
 	for i := range fn.Params {
 		fn.Params[i].Type = r.resolveType(mod, fn.Params[i].Type, fn)
+	}
+	for i := range fn.Bounds {
+		fn.Bounds[i] = r.resolveType(mod, fn.Bounds[i], fn)
 	}
 	fn.Return = r.resolveType(mod, fn.Return, fn)
 

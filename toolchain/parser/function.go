@@ -27,7 +27,7 @@ func (p *Parser) parseFunction() *ast.FunctionDeclaration {
 	p.Consume()
 	p.collectAnnotations()
 
-	path, typeParams, ownerParams := p.parseFunctionName()
+	path, typeParams, bounds, ownerParams := p.parseFunctionName()
 
 	if p.Current().Kind != tokens.LeftParenthesis {
 		dbg := debug.NewSourceLocationFromToken(p.Source(), p.Previous())
@@ -38,6 +38,7 @@ func (p *Parser) parseFunction() *ast.FunctionDeclaration {
 	fun := &ast.FunctionDeclaration{
 		Path:        *path,
 		TypeParams:  typeParams,
+		Bounds:      bounds,
 		OwnerParams: ownerParams,
 		Loc:         path.Location(),
 	}

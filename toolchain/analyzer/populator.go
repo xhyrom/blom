@@ -13,6 +13,8 @@ func (a *Analyzer) populate() {
 			a.populateFunction(statement)
 		case *ast.StructDeclaration:
 			a.populateStruct(statement)
+		case *ast.InterfaceDeclaration:
+			// collected by the type analyzer
 		default:
 			dbg := debug.NewSourceLocationAt(a.Source, statement.Location())
 			dbg.ThrowError(
