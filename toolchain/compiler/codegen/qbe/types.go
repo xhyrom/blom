@@ -75,13 +75,23 @@ func isAddress(t ast.Type) bool {
 
 func isStruct(t ast.Type) bool {
 	_, ok := t.(ast.StructType)
-	return ok
+	return ok && !isInterface(t)
 }
 
-// isFat reports whether t is a {pointer, length} pair (strings).
+// interfaceNames are the program's interfaces; their values are
+// {data, vtable} pairs. Set by Generate (the compiler is single threaded).
+var interfaceNames map[string]bool
+
+func isInterface(t ast.Type) bool {
+	named, ok := t.(ast.StructType)
+	return ok && interfaceNames[named.Name]
+}
+
+// isFat reports whether t is a pair of words: {pointer, length} for strings
+// and slices, {data, vtable} for interface values.
 func isFat(t ast.Type) bool {
 	_, slice := t.(ast.SliceType)
-	return t == ast.String || slice
+	return t == ast.String || slice || isInterface(t)
 }
 
 func isArray(t ast.Type) bool {
@@ -152,6 +162,11 @@ func (c *Codegen) convert(op operand, to ast.Type) operand {
 	// strings and byte slices share a representation
 	if isFat(from) && isFat(to) {
 		return operand{value: op.value, typ: to}
+	}
+
+	// a pointer to a struct as an interface value
+	if isInterface(to) && from.IsPointer() {
+		return c.makeFat(op.value, c.vtable(to.(ast.StructType), from.(ast.PointerType).Inner.(ast.StructType)), to)
 	}
 
 	// an array viewed as a slice

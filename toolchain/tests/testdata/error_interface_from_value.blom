@@ -1,0 +1,16 @@
+// expect-error: Variable 'shape' is declared as 'Shape', but assigned a value of type 'Circle'
+// expect-error: An interface value points to its struct: pass &value, or mem::boxed(value)
+interface Shape {
+    fun area() -> f64;
+}
+
+struct Circle : Shape { radius: f64 }
+
+fun Circle::area(self: Circle) -> f64 {
+    return self.radius;
+}
+
+fun @public main() {
+    val circle = Circle { radius: 1.0 };
+    val shape: Shape = circle;
+}

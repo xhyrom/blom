@@ -68,6 +68,9 @@ func (c *Codegen) expr(node ast.Node, hint ast.Type) operand {
 		if node.Builtin != "" {
 			return c.builtinMethod(node)
 		}
+		if node.Dynamic != nil {
+			return c.dynamicCall(node)
+		}
 		return c.call(node.Resolved)
 	case *ast.SizeOf:
 		return operand{value: ir.Int(int64(c.size(node.Type))), typ: ast.UnsignedInt64}

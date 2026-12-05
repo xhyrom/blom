@@ -56,6 +56,20 @@ type Node interface {
 
 type Program struct {
 	Body []Node
+
+	// Interfaces names the interfaces (by plain name) and Vtables lists the
+	// (interface, struct) pairs converted to interface values; the analyzer
+	// fills them for codegen.
+	Interfaces map[string]bool
+	Vtables    []*Vtable
+}
+
+// Vtable maps the methods of an interface, in declaration order, to the
+// methods of a struct implementing it.
+type Vtable struct {
+	Interface StructType
+	Type      StructType
+	Methods   []*FunctionDeclaration
 }
 
 func NewProgram() *Program {

@@ -92,6 +92,11 @@ func (a *TypeAnalyzer) expectInterface(t ast.Type, at ast.Node) (*ast.InterfaceD
 
 // conforms reports whether t implements the interface.
 func (a *TypeAnalyzer) conforms(t ast.Type, iface ast.StructType) bool {
+	// an interface value implements its own interface
+	if t.Equal(iface) {
+		return true
+	}
+
 	if structType, ok := t.(ast.StructType); ok {
 		declaration, found := a.lookupStruct(structType, nil)
 		if !found {
@@ -129,8 +134,7 @@ func (a *TypeAnalyzer) checkImplementations(declaration *ast.StructDeclaration) 
 
 	for _, implemented := range declaration.Implements {
 		iface, named := a.expectInterface(implemented, declaration)
-		substitution := bind(iface.TypeParams, named.Args.List())
-		substitution["Self"] = structType
+		substitution := substitutionFor(iface, named, structType)
 
 		for _, method := range iface.Methods {
 			a.checkMethod(declaration, structType, named, method, substitution)
@@ -139,23 +143,43 @@ func (a *TypeAnalyzer) checkImplementations(declaration *ast.StructDeclaration) 
 }
 
 func (a *TypeAnalyzer) checkMethod(declaration *ast.StructDeclaration, structType ast.StructType, iface ast.StructType, method ast.InterfaceMethod, substitution ast.Substitution) {
-	wantParams := make([]ast.Type, len(method.Params))
-	for i, param := range method.Params {
-		wantParams[i] = substitution.Apply(param.Type)
+	if a.findMethod(structType, method, substitution) != nil {
+		return
 	}
-	wantReturn := substitution.Apply(method.Return)
 
-	signature := func() string {
-		params := []string{fmt.Sprintf("self: %s", localTypeName(structType))}
-		for i, param := range method.Params {
-			params = append(params, fmt.Sprintf("%s: %s", param.Name.Value, wantParams[i]))
-		}
-		result := ""
-		if wantReturn != ast.Void {
-			result = fmt.Sprintf(" -> %s", wantReturn)
-		}
-		return fmt.Sprintf("fun %s::%s(%s)%s", localTypeName(structType), method.Name.Value, strings.Join(params, ", "), result)
+	wantParams, wantReturn := signatureOf(method, substitution)
+	params := []string{fmt.Sprintf("self: %s", localTypeName(structType))}
+	for i, param := range method.Params {
+		params = append(params, fmt.Sprintf("%s: %s", param.Name.Value, wantParams[i]))
 	}
+	result := ""
+	if wantReturn != ast.Void {
+		result = fmt.Sprintf(" -> %s", wantReturn)
+	}
+	signature := fmt.Sprintf("fun %s::%s(%s)%s", localTypeName(structType), method.Name.Value, strings.Join(params, ", "), result)
+
+	dbg := debug.NewSourceLocationFromNode(a.Source, declaration)
+	dbg.ThrowError(
+		fmt.Sprintf("'%s' declares '%s' but has no method '%s'", structType, iface, method.Name.Value),
+		true,
+		debug.NewHint("Add "+signature, ""),
+	)
+}
+
+// signatureOf returns the parameter and return types of an interface method
+// for concrete type arguments.
+func signatureOf(method ast.InterfaceMethod, substitution ast.Substitution) ([]ast.Type, ast.Type) {
+	params := make([]ast.Type, len(method.Params))
+	for i, param := range method.Params {
+		params[i] = substitution.Apply(param.Type)
+	}
+	return params, substitution.Apply(method.Return)
+}
+
+// findMethod returns the method of structType implementing an interface
+// method, or nil.
+func (a *TypeAnalyzer) findMethod(structType ast.StructType, method ast.InterfaceMethod, substitution ast.Substitution) *ast.FunctionDeclaration {
+	wantParams, wantReturn := signatureOf(method, substitution)
 
 	for _, candidate := range a.methodsOf(structType, method.Name.Value) {
 		if len(candidate.Params) != len(wantParams)+1 || !candidate.Return.Equal(wantReturn) {
@@ -167,16 +191,86 @@ func (a *TypeAnalyzer) checkMethod(declaration *ast.StructDeclaration, structTyp
 			matches = matches && candidate.Params[i+1].Type.Equal(want)
 		}
 		if matches {
-			return
+			return candidate
 		}
 	}
 
-	dbg := debug.NewSourceLocationFromNode(a.Source, declaration)
-	dbg.ThrowError(
-		fmt.Sprintf("'%s' declares '%s' but has no method '%s'", structType, iface, method.Name.Value),
-		true,
-		debug.NewHint("Add "+signature(), ""),
-	)
+	return nil
+}
+
+// substitutionFor binds an interface's type parameters (and Self).
+func substitutionFor(iface *ast.InterfaceDeclaration, named ast.StructType, self ast.Type) ast.Substitution {
+	substitution := bind(iface.TypeParams, named.Args.List())
+	substitution["Self"] = self
+	return substitution
+}
+
+// interfaceValue reports whether a value of type from can become a value of
+// the interface type to: a pointer to a struct implementing it. It records
+// the vtable codegen needs.
+func (a *TypeAnalyzer) interfaceValue(from ast.Type, to ast.Type) bool {
+	iface, named, isInterface := a.interfaceOf(to)
+	if !isInterface {
+		return false
+	}
+
+	pointer, ok := from.(ast.PointerType)
+	if !ok {
+		return false
+	}
+	structType, ok := pointer.Inner.(ast.StructType)
+	if !ok || !a.conforms(structType, named) {
+		return false
+	}
+
+	for _, vtable := range a.Program.Vtables {
+		if vtable.Interface.Equal(named) && vtable.Type.Equal(structType) {
+			return true
+		}
+	}
+
+	substitution := substitutionFor(iface, named, structType)
+	vtable := &ast.Vtable{Interface: named, Type: structType}
+	for _, method := range iface.Methods {
+		vtable.Methods = append(vtable.Methods, a.findMethod(structType, method, substitution))
+	}
+	a.Program.Vtables = append(a.Program.Vtables, vtable)
+
+	return true
+}
+
+// dynamicCall types a method call on an interface value.
+func (a *TypeAnalyzer) dynamicCall(call *ast.MethodCall, receiver ast.Type, name *ast.IdentifierLiteral) (ast.Type, bool) {
+	iface, named, isInterface := a.interfaceOf(receiver)
+	if !isInterface {
+		return nil, false
+	}
+
+	for slot, method := range iface.Methods {
+		if method.Name.Value != name.Value {
+			continue
+		}
+
+		params, result := signatureOf(method, substitutionFor(iface, named, receiver))
+		if len(call.Args) != len(params) {
+			dbg := debug.NewSourceLocationFromNode(a.Source, name)
+			dbg.ThrowError(fmt.Sprintf("'%s::%s' expects %d arguments, but got %d", named, name.Value, len(params), len(call.Args)), true)
+		}
+
+		for i, arg := range call.Args {
+			if t := a.analyzeExpression(arg); !a.isAssignable(arg, t, params[i]) {
+				dbg := debug.NewSourceLocationFromNode(a.Source, arg)
+				dbg.ThrowError(fmt.Sprintf("'%s::%s' expects argument %d to be of type '%s', but got '%s'", named, name.Value, i+1, params[i], t), true)
+			}
+		}
+
+		call.Dynamic = &ast.DynamicCall{Slot: slot, Params: params, Return: result}
+		return result, true
+	}
+
+	dbg := debug.NewSourceLocationFromNode(a.Source, name)
+	dbg.ThrowError(fmt.Sprintf("Interface '%s' has no method '%s'", named, name.Value), true)
+	return nil, false
 }
 
 // checkBounds verifies that the type arguments of a generic implement the
@@ -209,4 +303,18 @@ func (a *TypeAnalyzer) checkBounds(owner string, params []string, bounds []ast.T
 			debug.NewHint(hint, ""),
 		)
 	}
+}
+
+// conversionHints explains how a struct value becomes an interface value.
+func (a *TypeAnalyzer) conversionHints(from ast.Type, to ast.Type) []*debug.Hint {
+	_, named, isInterface := a.interfaceOf(to)
+	structType, isStruct := from.(ast.StructType)
+	if !isInterface || !isStruct || !a.conforms(structType, named) {
+		return nil
+	}
+
+	return []*debug.Hint{debug.NewHint(
+		"An interface value points to its struct: pass &value, or mem::boxed(value) for a copy on the heap",
+		"",
+	)}
 }

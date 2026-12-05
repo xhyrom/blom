@@ -37,6 +37,7 @@ func (a *TypeAnalyzer) analyzeVariableDeclarationStatement(statement *ast.Variab
 					valueType,
 				),
 				true,
+				a.conversionHints(valueType, statement.Type)...,
 			)
 		}
 	}
@@ -92,6 +93,7 @@ func (a *TypeAnalyzer) analyzeAssignment(assignment *ast.Assignment) ast.Type {
 				leftType,
 			),
 			true,
+			a.conversionHints(rightType, leftType)...,
 		)
 	}
 
@@ -106,6 +108,12 @@ func (a *TypeAnalyzer) isAssignable(value ast.Node, from ast.Type, to ast.Type) 
 	}
 
 	if literal, ok := value.(*ast.ArrayLiteral); ok && a.literalFits(literal, to) {
+		return true
+	}
+
+	// a pointer to a struct implementing an interface becomes an interface
+	// value
+	if a.interfaceValue(from, to) {
 		return true
 	}
 

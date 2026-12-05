@@ -36,16 +36,12 @@ func (a *TypeAnalyzer) validateType(t ast.Type, at ast.Node) {
 	case ast.SliceType:
 		a.validateType(t.Element, at)
 	case ast.StructType:
-		if _, isInterface := a.interfaces[t.Name]; isInterface {
-			dbg := debug.NewSourceLocationFromNode(a.Source, at)
-			dbg.ThrowError(
-				fmt.Sprintf("'%s' is an interface: it can only constrain a type parameter", t),
-				true,
-				debug.NewHint(fmt.Sprintf("Use a type parameter: fun f<T : %s>(value: T)", t), ""),
-			)
-		}
 		for _, arg := range t.Args.List() {
 			a.validateType(arg, at)
+		}
+		if _, isInterface := a.interfaces[t.Name]; isInterface {
+			a.expectInterface(t, at)
+			return
 		}
 		if _, ok := a.lookupStruct(t, at); !ok {
 			dbg := debug.NewSourceLocationFromNode(a.Source, at)
@@ -134,6 +130,10 @@ func (a *TypeAnalyzer) analyzeMethodCall(call *ast.MethodCall) ast.Type {
 
 	if builtin, ok := a.builtinMethod(call, receiverType, name.Value); ok {
 		return builtin
+	}
+
+	if result, ok := a.dynamicCall(call, receiverType, name); ok {
+		return result
 	}
 
 	methods := a.StructManager.Methods(receiverType, name.Value)

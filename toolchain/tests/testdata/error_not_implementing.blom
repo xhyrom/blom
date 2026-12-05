@@ -1,0 +1,13 @@
+// expect-error: expects argument 1 to be of type 'Shape', but got 'Rock*'
+interface Shape {
+    fun area() -> f64;
+}
+
+struct Rock { weight: f64 }
+
+fun describe(shape: Shape) {}
+
+fun @public main() {
+    var rock = Rock { weight: 1.0 };
+    describe(&rock);
+}
