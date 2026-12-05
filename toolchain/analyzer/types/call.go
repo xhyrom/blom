@@ -32,6 +32,10 @@ func (a *TypeAnalyzer) analyzeFunctionCall(call *ast.FunctionCall) ast.Type {
 		argTypes = append(argTypes, a.analyzeExpression(arg))
 	}
 
+	if len(a.FunctionManager.GetAll(name)) == 0 && a.resolveGenericCall(call, argTypes) {
+		name = call.Path.Dotify()
+	}
+
 	function, exists := a.FunctionManager.Get(name, argTypes)
 	if !exists {
 		overloads := a.FunctionManager.GetAll(name)
