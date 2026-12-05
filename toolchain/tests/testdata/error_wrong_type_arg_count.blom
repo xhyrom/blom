@@ -1,0 +1,6 @@
+// expect-error: takes 1 type arguments, but got 2
+import std/list;
+
+fun @public main() {
+    var items: list::List<i32, i64>;
+}

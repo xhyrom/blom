@@ -1,0 +1,5 @@
+import std/io;
+
+fun @public main() {
+    io::println("{"a" < "b"} {"b" < "a"} {"ab" < "abc"} {"abc" < "ab"} {"abc" <= "abc"} {"b" > "abc"} {"" < "a"} {"x" >= "x"}");
+}
