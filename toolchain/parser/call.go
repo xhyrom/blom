@@ -27,8 +27,10 @@ func (p *Parser) parseFunctionCall(left ast.Node) *ast.FunctionCall {
 
 	var path *ast.Path
 	if left.Kind() == ast.IdentifierNode {
+		identifier := left.(*ast.IdentifierLiteral)
 		path = &ast.Path{
-			Segments: []ast.IdentifierLiteral{*left.(*ast.IdentifierLiteral)},
+			Segments: []ast.IdentifierLiteral{*identifier},
+			Loc:      identifier.Loc,
 		}
 	} else {
 		path = left.(*ast.Path)
@@ -109,6 +111,7 @@ func (p *Parser) parseInfixCall(left ast.Node) *ast.InfixCall {
 			FunctionCall: &ast.FunctionCall{
 				Path: ast.Path{
 					Segments: []ast.IdentifierLiteral{*function.(*ast.IdentifierLiteral)},
+					Loc:      function.Location(),
 				},
 				Args: []ast.Node{left, right},
 				Loc:  function.Location(),

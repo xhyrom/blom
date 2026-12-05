@@ -2,21 +2,23 @@ package parser
 
 import (
 	"blom/ast"
-	"blom/debug"
+	"blom/tokens"
 )
 
+// Parses a return statement that can have a form:
+// return <expression>
+// return
 func (p *Parser) parseReturn() *ast.Return {
-	p.Consume()
+	keyword := p.Consume()
+
+	if p.Current().Kind == tokens.Semicolon {
+		return &ast.Return{Loc: keyword.Location}
+	}
 
 	value := p.parseExpression()
 
-	if value == nil {
-		dbg := debug.NewSourceLocationFromToken(p.Source(), p.Previous())
-		dbg.ThrowError("Expected expression after return", true, debug.NewHint("Did you forget to add an expression?", " <expression>"))
-	}
-
 	return &ast.Return{
 		Value: value,
-		Loc:   value.Location(),
+		Loc:   keyword.Location,
 	}
 }

@@ -1,0 +1,17 @@
+import std/math;
+import modules/geo/shapes;
+import modules/geo/shapes as geometry;
+import modules/counter;
+
+fun @native printf(format: string, ...) -> i32;
+
+// a private helper with the same name as one inside `counter`
+fun helper() -> i32 {
+    return 1;
+}
+
+fun @public main() {
+    printf("%ld\n", math::fact(10));
+    printf("%d %d\n", shapes::area(3, 4), geometry::square_area(5));
+    printf("%d %d\n", counter::next(), helper());
+}

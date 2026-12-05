@@ -1,0 +1,19 @@
+fun @native printf(format: string, ...) -> i32;
+
+fun greet(times: i32) {
+    if times <= 0 {
+        return;
+    }
+
+    printf("hello\n");
+    greet(times - 1);
+}
+
+fun explicit() -> void {
+    printf("explicit\n");
+}
+
+fun @public main() {
+    greet(2);
+    explicit();
+}

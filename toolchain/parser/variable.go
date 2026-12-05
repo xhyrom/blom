@@ -7,10 +7,8 @@ import (
 )
 
 func (p *Parser) parseVariableDeclaration() *ast.VariableDeclaration {
-	mutable := false
-	if p.Consume().Kind == tokens.Val {
-		mutable = true
-	}
+	// `var` declares a mutable binding, `val` an immutable one.
+	mutable := p.Consume().Kind == tokens.Var
 
 	argument := p.parseArgument()
 	name := argument.Name
@@ -19,7 +17,7 @@ func (p *Parser) parseVariableDeclaration() *ast.VariableDeclaration {
 	if p.Current().Kind != tokens.Assign {
 		return &ast.VariableDeclaration{
 			Name:    name,
-			Type:    ast.Int32,
+			Type:    ty,
 			Mutable: mutable,
 			Loc:     argument.Location(),
 		}

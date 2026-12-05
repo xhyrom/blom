@@ -48,6 +48,16 @@ func NewSourceLocation(file string, row uint64, column uint64) SourceLocation {
 	}
 }
 
+// NewSourceLocationAt points at loc, preferring the file recorded in loc.
+func NewSourceLocationAt(file string, loc tokens.Location) SourceLocation {
+	if loc.File != "" {
+		file = loc.File
+	}
+
+	return NewSourceLocation(file, loc.Row, loc.Column)
+}
+
+// NewSourceLocationFromNode points at the start of node.
 func NewSourceLocationFromNode(file string, node ast.Node) SourceLocation {
 	if fileCache == nil {
 		fileCache = map[string][]byte{}
@@ -55,21 +65,34 @@ func NewSourceLocationFromNode(file string, node ast.Node) SourceLocation {
 
 	row := node.Location().Row
 	column := node.Location().Column
+	if node.Location().File != "" {
+		file = node.Location().File
+	}
 
 	return SourceLocation{
 		File:   file,
 		Row:    row,
-		Column: column + 1,
+		Column: column,
 	}
 }
 
+// NewSourceLocationFromToken points just past the end of token.
 func NewSourceLocationFromToken(file string, token tokens.Token) SourceLocation {
 	if fileCache == nil {
 		fileCache = map[string][]byte{}
 	}
 
-	row := token.Location.Row
-	column := token.Location.Column
+	// points just past the token: where a missing piece of code would go
+	end := token.End
+	if end == (tokens.Location{}) {
+		end = token.Location
+	}
+
+	row := end.Row
+	column := end.Column
+	if token.Location.File != "" {
+		file = token.Location.File
+	}
 
 	return SourceLocation{
 		File:   file,

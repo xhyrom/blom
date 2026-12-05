@@ -1,0 +1,22 @@
+fun @native printf(format: string, ...) -> i32;
+
+fun fib(n: i64) -> i64 {
+    if n < 2 {
+        return n;
+    }
+
+    return fib(n - 1) + fib(n - 2);
+}
+
+fun gcd(a: i32, b: i32) -> i32 {
+    if b == 0 {
+        return a;
+    } else {
+        return gcd(b, a % b);
+    }
+}
+
+fun @public main() {
+    printf("%ld\n", fib(30));
+    printf("%d\n", gcd(1071, 462));
+}

@@ -1,0 +1,5 @@
+// expect-error: Cannot assign twice to immutable variable 'x'
+fun @public main() {
+    val x: i32 = 1;
+    x = 2;
+}

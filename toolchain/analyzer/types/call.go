@@ -32,24 +32,45 @@ func (a *TypeAnalyzer) analyzeFunctionCall(call *ast.FunctionCall) ast.Type {
 	if !exists {
 		overloads := a.FunctionManager.GetAll(name)
 		if len(overloads) == 1 {
+			// a single candidate gets precise arity and argument errors below
 			function = overloads[0]
+		} else {
+			function = a.pickOverload(overloads, call.Args, argTypes)
 		}
 	}
 
 	if function == nil {
+		overloads := a.FunctionManager.GetAll(name)
+		dbg := debug.NewSourceLocationAt(a.Source, call.Path.Loc)
+
+		if len(overloads) == 0 {
+			dbg.ThrowError(fmt.Sprintf("Unknown function '%s'", displayName(name)), true)
+		}
+
+		candidates := make([]string, len(overloads))
+		for i, overload := range overloads {
+			candidates[i] = "  " + formatFunctionSignature(overload)
+		}
+
+		dbg.ThrowError(
+			fmt.Sprintf(
+				"No overload of '%s' accepts (%s). Candidates:\n%s",
+				displayName(name),
+				formatTypeList(argTypes),
+				strings.Join(candidates, "\n"),
+			),
+			true,
+		)
 		return ast.Void
 	}
 
 	a.Context.FunctionCalls[call] = function
 
-	isNative := function.HasAnnotation(ast.Native)
-
-	if !isNative && len(function.Params) != len(call.Args) {
-		dbg := debug.NewSourceLocationFromNode(a.Source, call)
+	if len(call.Args) < len(function.Params) || (!function.Variadic && len(call.Args) != len(function.Params)) {
+		dbg := debug.NewSourceLocationAt(a.Source, call.Path.Loc)
 		dbg.ThrowError(
 			fmt.Sprintf(
-				"Function '%s' (%s) expects %d arguments, but got %d.",
-				name,
+				"Function '%s' expects %d arguments, but got %d",
 				formatFunctionSignature(function),
 				len(function.Params),
 				len(call.Args),
@@ -58,19 +79,16 @@ func (a *TypeAnalyzer) analyzeFunctionCall(call *ast.FunctionCall) ast.Type {
 		)
 	}
 
-	for i, arg := range call.Args {
-		argType := argTypes[i]
-
-		if !isNative && !argType.Equal(function.Params[i].Type) && !a.canBeImplicitlyCast(argType, function.Params[i].Type) {
-			dbg := debug.NewSourceLocation(a.Source, arg.Location().Row, arg.Location().Column)
+	for i, param := range function.Params {
+		if !a.isAssignable(call.Args[i], argTypes[i], param.Type) {
+			dbg := debug.NewSourceLocationFromNode(a.Source, call.Args[i])
 			dbg.ThrowError(
 				fmt.Sprintf(
-					"Function '%s' (%s) expects argument %d to be of type '%s', but got '%s'.",
-					name,
+					"Function '%s' expects argument %d to be of type '%s', but got '%s'",
 					formatFunctionSignature(function),
 					i+1,
-					function.Params[i].Type,
-					argType,
+					param.Type,
+					argTypes[i],
 				),
 				true,
 			)
@@ -93,6 +111,34 @@ func (a *TypeAnalyzer) analyzeInfixCall(call *ast.InfixCall) ast.Type {
 	return a.analyzeMethodCall(call.MethodCall)
 }
 
+// pickOverload returns the first overload that accepts the arguments after
+// implicit conversions, or nil.
+func (a *TypeAnalyzer) pickOverload(overloads []*ast.FunctionDeclaration, args []ast.Node, argTypes []ast.Type) *ast.FunctionDeclaration {
+	for _, overload := range overloads {
+		if len(args) < len(overload.Params) || (!overload.Variadic && len(args) != len(overload.Params)) {
+			continue
+		}
+
+		matches := true
+		for i, param := range overload.Params {
+			if !a.isAssignable(args[i], argTypes[i], param.Type) {
+				matches = false
+				break
+			}
+		}
+
+		if matches {
+			return overload
+		}
+	}
+
+	return nil
+}
+
+func displayName(name string) string {
+	return strings.ReplaceAll(name, ".", "::")
+}
+
 func formatTypeList(types []ast.Type) string {
 	typeNames := make([]string, len(types))
 	for i, t := range types {
@@ -103,7 +149,7 @@ func formatTypeList(types []ast.Type) string {
 }
 
 func formatFunctionSignature(fn *ast.FunctionDeclaration) string {
-	return fmt.Sprintf("  %s(%s)", fn.Name, formatTypeList(getArgumentTypes(fn)))
+	return fmt.Sprintf("%s(%s)", displayName(fn.Path.Dotify()), formatTypeList(getArgumentTypes(fn)))
 }
 
 func getArgumentTypes(fn *ast.FunctionDeclaration) []ast.Type {

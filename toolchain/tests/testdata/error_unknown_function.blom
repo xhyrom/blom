@@ -1,0 +1,4 @@
+// expect-error: Unknown function 'nope'
+fun @public main() {
+    nope(1);
+}

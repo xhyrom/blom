@@ -2,48 +2,15 @@ package types
 
 import (
 	"blom/ast"
-	"blom/debug"
-	"fmt"
 )
 
 func (a *TypeAnalyzer) analyzeBlock(block *ast.Block) ast.Type {
 	a.Scopes.Append()
-
-	var lastReturnType ast.Type = ast.Void
+	defer a.Scopes.Pop()
 
 	for _, statement := range block.Body {
-		if statement.Kind() == ast.ReturnNode {
-			ret := statement.(*ast.Return)
-			returnType := a.analyzeExpression(ret.Value)
-
-			//handleInconsistentReturnTypes(a, ret, returnType, lastReturnType)
-			lastReturnType = returnType
-		} else {
-			returnType, hasReturnType := a.analyzeStatement(statement)
-			if hasReturnType {
-				//handleInconsistentReturnTypes(a, statement, returnType, lastReturnType)
-				lastReturnType = returnType
-			}
-		}
+		a.analyzeStatement(statement)
 	}
 
-	a.Scopes.Pop()
-
-	return lastReturnType
-}
-
-func handleInconsistentReturnTypes(a *TypeAnalyzer, expression ast.Node, returnType ast.Type, lastReturnType ast.Type) {
-	if lastReturnType == ast.Void || lastReturnType == returnType {
-		return
-	}
-
-	dbg := debug.NewSourceLocationFromNode(a.Source, expression)
-	dbg.ThrowError(
-		fmt.Sprintf(
-			"Return type '%s' does not match the previous return type '%s'",
-			returnType,
-			lastReturnType,
-		),
-		true,
-	)
+	return ast.Void
 }

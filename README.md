@@ -6,4 +6,52 @@
   </ul>
 </div>
 
-**Blom** is a programming language built in Go, offering compilation with QBE, direct interpretation, and transpilation to multiple languages
+**Blom** is a small, statically typed programming language that compiles to native code through [QBE](https://c9x.me/compile/). The compiler is written in Go.
+
+```blom
+import std/math;
+
+fun @native printf(format: string, ...) -> i32;
+
+fun fib(n: i64) -> i64 {
+    if n < 2 {
+        return n;
+    }
+
+    return fib(n - 1) + fib(n - 2);
+}
+
+fun @public main() {
+    for var i: i64 = 0; i < 10; i = i + 1 {
+        printf("fib(%ld) = %ld\n", i, fib(i));
+    }
+
+    printf("10! = %ld\n", math::fact(10));
+}
+```
+
+## Getting started
+
+You need [Go](https://go.dev), [QBE](https://c9x.me/compile/) and a C compiler (`cc`) for assembling and linking.
+
+```sh
+go build -o bin/blom ./toolchain/cmd/blom
+
+bin/blom run hello.blom            # compile and run
+bin/blom build hello.blom -o hello # compile to an executable
+bin/blom ir hello.blom             # show the generated QBE IL
+```
+
+The standard library in [`std/`](std) is found automatically next to the `blom` binary or in a parent directory of the working directory; point `BLOM_STD` at it otherwise.
+
+## Repository
+
+| Path | What |
+| --- | --- |
+| [`toolchain/`](toolchain) | the compiler (`blom`) and dev tools: `blomray` (tokens), `blomsight` (AST), `blomprism` (symbol demangler) |
+| [`qbe/`](qbe) | Go library modelling the QBE intermediate language |
+| [`std/`](std) | the standard library |
+| [`tree-sitter-blom/`](tree-sitter-blom), [`editors/`](editors) | syntax highlighting |
+| [`www/`](www) | the documentation website |
+
+Development tasks run through [moon](https://moonrepo.dev) (`moon run toolchain:test`) or the `./blomctl` helper.

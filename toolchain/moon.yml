@@ -9,28 +9,31 @@ tasks:
   build:
     description: Build the toolchain
     script: |
-      go build -o bin/blomc ./cmd/blom
       go build -o bin/blom ./cmd/blom
       go build -o bin/blomprism ./cmd/blomprism
       go build -o bin/blomray ./cmd/blomray
       go build -o bin/blomsight ./cmd/blomsight
     inputs:
-      - "analyzer/**/*"
-      - "ast/**/*"
-      - "cmd/**/*"
-      - "compiler/**/*"
-      - "debug/**/*"
-      - "lexer/**/*"
-      - "parser/**/*"
-      - "scope/**/*"
-      - "tokens/**/*"
+      - "**/*.go"
+      - "go.mod"
+      - "go.sum"
     outputs:
       - "bin/blom"
-      - "bin/blomc"
       - "bin/blomprism"
       - "bin/blomray"
       - "bin/blomsight"
 
   test:
-    description: Run the tests
-    command: go test ./parser/...
+    description: Run unit and end-to-end tests (end-to-end tests need qbe and cc)
+    command: go test -count=1 ./...
+    inputs:
+      - "**/*.go"
+      - "tests/testdata/**/*"
+      - "/std/**/*"
+      - "/qbe/**/*.go"
+
+  lint:
+    description: Check formatting and vet
+    script: sh -c 'unformatted=$(gofmt -l .); if [ -n "$unformatted" ]; then echo "$unformatted"; exit 1; fi; go vet ./...'
+    inputs:
+      - "**/*.go"

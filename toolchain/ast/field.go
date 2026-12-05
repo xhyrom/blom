@@ -3,9 +3,9 @@ package ast
 import "blom/tokens"
 
 type Field struct {
-	Base Node
+	Base   Node
 	Member Node
-	Loc tokens.Location
+	Loc    tokens.Location
 }
 
 func (f Field) Kind() NodeKind {

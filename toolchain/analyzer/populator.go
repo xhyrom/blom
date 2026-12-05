@@ -12,7 +12,7 @@ func (a *Analyzer) populate() {
 		case *ast.FunctionDeclaration:
 			a.populateFunction(statement)
 		default:
-			dbg := debug.NewSourceLocation(a.Source, statement.Location().Row, statement.Location().Column)
+			dbg := debug.NewSourceLocationAt(a.Source, statement.Location())
 			dbg.ThrowError(
 				"Top-level statements must be function declarations",
 				true,
@@ -37,11 +37,11 @@ func (a *Analyzer) populateFunction(statement *ast.FunctionDeclaration) {
 	fun, exists := a.FunctionManager.GetByDeclaration(statement)
 
 	if exists {
-		dbg := debug.NewSourceLocation(a.Source, statement.Location().Row, statement.Location().Column)
+		dbg := debug.NewSourceLocationAt(a.Source, statement.Location())
 		dbg.ThrowError(
 			fmt.Sprintf(
 				"Function '%s' has already been declared at line %d",
-				statement.Name,
+				statement.Path.Dotify(),
 				fun.Location().Row,
 			),
 			true,

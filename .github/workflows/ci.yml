@@ -19,7 +19,20 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
 
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: "toolchain/go.mod"
+          cache-dependency-path: |
+            toolchain/go.sum
+            qbe/go.sum
+
+      - name: "Install QBE"
+        run: sudo apt-get update && sudo apt-get install -y qbe
+
       - uses: "moonrepo/setup-toolchain@v0"
+        with:
+          # the workspace config uses the moon 1.x schema
+          moon-version: "1.27.6"
       - run: "moon ci --color"
 
       - uses: appthrust/moon-ci-retrospect@db015a855a82a24959f70aa279e1715376c9d83e

@@ -1,0 +1,4 @@
+// expect-error: Unexpected character '$'
+fun @public main() {
+    var a: i32 = $;
+}

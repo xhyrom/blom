@@ -1,0 +1,29 @@
+fun @native printf(format: string, ...) -> i32;
+
+fun classify(n: i32) {
+    if n < 0 {
+        printf("%d negative\n", n);
+    } else if n == 0 {
+        printf("%d zero\n", n);
+    } else if n != 1 {
+        printf("%d many\n", n);
+    } else {
+        printf("%d one\n", n);
+    }
+}
+
+fun @public main() {
+    classify(-3);
+    classify(0);
+    classify(1);
+    classify(42);
+
+    var flag: bool = 2 >= 2;
+    if flag {
+        printf("flag\n");
+    }
+
+    if true {
+        printf("literal\n");
+    }
+}

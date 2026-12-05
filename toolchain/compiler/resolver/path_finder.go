@@ -6,26 +6,38 @@ import (
 	"strings"
 )
 
-func (r *ModuleResolver) findModulePath(importPath string) (string, error) {
-	if strings.HasPrefix(importPath, "std/") {
-		stdPath := filepath.Join(r.StandardLibPath, importPath+".blom")
-		if _, err := os.Stat(stdPath); err == nil {
-			return stdPath, nil
+// findModulePath locates the file for importPath. Imports starting with
+// `std/` come from the standard library; everything else is looked up next to
+// the importing file first, then in the configured search paths.
+func (r *ModuleResolver) findModulePath(importingFile string, importPath string) (string, error) {
+	relative := filepath.FromSlash(importPath) + ".blom"
+
+	if rest, ok := strings.CutPrefix(importPath, "std/"); ok {
+		if r.StandardLibPath == "" {
+			return "", os.ErrNotExist
 		}
+
+		return existing(filepath.Join(r.StandardLibPath, filepath.FromSlash(rest)+".blom"))
 	}
 
+	candidates := []string{filepath.Join(filepath.Dir(importingFile), relative)}
 	for _, searchPath := range r.SearchPaths {
-		candidatePath := filepath.Join(searchPath, importPath+".blom")
-		if _, err := os.Stat(candidatePath); err == nil {
-			return candidatePath, nil
-		}
+		candidates = append(candidates, filepath.Join(searchPath, relative))
+	}
 
-		normalizedPath := filepath.Join(searchPath,
-			strings.ReplaceAll(importPath, "/", string(os.PathSeparator))+".blom")
-		if _, err := os.Stat(normalizedPath); err == nil {
-			return normalizedPath, nil
+	for _, candidate := range candidates {
+		if path, err := existing(candidate); err == nil {
+			return path, nil
 		}
 	}
 
 	return "", os.ErrNotExist
+}
+
+func existing(path string) (string, error) {
+	if info, err := os.Stat(path); err != nil || info.IsDir() {
+		return "", os.ErrNotExist
+	}
+
+	return path, nil
 }

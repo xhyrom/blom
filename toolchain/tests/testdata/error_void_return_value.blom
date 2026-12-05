@@ -1,0 +1,8 @@
+// expect-error: is declared as 'void' but returns 'i32'
+fun nothing() {
+    return 5;
+}
+
+fun @public main() {
+    nothing();
+}

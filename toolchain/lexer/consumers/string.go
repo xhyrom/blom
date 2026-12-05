@@ -3,9 +3,9 @@ package consumers
 import "blom/tokens"
 
 func ConsumeString(lex Lexer) *tokens.Token {
-	lex.Advance()
+	startLocation := lex.Location().Copy()
 
-	startLocation := lex.Location()
+	lex.Advance()
 	value := string(lex.CurrentChar())
 
 	lex.Advance()
@@ -22,6 +22,6 @@ func ConsumeString(lex Lexer) *tokens.Token {
 	return &tokens.Token{
 		Kind:     tokens.StringLiteral,
 		Value:    string(value),
-		Location: startLocation.Copy(),
+		Location: startLocation,
 	}
 }
