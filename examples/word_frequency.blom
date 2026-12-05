@@ -1,7 +1,6 @@
 // Counts the words of a text with a hash map, then sorts them by frequency.
 import std/io;
-import std/list::List;
-import std/map::Map;
+import std/collections::{List, Map};
 import std/string;
 
 struct WordCount {

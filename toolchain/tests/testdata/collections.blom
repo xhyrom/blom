@@ -1,8 +1,8 @@
 import std/io;
-import std/list;
-import std/map;
-import std/set;
-import std/deque;
+import std/collections;
+import std/collections/deque::Deque;
+import std/collections::{List, Set};
+import std/collections/map::*;
 import std/hash;
 
 struct Point { x: i32, y: i32 }
@@ -16,7 +16,7 @@ fun Point::equals(self: Point, other: Point) -> bool {
 }
 
 fun @public main() {
-    var numbers = list::List<i64>::from([5, 3, 9, 1, 7]);
+    var numbers = collections::List<i64>::from([5, 3, 9, 1, 7]);
     numbers.push(4);
     numbers.sort();
     for i, n in numbers {
@@ -29,12 +29,12 @@ fun @public main() {
     io::println("first {numbers.first()} last {numbers.last()} pop {numbers.pop()}");
     numbers.free();
 
-    var words = list::List<string>::from(["pear", "apple", "fig", "banana"]);
+    var words = List<string>::from(["pear", "apple", "fig", "banana"]);
     words.sort();
     for w in words { io::print("{w} "); }
     io::println();
 
-    var counts = map::Map<string, i64>::new();
+    var counts = Map<string, i64>::new();
     val text = "the cat and the dog and the bird";
     var parts = text.split(" ");
     var word = "";
@@ -50,7 +50,7 @@ fun @public main() {
     counts.remove("the");
     io::println("{counts.contains("the")} {counts.len()}");
 
-    var big = map::Map<i64, i64>::new();
+    var big = Map<i64, i64>::new();
     for i in 0..10000 {
         big.insert(i, i * i);
     }
@@ -60,20 +60,20 @@ fun @public main() {
     io::println("big {big.len()} {big.get_or(9999, -1)} {big.get_or(9998, -1)}");
     big.free();
 
-    var visited = set::Set<Point>::new();
+    var visited = Set<Point>::new();
     visited.insert(Point { x: 1, y: 2 });
     visited.insert(Point { x: 1, y: 2 });
     visited.insert(Point { x: 3, y: 4 });
     io::println("points {visited.len()} {visited.contains(Point { x: 3, y: 4 })} {visited.contains(Point { x: 0, y: 0 })}");
 
-    var a = set::Set<i32>::from([1, 2, 3, 4]);
-    var b = set::Set<i32>::from([3, 4, 5]);
+    var a = Set<i32>::from([1, 2, 3, 4]);
+    var b = Set<i32>::from([3, 4, 5]);
     var both = a.intersection(&b);
     var either = a.union(&b);
     var only = a.difference(&b);
     io::println("sets {both.len()} {either.len()} {only.len()} {only.contains(1)}");
 
-    var queue = deque::Deque<i32>::new();
+    var queue = Deque<i32>::new();
     for i in 0..5 {
         queue.push_back(i);
         queue.push_front(-i);

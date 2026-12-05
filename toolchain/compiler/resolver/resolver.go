@@ -43,6 +43,10 @@ type module struct {
 	// local name; globs are modules imported with ::*.
 	names map[string]importedName
 	globs []*module
+	// reexports are the items of `import @public` imports, offered to the
+	// importers of this module
+	reexports     map[string]importedName
+	reexportGlobs []*module
 }
 
 type importedName struct {
@@ -59,7 +63,41 @@ func (mod *module) exports(name string) bool {
 	if public, ok := mod.types[name]; ok && public {
 		return true
 	}
+	// a public function under the name, like `i64::max` for `i64`
+	for declared, public := range mod.declared {
+		if public && strings.HasPrefix(declared, name+".") {
+			return true
+		}
+	}
 	return false
+}
+
+// find returns the module declaring the public item name offers (itself,
+// or through re-exports) and the item's name there.
+func (mod *module) find(name string) (*module, string, bool) {
+	return mod.findFrom(name, 0)
+}
+
+func (mod *module) findFrom(name string, depth int) (*module, string, bool) {
+	if depth > 32 {
+		return nil, "", false // a cycle of re-exports
+	}
+
+	if mod.exports(name) {
+		return mod, name, true
+	}
+
+	if item, ok := mod.reexports[name]; ok {
+		return item.module.findFrom(item.name, depth+1)
+	}
+
+	for _, glob := range mod.reexportGlobs {
+		if found, local, ok := glob.findFrom(name, depth+1); ok {
+			return found, local, true
+		}
+	}
+
+	return nil, "", false
 }
 
 // imported finds what a name used in mod refers to among its imported items.
@@ -69,8 +107,8 @@ func (mod *module) imported(name string) (*module, string, bool) {
 	}
 
 	for _, glob := range mod.globs {
-		if glob.exports(name) {
-			return glob, name, true
+		if found, local, ok := glob.find(name); ok {
+			return found, local, true
 		}
 	}
 
@@ -132,6 +170,7 @@ func (r *ModuleResolver) load(file string, program *ast.Program, namespace []str
 		declared:  make(map[string]bool),
 		types:     make(map[string]bool),
 		names:     make(map[string]importedName),
+		reexports: make(map[string]importedName),
 	}
 	r.modules[abs] = mod
 
@@ -158,12 +197,24 @@ func (r *ModuleResolver) load(file string, program *ast.Program, namespace []str
 
 		if imp.Glob {
 			mod.globs = append(mod.globs, dependency)
+			if imp.Public {
+				mod.reexportGlobs = append(mod.reexportGlobs, dependency)
+			}
 			continue
 		}
 
 		if len(imp.Items) > 0 {
 			r.importItems(file, mod, dependency, imp)
 			continue
+		}
+
+		if imp.Public {
+			dbg := debug.NewSourceLocationFromNode(file, imp)
+			dbg.ThrowError(
+				"Only imported items can be re-exported",
+				true,
+				debug.NewHint("Name them, or re-export everything with ::*", "::*"),
+			)
 		}
 
 		alias := imp.Alias
@@ -194,25 +245,22 @@ func (r *ModuleResolver) importItems(file string, mod *module, dependency *modul
 	for _, item := range imp.Items {
 		dbg := debug.NewSourceLocationAt(file, item.Loc)
 
-		_, function := dependency.declared[item.Name]
-		_, structure := dependency.types[item.Name]
-		owner := false
-		for declared := range dependency.declared {
-			owner = owner || strings.HasPrefix(declared, item.Name+".")
-		}
-
-		switch {
-		case !function && !structure && !owner:
+		target, name, found := dependency.find(item.Name)
+		if !found {
+			_, function := dependency.declared[item.Name]
+			_, structure := dependency.types[item.Name]
+			if function || structure {
+				dbg.ThrowError(
+					fmt.Sprintf("'%s' is private to module '%s'", item.Name, module),
+					true,
+					debug.NewHint("Mark it with '@public' to import it", ""),
+				)
+			}
 			dbg.ThrowError(fmt.Sprintf("Module '%s' has no item '%s'", module, item.Name), true)
-		case !dependency.exports(item.Name) && !owner:
-			dbg.ThrowError(
-				fmt.Sprintf("'%s' is private to module '%s'", item.Name, module),
-				true,
-				debug.NewHint("Mark it with '@public' to import it", ""),
-			)
 		}
 
-		if previous, exists := mod.names[item.LocalName()]; exists && (previous.module != dependency || previous.name != item.Name) {
+		imported := importedName{module: target, name: name}
+		if previous, exists := mod.names[item.LocalName()]; exists && previous != imported {
 			dbg.ThrowError(
 				fmt.Sprintf("'%s' is already imported from another module", item.LocalName()),
 				true,
@@ -220,7 +268,10 @@ func (r *ModuleResolver) importItems(file string, mod *module, dependency *modul
 			)
 		}
 
-		mod.names[item.LocalName()] = importedName{module: dependency, name: item.Name}
+		mod.names[item.LocalName()] = imported
+		if imp.Public {
+			mod.reexports[item.LocalName()] = imported
+		}
 	}
 }
 
@@ -378,6 +429,15 @@ func (r *ModuleResolver) resolveStructName(mod *module, name string, at ast.Node
 		return name
 	}
 
+	// a type re-exported by the module
+	if _, declared := dependency.types[local]; !declared {
+		if target, found, ok := dependency.find(local); ok && target != dependency {
+			if _, isType := target.types[found]; isType {
+				dependency, local = target, found
+			}
+		}
+	}
+
 	public, declared := dependency.types[local]
 	display := strings.ReplaceAll(local, ".", "::")
 
@@ -443,6 +503,16 @@ func (r *ModuleResolver) resolveCall(mod *module, path ast.Path) ast.Path {
 	}
 
 	local := ast.Path{Segments: path.Segments[1:], Loc: path.Loc}
+
+	// `collections::List<i32>::new()` where collections re-exports List
+	if _, declared := dependency.declared[local.Plain()]; !declared {
+		if target, name, ok := dependency.find(local.Segments[0].Value); ok && target != dependency {
+			segments := append([]ast.IdentifierLiteral{}, local.Segments...)
+			segments[0].Value = name
+			local = ast.Path{Segments: segments, Loc: path.Loc}
+			dependency = target
+		}
+	}
 
 	public, declared := dependency.declared[local.Plain()]
 	if !declared {

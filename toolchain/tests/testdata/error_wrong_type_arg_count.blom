@@ -1,6 +1,6 @@
 // expect-error: takes 1 type arguments, but got 2
-import std/list;
+import std/collections;
 
 fun @public main() {
-    var items: list::List<i32, i64>;
+    var items: collections::List<i32, i64>;
 }

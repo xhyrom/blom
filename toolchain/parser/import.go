@@ -15,6 +15,17 @@ import (
 func (p *Parser) parseImport() *ast.Import {
 	keyword := p.Consume()
 
+	// `import @public ...` re-exports what it imports
+	p.collectAnnotations()
+	public := false
+	for _, annotation := range p.extractAnnotations() {
+		if annotation.Type != ast.Public {
+			dbg := debug.NewSourceLocationAt(p.Source(), annotation.Loc)
+			dbg.ThrowError("Imports only take the @public annotation", true)
+		}
+		public = true
+	}
+
 	var path strings.Builder
 
 	for !p.IsEof() && (p.Current().Kind == tokens.Identifier ||
@@ -39,7 +50,7 @@ func (p *Parser) parseImport() *ast.Import {
 			debug.NewHint("Import requires a path", " path/to/module"))
 	}
 
-	imp := &ast.Import{Path: path.String(), Loc: keyword.Location}
+	imp := &ast.Import{Path: path.String(), Public: public, Loc: keyword.Location}
 
 	if p.Current().Kind == tokens.DoubleColon {
 		p.Consume()

@@ -1,5 +1,5 @@
 import std/io;
-import std/list;
+import std/collections::List;
 
 struct Version {
     major: i32,
@@ -22,7 +22,7 @@ fun @public main() {
     val b = Version { major: 1, minor: 10 };
     io::println("{a == b} {a != b} {a < b} {a >= b} {b > a} {a == Version { major: 1, minor: 2 }}");
 
-    var versions = list::List<Version>::from([b, Version { major: 0, minor: 9 }, a]);
+    var versions = List<Version>::from([b, Version { major: 0, minor: 9 }, a]);
     versions.sort();
     for v in versions {
         io::print("{v.major}.{v.minor} ");

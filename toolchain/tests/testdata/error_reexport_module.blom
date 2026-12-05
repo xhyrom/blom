@@ -1,0 +1,4 @@
+// expect-error: Only imported items can be re-exported
+import @public std/io;
+
+fun @public main() {}

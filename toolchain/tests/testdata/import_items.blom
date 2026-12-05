@@ -1,6 +1,5 @@
 import std/io::*;
-import std/list::List;
-import std/map::{Map, Entry};
+import std/collections::{List, Map, Entry};
 import std/math::{max as maximum, gcd};
 import std/string;
 import modules/boxes::Box;
