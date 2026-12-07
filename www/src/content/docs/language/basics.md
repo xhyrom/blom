@@ -3,7 +3,7 @@ title: Basics
 description: The shape of a Blom program, comments, identifiers and keywords.
 ---
 
-A Blom program is one or more `.blom` files. Each file is a [module](/language/modules/) and contains only two kinds of top-level declarations: **functions** and **structs**. There are no global variables and no top-level statements.
+A Blom program is one or more `.blom` files. Each file is a [module](/language/modules/) and contains **functions**, **structs**, **enums**, **interfaces** and import declarations. There are no global variables and no top-level executable statements.
 
 ```blom title="basics.blom"
 // Everything after two slashes is a comment.
@@ -70,14 +70,14 @@ These words are reserved:
 
 ```text
 fun return val var if else for while break continue
-import as struct sizeof and or true false
+import as struct enum interface match sizeof and or true false
 ```
 
 Type names such as `i32` or `string` are not reserved, so `val string = "x";` compiles, but it's clearer to avoid reusing them as variable names.
 
 ## Annotations
 
-Annotations start with `@` and go right after `fun` or `struct`:
+Annotations start with `@` and go right after `fun`, `struct`, `enum` or `interface`:
 
 | Annotation | Meaning |
 | --- | --- |

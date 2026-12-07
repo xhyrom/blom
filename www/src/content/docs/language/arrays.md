@@ -153,5 +153,5 @@ fun @public main() {
 
 ## What's not there (yet)
 
-- There are no growable arrays (no `push`). Use heap memory plus [`mem::resize`](/reference/std/mem/), or a `string::Builder` for text.
+- Fixed-size arrays don't grow or have `push`. Use [`List<T>`](/reference/std/collections/#list) for a growable collection, heap memory plus [`mem::resize`](/reference/std/mem/) for manual storage, or a `string::Builder` for text.
 - Arrays and slices can't be compared with `==`; compare their elements.

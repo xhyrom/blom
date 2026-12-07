@@ -18,7 +18,7 @@ Blom is statically typed: every variable, parameter and expression has a type kn
 | `cstr` | 8 bytes | a C string: a pointer to NUL-terminated bytes, C's `char*` |
 | `void` | – | "no value", used for functions that don't return anything and for untyped pointers (`void*`) |
 
-On top of these there are [fixed-size arrays and slices](/language/arrays/) (`[3]i32`, `[]f64`), [pointers](/language/pointers/) (`i32*`, `void*`, `Vec2*`) and [structs](/language/structs/). There are no tuples, enums or generics.
+On top of these there are [fixed-size arrays and slices](/language/arrays/) (`[3]i32`, `[]f64`), [pointers](/language/pointers/) (`i32*`, `void*`, `Vec2*`), [structs](/language/structs/), [enums](/language/enums/) and [interfaces](/language/interfaces/). Structs, enums, functions and methods can take [generic type parameters](/language/generics/). There are no tuples.
 
 ## Integer literals
 
@@ -112,7 +112,9 @@ A value converts to another type automatically only when nothing can be lost:
 - any integer to a float (`i64` → `f64`),
 - `f32` to `f64`,
 - `char` to an integer,
-- a string literal to `cstr`, so literals can be passed straight to C functions.
+- a string literal to `cstr`, so literals can be passed straight to C functions,
+- a fixed-size array to a slice of the same element type,
+- a pointer to a conforming struct to an [interface value](/language/interfaces/#interface-values).
 
 A literal takes whatever numeric type the context expects, so `var f: f32 = 7;` and `var ratio: f64 = 10;` are fine.
 
@@ -135,7 +137,7 @@ fun @public main() {
 }
 ```
 
-Everything else needs an explicit cast. Narrowing an `i64` into an `i32`, or a `bool` into an integer, is a compile error:
+Other numeric conversions need an explicit cast. Narrowing an `i64` into an `i32`, or a `bool` into an integer, is a compile error:
 
 ```blom fails
 fun @public main() {
