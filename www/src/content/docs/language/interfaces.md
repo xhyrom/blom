@@ -139,7 +139,13 @@ The compiler knows three interfaces without an import:
 | `Comparable<T>` | `compare(other: T) -> i32` | ordering: negative, zero or positive |
 | `Hashable` | `hash() -> u64`, `equals(other: Self) -> bool` | keys for `Map` and `Set` |
 
-Primitive types and `string` conform automatically. Structs declare them explicitly:
+Automatic conformance is interface-specific:
+
+- `Equatable`: numeric types, `char`, `bool`, `string` and pointers.
+- `Comparable`: numeric types, `char` and `string`, but not `bool`.
+- `Hashable`: integer types, `char`, `bool` and `string`; **not** `f32`, `f64` or pointers.
+
+Structs declare conformance explicitly:
 
 ```blom nocheck
 import std/hash;

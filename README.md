@@ -46,7 +46,7 @@ See [Getting started](www/src/content/docs/guides/getting-started.md) for instal
 ## Repository
 
 - [`toolchain/`](toolchain) — the compiler and development tools
-- [`qbe/`](qbe) — Go packages for generating and running QBE IL
+- [`qbe/`](qbe) — Go packages for modelling QBE IL and generating assembly through QBE
 - [`std/`](std) — the standard library
 - [`tree-sitter-blom/`](tree-sitter-blom), [`editors/`](editors) — syntax highlighting and editor support
 - [`www/`](www) — the documentation website

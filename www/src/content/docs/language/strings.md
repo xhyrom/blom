@@ -135,7 +135,7 @@ To write a literal brace, double it: `"{{x}}"` is the text `{x}`.
 
 ### Interpolated strings are temporary
 
-An interpolated string is built on the spot and only lives for the call it's passed to. It can therefore only be used directly as a function argument, as in `io::println("n = {n}")` or `builder.push("{key}={value}")`. Storing it in a variable is an error. To keep the text, copy it to the heap with `string::copy`, and free it when you're done:
+An interpolated string is built in a temporary heap buffer. The compiler allocates it on the spot and automatically frees it after the call it's passed to. It can therefore only be used directly as a function argument, as in `io::println("n = {n}")` or `builder.push("{key}={value}")`. Storing it in a variable is an error. To keep the text beyond the call, copy it to the heap with `string::copy`; you own that copy and free it when you're done:
 
 ```blom
 import std/io;
@@ -151,7 +151,7 @@ fun @public main() {
 
 ## Building strings
 
-There's no `+` for strings: joining strings needs memory, and Blom doesn't allocate behind your back. To assemble text piece by piece, use a `string::Builder`, which grows a heap buffer as needed:
+There's no `+` for strings because durable joining needs persistent storage. Use a `string::Builder`, which grows a heap buffer as needed and makes its ownership explicit. The short-lived temporary allocated by interpolation above is the one automatic exception:
 
 ```blom
 import std/io;

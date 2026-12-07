@@ -117,7 +117,7 @@ The interface includes `push_front`, `push_back`, `pop_front`, `pop_back`, `fron
 
 ## Hashing your own keys
 
-Primitive types and strings implement `Hashable`. A struct must declare it and provide `hash` and `equals`:
+Integer types, `char`, `bool` and `string` implement `Hashable`. Floating-point types and pointers do not, so `Map<f64, V>` is rejected. A struct must declare it and provide `hash` and `equals`:
 
 ```blom
 import std/io::{println};
@@ -145,7 +145,7 @@ fun @public main() {
 }
 ```
 
-Equal keys must produce equal hashes. Hash all fields used by `equals`; leaving one out is legal but increases collisions. Importing `std/hash` also supplies `hash()` for primitives and strings.
+Equal keys must produce equal hashes. Hash all fields used by `equals`; leaving one out is legal but increases collisions. Importing `std/hash` supplies `hash()` for integer types, `char`, `bool` and strings.
 
 `hash::mix` scrambles one `u64`, `hash::combine(a, b)` combines two hashes and `hash::bytes(text)` implements FNV-1a for strings. These helpers are declared in `std/hash`.
 

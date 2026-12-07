@@ -153,7 +153,7 @@ Private names don't clash across modules: two modules can each have their own pr
 
 ## Re-exporting names
 
-Mark an import `@public` to expose it again to modules that import this file. This is how a facade module gives users one convenient entry point:
+Mark a selected-name or glob import `@public` to expose its names again to modules that import this file. A plain whole-module import (`import @public path/to/module;`) is rejected: name the items or use `::*`. This is how a facade module gives users one convenient entry point:
 
 ```blom nocheck title="std/collections.blom"
 import @public std/collections/list::{List, ListIterator};

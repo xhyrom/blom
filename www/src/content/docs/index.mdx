@@ -99,8 +99,10 @@ Blom combines explicit native memory management with modern language features: t
   </Card>
   <Card title="What's missing" icon="warning">
     No closures, global variables, tuples, exceptions or garbage collector;
-    memory is managed by hand through `std/mem`. Strings and collections do
-    not allocate implicitly. Programs link only against libc and libm.
+    persistent heap memory is managed by hand through `std/mem`.
+    Interpolation does allocate a short-lived string buffer, which the
+    compiler frees after the surrounding call. Programs link only against
+    libc and libm.
   </Card>
 </CardGrid>
 

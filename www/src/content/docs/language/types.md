@@ -106,16 +106,26 @@ fun @public main() {
 
 ## Implicit conversions
 
-Automatic conversions follow the types' ranks and representations rather than guaranteeing losslessness. In particular, converting a large integer to a float can lose precision. The supported implicit conversions include:
+Automatic conversions follow the types' ranks and representations rather than guaranteeing losslessness. The supported implicit conversions include:
 
-- a smaller integer to a larger one (`i32` → `i64`, `u8` → `i32`, `u32` → `u64`),
-- any integer to a float (`i64` → `f64`),
-- `f32` to `f64`,
+- numeric types whose rank is no greater than the destination's rank; equal-rank conversions are accepted too,
 - `char` to an integer,
 - a string literal to `cstr`, so literals can be passed straight to C functions,
 - a fixed-size array to a slice of the same element type,
 - a pointer to a conforming struct to an [interface value](/language/interfaces/#interface-values),
 - between an ordinary pointer and `void*`.
+
+**Numeric conversion does not currently promise safe widening.** Signedness and width within the same rank are not checked separately, so `small` below is `44` after truncation. Converting a large integer to a float can also lose precision. Use an explicit conversion and inspect it wherever values might exceed the destination's range.
+
+```blom
+import std/io;
+
+fun @public main() {
+    var signed: i32 = 300;
+    var small: u8 = signed; // accepted: wraps to 44
+    io::println(small);
+}
+```
 
 A literal takes whatever numeric type the context expects, so `var f: f32 = 7;` and `var ratio: f64 = 10;` are fine.
 
@@ -138,12 +148,12 @@ fun @public main() {
 }
 ```
 
-Other numeric conversions need an explicit cast. Narrowing an `i64` into an `i32`, or a `bool` into an integer, is a compile error:
+`bool` is not a numeric type, so converting it to an integer is an error:
 
 ```blom fails
 fun @public main() {
-    val a: i64 = 5;
-    val b: i32 = a; // Error: Variable 'b' is declared as 'i32', but assigned a value of type 'i64'
+    val flag = true;
+    val number: i32 = flag; // Error: Variable 'number' is declared as 'i32', but assigned a value of type 'bool'
 }
 ```
 
