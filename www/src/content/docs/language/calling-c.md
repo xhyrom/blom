@@ -84,7 +84,7 @@ C functions return `NULL` for "nothing"; check a returned pointer with `as u64 !
 
 ## Variadic functions
 
-Writing `...` as the last parameter declares a C variadic function such as `printf`. Any number of extra arguments of any type can follow the fixed ones; `f32` values are promoted to `f64` and small integers to `i32`, as C expects.
+Writing `...` as the last parameter declares a C variadic function such as `printf`. Extra arguments must be values C can accept: primitive numbers and characters, pointers, or string literals passed as `cstr`. A Blom `string` variable, struct, enum, interface, array or slice is rejected; convert it explicitly first. `f32` values are promoted to `f64` and small integers to `i32`, as C expects.
 
 ```blom
 fun @native printf(format: cstr, ...) -> i32;

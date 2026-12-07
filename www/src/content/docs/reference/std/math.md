@@ -29,7 +29,7 @@ fun @public main() {
 
 ## Absolute value, minimum, maximum, clamp
 
-Each comes as a method on `i32`, `i64` and `f64`, and as a free function with overloads for the same three types.
+`abs`, `min` and `max` come as methods on `i32`, `i64` and `f64`, and as free functions with overloads for the same three types. `clamp` is a method only.
 
 | Signature | Description |
 | --- | --- |
@@ -49,7 +49,7 @@ The absolute value of the most negative integer wraps to itself, as in C.
 | --- | --- |
 | `fun ipow(base: i64, exponent: i64) -> i64` | `base` raised to a non-negative integer power, by squaring |
 | `fun fact(n: i64) -> i64` | factorial `n!`; `-1` for negative `n`. Overflows (wraps) above `20!` |
-| `fun gcd(a: i64, b: i64) -> i64` | greatest common divisor, always non-negative |
+| `fun gcd(a: i64, b: i64) -> i64` | greatest common divisor; the result can wrap negative when its magnitude doesn't fit in `i64` |
 | `fun lcm(a: i64, b: i64) -> i64` | least common multiple; `0` if either is `0` |
 | `fun is_prime(n: i64) -> bool` | primality by trial division |
 

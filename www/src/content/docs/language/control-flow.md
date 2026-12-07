@@ -167,7 +167,7 @@ fun ListIterator<T>::next(self: ListIterator<T>*, item: T*) -> bool {
 }
 ```
 
-The standard [collections](/reference/std/collections/) implement this protocol. Two-name `for i, value in ...` syntax is for sequences with indices; custom iterators use the one-name form.
+The standard [collections](/reference/std/collections/) implement this protocol. A type can provide `next` directly instead of separate `iter()` and iterator types. The two-name `for i, value in ...` form works here too: `i` is an `i64` starting at 0 and increases once per iteration.
 
 ## break and continue
 

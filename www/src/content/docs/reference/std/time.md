@@ -33,6 +33,6 @@ fun @public main() {
 | `fun now_ns() -> i64` | a monotonic timestamp in nanoseconds |
 | `fun now_ms() -> i64` | a monotonic timestamp in milliseconds |
 | `fun unix() -> i64` | the wall-clock time in seconds since 1 January 1970 (UTC) |
-| `fun sleep_ms(milliseconds: i64)` | pauses the program for at least `milliseconds` |
+| `fun sleep_ms(milliseconds: i64)` | calls `nanosleep` once; a signal can interrupt the sleep early |
 
 The monotonic clock never jumps backwards, even when the system time is changed, so use `now_ns` or `now_ms` to measure durations: take the difference of two readings. Their absolute value has no meaning. Use `unix` for the current date and time.

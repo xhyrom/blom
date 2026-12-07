@@ -92,7 +92,7 @@ blom run examples/game_of_life.blom --animate
 | `-o <file>` | output file. For `build` it defaults to the source name without `.blom`; for `ir` and `asm` it defaults to standard output |
 | `-I <dir>` | adds a directory to the module search path; can be repeated |
 | `-std <dir>` | uses this standard library directory |
-| `-target <name>` | the QBE target: `amd64_sysv`, `amd64_apple`, `arm64`, `arm64_apple` or `rv64`. Defaults to QBE's default for your machine |
+| `-target <name>` | the QBE target: `amd64_sysv`, `amd64_apple`, `amd64_win`, `arm64`, `arm64_apple` or `rv64`. Defaults to QBE's default for your machine. `amd64_win` requires QBE 1.3 or newer |
 
 For `run`, flags must come before the file name, because everything after it is passed to your program.
 

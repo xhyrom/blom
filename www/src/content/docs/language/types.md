@@ -106,7 +106,7 @@ fun @public main() {
 
 ## Implicit conversions
 
-A value converts to another type automatically only when nothing can be lost:
+Automatic conversions follow the types' ranks and representations rather than guaranteeing losslessness. In particular, converting a large integer to a float can lose precision. The supported implicit conversions include:
 
 - a smaller integer to a larger one (`i32` → `i64`, `u8` → `i32`, `u32` → `u64`),
 - any integer to a float (`i64` → `f64`),
@@ -114,7 +114,8 @@ A value converts to another type automatically only when nothing can be lost:
 - `char` to an integer,
 - a string literal to `cstr`, so literals can be passed straight to C functions,
 - a fixed-size array to a slice of the same element type,
-- a pointer to a conforming struct to an [interface value](/language/interfaces/#interface-values).
+- a pointer to a conforming struct to an [interface value](/language/interfaces/#interface-values),
+- between an ordinary pointer and `void*`.
 
 A literal takes whatever numeric type the context expects, so `var f: f32 = 7;` and `var ratio: f64 = 10;` are fine.
 
@@ -170,8 +171,9 @@ Allowed casts:
 
 - between any numeric types, `char` and `bool` (converting to `bool` tests for non-zero),
 - between pointer types, and between pointers and integers (`p as u64`, `0 as u64 as void*`),
-- between `cstr` and pointers (`text as u8*`, `buffer as cstr`).
+- between `cstr` and pointers (`text as u8*`, `buffer as cstr`),
+- among `string`, `[]u8` and `[]char`, which reinterprets the same pointer-and-length view without copying.
 
 Converting between `string` and `cstr` isn't a cast, because a `string` isn't NUL-terminated in general: use `string::to_cstr` and `string::from_cstr` from [`std/string`](/reference/std/string/).
 
-`as` binds tighter than arithmetic, so `x as f64 / 2.0` is `(x as f64) / 2.0`. Casting a `string` to `f64` or a struct to anything is an error. To turn text into a number, use `text.parse_i64()` from [`std/string`](/reference/std/string/).
+`as` binds tighter than arithmetic, so `x as f64 / 2.0` is `(x as f64) / 2.0`. Casting a `string` to `f64` or a struct to anything is an error. To turn text into a number, use `text.parse_i64(&value)` from [`std/string`](/reference/std/string/). It returns `bool` and writes the parsed number through the output pointer.

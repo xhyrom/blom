@@ -69,7 +69,7 @@ Names start with a letter or `_` and continue with letters, digits or `_`: `coun
 These words are reserved:
 
 ```text
-fun return val var if else for while break continue
+fun return val var if else for in while break continue
 import as struct enum interface match sizeof and or true false
 ```
 
@@ -77,7 +77,7 @@ Type names such as `i32` or `string` are not reserved, so `val string = "x";` co
 
 ## Annotations
 
-Annotations start with `@` and go right after `fun`, `struct`, `enum` or `interface`:
+Annotations start with `@` and go right after `fun`, `struct`, `enum`, `interface` or `import`. `@public` on an import re-exports its names:
 
 | Annotation | Meaning |
 | --- | --- |

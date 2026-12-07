@@ -34,7 +34,7 @@ blom help                                  print the usage
 | `-o <file>` | output file. `build`: defaults to the source name; `ir`/`asm`: defaults to standard output |
 | `-I <dir>` | add a directory to the module search path. Can be repeated; directories are searched in order, after the importing file's own directory |
 | `-std <dir>` | standard library directory (default: `$BLOM_STD` or auto-detected) |
-| `-target <name>` | QBE target: `amd64_sysv`, `amd64_apple`, `arm64`, `arm64_apple`, `rv64`. Default: QBE's native target |
+| `-target <name>` | QBE target: `amd64_sysv`, `amd64_apple`, `amd64_win`, `arm64`, `arm64_apple`, `rv64`. Default: QBE's native target; `amd64_win` requires QBE 1.3 or newer |
 
 ### Environment
 

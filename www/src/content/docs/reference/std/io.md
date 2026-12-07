@@ -66,7 +66,6 @@ These are C's functions, declared `@native`. They take `cstr`; string literals c
 | Signature | Description |
 | --- | --- |
 | `fun printf(format: cstr, ...) -> i32` | C's formatted printing |
-| `fun puts(text: cstr) -> i32` | writes a C string and a newline |
 | `fun putchar(c: i32) -> i32` | writes one byte |
 | `fun getchar() -> i32` | reads one byte; `-1` at the end of the input |
 

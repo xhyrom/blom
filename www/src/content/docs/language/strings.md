@@ -94,11 +94,11 @@ fun @public main() {
 }
 ```
 
-The `<`, `>` family doesn't work on strings. [`std/string`](/reference/std/string/) has the other common checks as methods: `starts_with`, `ends_with`, `contains` and `find`.
+All six comparison operators work on strings. Ordering is lexicographic by bytes; when one string is a prefix of another, the shorter string sorts first. Equality compares contents, not pointers. [`std/string`](/reference/std/string/) also has `starts_with`, `ends_with`, `contains` and `find`.
 
 ## Interpolation
 
-A string literal can contain values in braces. Each `{name}` is replaced by the value of the variable `name`:
+A string literal can contain expressions in braces. Each `{expression}` is evaluated and formatted into the text: variables, fields, calls and arithmetic all work.
 
 ```blom
 import std/io;
@@ -112,6 +112,7 @@ fun @public main() {
     // ada logged in after 3 tries (true)
     io::println("success rate: {ratio:.2}");
     // success rate: 0.76
+    io::println("next try: {tries + 1}"); // next try: 4
 }
 ```
 
@@ -119,7 +120,7 @@ Numbers, `bool`, `char` and strings can all be interpolated. Interpolation is th
 
 ### Format specs
 
-After the name, a `:` and a short spec controls how the value is written. The specs follow C's `printf`:
+After the expression, a `:` and a short spec controls how the value is written. The specs follow C's `printf`:
 
 | Spec | Example | Result |
 | --- | --- | --- |

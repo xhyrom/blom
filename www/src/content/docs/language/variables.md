@@ -55,13 +55,13 @@ fun @public main() {
 }
 ```
 
-Integer literals with no other context are `i32` and float literals are `f64`. A literal that doesn't fit in an `i32` still gets type `i32` when inferred, so give large values a type:
+Uncontextualized integer literals that fit in `i32` are `i32`; larger integer literals become `i64`. Float literals are `f64`:
 
 ```blom
 import std/io;
 
 fun @public main() {
-    val population: i64 = 8_000_000_000;
+    val population = 8_000_000_000; // inferred as i64
     io::println(population);
 }
 ```
