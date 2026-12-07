@@ -46,6 +46,8 @@ A function without `-> Type` returns nothing (its return type is `void`). It can
 
 A function with a return type must `return` a value on every path through it. The exception is `main`, which returns `0` when it has no return type.
 
+Returned values use the same conversions as assignments and arguments, including numeric widening and pointers to structs becoming [interface values](/language/interfaces/#interface-values). A `return` inside any `match` arm contributes to returning on every path because matches are exhaustive.
+
 ## Recursion
 
 Functions can call themselves:

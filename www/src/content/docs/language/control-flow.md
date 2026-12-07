@@ -1,6 +1,6 @@
 ---
 title: Control flow
-description: if and else, while loops, for loops over ranges, strings and arrays, break and continue.
+description: if and else, loops over ranges and iterators, break and continue.
 ---
 
 Conditions are written without parentheses and must be of type `bool`. The body is always a block in braces.
@@ -151,6 +151,23 @@ fun @public main() {
 ```
 
 The loop variables are new variables local to the loop; assigning to them doesn't change the sequence. To change array elements, index the array: `for i, x in values { values[i] = x * 2; }`.
+
+### Custom iterators
+
+Any type with suitable `iter()` and `next()` methods can be used in `for ... in`. `iter()` returns a fresh iterator; `next` fills its second argument and reports whether an element was produced:
+
+```blom nocheck
+fun List<T>::iter(self: List<T>*) -> ListIterator<T> {
+    // ...
+}
+
+fun ListIterator<T>::next(self: ListIterator<T>*, item: T*) -> bool {
+    // write the next element to *item, then return true;
+    // return false at the end
+}
+```
+
+The standard [collections](/reference/std/collections/) implement this protocol. Two-name `for i, value in ...` syntax is for sequences with indices; custom iterators use the one-name form.
 
 ## break and continue
 

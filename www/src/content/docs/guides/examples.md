@@ -99,6 +99,14 @@ fun Particle::update(self: Particle*, size: f64) {
 
 Counts the words and letters in a sentence and reports the longest word, building the report with a [`string::Builder`](/reference/std/string/#stringbuilder). Shows: walking through a string, character classes from `std/string`, unsigned counters.
 
+## word_frequency.blom
+
+Counts words with a generic [`Map<string, i64>`](/reference/std/collections/#map), then sorts a `List<WordCount>` by frequency and alphabetically. Shows: [generics](/language/generics/), the map `entry` helper, and ordering structs through a `compare` method.
+
+## maze.blom
+
+Finds the shortest route through a maze with breadth-first search, using a `Deque` as the queue and a `Map` to remember where each cell came from. The `Cell` key declares `Hashable` and implements `hash` and `equals`. Shows: [collections](/reference/std/collections/), [interfaces](/language/interfaces/) and custom hashing.
+
 ## game_of_life.blom
 
 Conway's Game of Life on a 32×16 board that wraps around at the edges, seeded with a glider and some noise from a fixed-seed [`random::Random`](/reference/std/random/). By default it prints a few generations; with `--animate` it redraws the board in the terminal ten times a second:

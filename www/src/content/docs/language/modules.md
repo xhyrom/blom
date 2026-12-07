@@ -52,11 +52,47 @@ $ blom run main.blom
 
 Imports usually go at the top of the file. A module is compiled once however many files import it, and two modules may import each other.
 
-Imports are not transitive: if `main.blom` imports `shapes`, and `shapes` imports `std/io`, `main.blom` still has to import `std/io` itself to call `io::println`.
+Imports are not transitive by default: if `main.blom` imports `shapes`, and `shapes` imports `std/io`, `main.blom` still has to import `std/io` itself to call `io::println`. A module can deliberately re-export names with `import @public`, described below.
 
-### Aliases
+### Importing names directly
 
-`as` gives an imported module a different name. You need one when two imports would end in the same name:
+A whole-module import requires its prefix. Import selected names with braces to use them directly, with `as` for a local alias:
+
+```blom nocheck
+import std/io::{println, print};
+import std/math::{max as maximum};
+import std/collections::{List, Map, Entry};
+
+fun @public main() {
+    println(maximum(2, 7)); // 7
+
+    var numbers = List<i32>::new();
+    numbers.push(4);
+}
+```
+
+A brace followed by `*` imports all public names, still without a module prefix:
+
+```blom nocheck
+import std/io::*;
+import std/collections::*;
+```
+
+These forms are equivalent:
+
+```blom nocheck
+import std/io;
+import std/io::println;
+
+io::println("with a module prefix");
+println("imported directly");
+```
+
+Local declarations take precedence over imported glob names. Import names explicitly when you want a call to be unambiguous to the reader.
+
+### Module aliases
+
+`as` also gives an imported module a different name. You need one when two imports would end in the same name:
 
 ```blom nocheck
 import client/util;
@@ -85,7 +121,7 @@ A missing module is reported as "Cannot find module 'does/not/exist'".
 
 ## Visibility
 
-Functions and structs are private to their module by default. Mark them with `@public` to export them:
+Functions, structs, enums and interfaces are private to their module by default. Mark them with `@public` to export them:
 
 ```blom nocheck
 struct @public Point {   // the type can be named outside
@@ -114,6 +150,23 @@ A struct's fields are always accessible once the struct is public; there's no pe
 Private names don't clash across modules: two modules can each have their own private `helper`.
 
 `main` is the one function that must be `@public` even though nobody imports it: it's the program's entry point and the linker has to find it.
+
+## Re-exporting names
+
+Mark an import `@public` to expose it again to modules that import this file. This is how a facade module gives users one convenient entry point:
+
+```blom nocheck title="std/collections.blom"
+import @public std/collections/list::{List, ListIterator};
+import @public std/collections/map::{Map, Entry, MapIterator};
+import @public std/collections/set::Set;
+import @public std/collections/deque::Deque;
+```
+
+A client can then write `import std/collections::{List, Map};` without knowing the individual implementation files. Re-export only the intended public surface; ordinary imports remain private.
+
+## The prelude
+
+Every module implicitly imports [`std/prelude`](/reference/std/option-result/), so `Option`, `Result`, `Some`, `None`, `Ok` and `Err` need no import. The prelude is itself made of public re-exports. Your own declarations take precedence if they use one of those names.
 
 ## Namespaces
 

@@ -70,7 +70,7 @@ fun @public main() {
 }
 ```
 
-Fields of a `val` struct can't be assigned. Structs don't support operators: no `+`, no `==`. Write a method instead. [Arrays](/language/arrays/) behave the same way: they're copied on assignment too.
+Fields of a `val` struct can't be assigned. Arithmetic operators aren't defined for structs, but `==`/`!=` and ordering comparisons use the `equals` and `compare` methods described in [Operators](/language/operators/). [Arrays](/language/arrays/) are copied on assignment too.
 
 ## Pointers to structs
 
@@ -211,6 +211,25 @@ fun @public main() {
 ```
 
 [`std/math`](/reference/std/math/) uses this for `abs`, `min`, `max` and `clamp`, so with it imported you can write `x.abs()` or `(-5).abs()`. Static functions on primitives work the same way: `math::i64::max()` is the largest `i64`.
+
+## Generics and interfaces
+
+Structs can take type parameters and declare interface conformance after `:`:
+
+```blom nocheck
+struct Cell : Hashable {
+    row: i32,
+    column: i32,
+}
+
+struct List<T> {
+    items: T*,
+    length: i64,
+    capacity: i64,
+}
+```
+
+See [Generics](/language/generics/) and [Interfaces](/language/interfaces/) for inference, bounds and interface values.
 
 ## Structs in other modules
 

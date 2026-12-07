@@ -51,7 +51,7 @@ fun @public main() {
 }
 ```
 
-Blom is a C-like language with modern syntax: type inference, methods, overloading, modules, string interpolation and bounds-checked slices, with no runtime and no garbage collector. The compiler is written in Go and generates [QBE](https://c9x.me/compile/) intermediate language; `qbe` and your C compiler turn that into a native executable that can call any C library function.
+Blom combines explicit native memory management with modern language features: type inference, structs and methods, generics, interfaces, enums with exhaustive pattern matching, modules, string interpolation and bounds-checked slices. The compiler is written in Go and generates [QBE](https://c9x.me/compile/) intermediate language; `qbe` and your C compiler turn that into a native executable that can call any C library function.
 
 ## Where to go
 
@@ -63,12 +63,12 @@ Blom is a C-like language with modern syntax: type inference, methods, overloadi
   />
   <LinkCard
     title="Language tour"
-    description="Variables, types, control flow, functions, strings, arrays, pointers, structs and modules."
+    description="Core syntax, generics, interfaces, enums, pattern matching and modules."
     href="/language/basics/"
   />
   <LinkCard
     title="Standard library"
-    description="io, string, math, mem, random, time and process."
+    description="Option/Result, collections, io, string, math, memory and more."
     href="/reference/std/"
   />
   <LinkCard
@@ -93,14 +93,14 @@ Blom is a C-like language with modern syntax: type inference, methods, overloadi
 <CardGrid>
   <Card title="What you get" icon="approve-check">
     Static types with inference, integer types from `i8` to `u64`, structs
-    with methods, function overloading and infix functions, modules with
-    `@public` visibility, strings with interpolation, fixed-size arrays and
-    slices, raw pointers, and direct calls into C.
+    with methods, generics, interfaces, enums with exhaustive `match`,
+    `Option` and `Result`, collections, strings with interpolation, modules
+    with `@public` visibility, raw pointers and direct calls into C.
   </Card>
   <Card title="What's missing" icon="warning">
-    No generics, closures or function pointers, no global variables, no enums
-    or tuples, no growable arrays, no garbage collector (memory is managed by
-    hand through `std/mem`). Programs link only against libc and libm.
+    No closures, global variables, tuples, exceptions or garbage collector;
+    memory is managed by hand through `std/mem`. Strings and collections do
+    not allocate implicitly. Programs link only against libc and libm.
   </Card>
 </CardGrid>
 

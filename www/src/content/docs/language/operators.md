@@ -15,7 +15,9 @@ Both operands must have the same type after [implicit widening](/language/types/
 
 ## Comparison
 
-`==`, `!=`, `<`, `<=`, `>`, `>=` compare two numbers, characters, booleans or pointers and produce a `bool`. `==` and `!=` also compare the contents of two [strings](/language/strings/). Structs and arrays can't be compared with `==`; compare their fields or elements.
+`==`, `!=`, `<`, `<=`, `>`, `>=` compare two numbers, characters, booleans or pointers and produce a `bool`. `==` and `!=` also compare the contents of two [strings](/language/strings/).
+
+On structs, `==` and `!=` call `equals(self, other) -> bool`; ordering operators call `compare(self, other) -> i32` and compare its result with zero. Declare the corresponding built-in interfaces when appropriate. [Enums](/language/enums/) whose variants carry no data compare their variant automatically; enums carrying data need `equals` too. Arrays don't support comparison operators.
 
 ## Logical
 
