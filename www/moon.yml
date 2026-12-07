@@ -28,9 +28,10 @@ tasks:
       - toolchain:build
     inputs:
       - "src/content/docs/**/*"
-      - "scripts/check_samples.py"
+      - "scripts/*.py"
       - "/std/**/*"
       - "/toolchain/**/*.go"
+      - "/qbe/**/*.go"
 
   dev:
     description: Start the development server

@@ -9,7 +9,7 @@ bun run build   # static site in dist/
 ```
 
 or, from the repository root, `moon run www:dev` / `moon run www:build`.
-Run `moon run www:samples` to compile and run every complete Blom sample.
+Run `moon run www:samples` to run the checker's regression tests, then compile every complete Blom sample and run the binaries with closed stdin.
 
 - Pages live in `src/content/docs/` as Markdown; the sidebar is defined in `astro.config.ts`.
 - `blom` code blocks are highlighted with the TextMate grammar in `blom-textmate-grammar.json`.

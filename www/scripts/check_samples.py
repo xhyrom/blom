@@ -10,51 +10,87 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "www/src/content/docs"
 FENCE = re.compile(r"^```blom([^\n]*)\n(.*?)^```\s*$", re.MULTILINE | re.DOTALL)
 
 
+class Sample(NamedTuple):
+    document: Path
+    number: int
+    expected_exit: int
+    fail_compile: bool
+    code: str
+
+    @property
+    def name(self) -> str:
+        return f"{self.document.relative_to(ROOT)} block {self.number}"
+
+
 def samples():
     for document in sorted(DOCS.rglob("*")):
         if document.suffix not in (".md", ".mdx"):
             continue
-        for number, match in enumerate(FENCE.finditer(document.read_text()), 1):
+        for number, match in enumerate(FENCE.finditer(document.read_text(encoding="utf-8")), 1):
             flags = match.group(1).strip().split()
             if "nocheck" in flags:
                 continue
-            expected_exit = 1 if "fails" in flags else 0
+            expected_exit = 0
             for flag in flags:
                 if flag.startswith("exit="):
                     expected_exit = int(flag.removeprefix("exit="))
-            yield document, number, expected_exit, match.group(2)
+            yield Sample(document, number, expected_exit, "fails" in flags, match.group(2))
 
 
-def check(sample, blom: Path, env: dict[str, str]) -> tuple[bool, str]:
-    document, number, expected_exit, code = sample
-    name = f"{document.relative_to(ROOT)} block {number}"
+def run(command, *, env, cwd, timeout=30):
+    return subprocess.run(
+        command,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        stdin=subprocess.DEVNULL,
+        timeout=timeout,
+        env=env,
+        cwd=cwd,
+    )
 
+
+def check(sample: Sample, blom: Path, env: dict[str, str]) -> tuple[bool, str]:
     with tempfile.TemporaryDirectory(prefix="blom-docs-") as directory:
-        source = Path(directory) / "sample.blom"
-        source.write_text(code)
-        try:
-            result = subprocess.run(
-                [blom, "run", source],
-                capture_output=True,
-                text=True,
-                timeout=30,
-                env=env,
-                cwd=ROOT,
-            )
-        except subprocess.TimeoutExpired:
-            return False, f"TIMEOUT {name} (30s)"
+        work = Path(directory)
+        source = work / "sample.blom"
+        program = work / "sample"
+        source.write_text(sample.code, encoding="utf-8")
 
-    if result.returncode == expected_exit:
-        return True, f"PASS {name} (exit {expected_exit})"
+        try:
+            compilation = run([blom, "build", source, "-o", program], env=env, cwd=ROOT)
+        except subprocess.TimeoutExpired:
+            return False, f"TIMEOUT compiling {sample.name} (30s)"
+
+        if sample.fail_compile:
+            if compilation.returncode != 0:
+                return True, f"PASS {sample.name} (compiler rejected it)"
+            return False, f"FAIL {sample.name}: compiled successfully; expected a compiler error"
+
+        if compilation.returncode != 0:
+            return False, (
+                f"FAIL compiling {sample.name}: exit {compilation.returncode}\n"
+                f"{compilation.stdout}{compilation.stderr}"
+            )
+
+        try:
+            result = run([program], env=env, cwd=work)
+        except subprocess.TimeoutExpired:
+            return False, f"TIMEOUT running {sample.name} (30s)"
+
+    if result.returncode == sample.expected_exit:
+        return True, f"PASS {sample.name} (exit {sample.expected_exit})"
 
     return False, (
-        f"FAIL {name}: expected exit {expected_exit}, got {result.returncode}\n"
+        f"FAIL {sample.name}: expected exit {sample.expected_exit}, got {result.returncode}\n"
         f"{result.stdout}{result.stderr}"
     )
 
