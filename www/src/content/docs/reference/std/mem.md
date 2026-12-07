@@ -40,7 +40,10 @@ fun @public main() {
 | `fun alloc(size: u64) -> void*` | `size` bytes of uninitialized memory |
 | `fun zeroed(size: u64) -> void*` | `size` bytes set to zero |
 | `fun resize(pointer: void*, size: u64) -> void*` | grows or shrinks an allocation to `size` bytes, keeping its contents; the old pointer is no longer valid |
-| `fun free(pointer: void*)` | releases memory from `alloc`, `zeroed` or `resize` (C's `free`) |
+| `fun free(pointer: void*)` | releases memory from `alloc`, `zeroed`, `resize` or `boxed` (C's `free`) |
+| `fun boxed<T>(value: T) -> T*` | copies a value into a new heap allocation and returns its pointer |
+
+`boxed` is useful when an [interface value](/language/interfaces/#interface-values) must own a heap copy instead of pointing to a local variable. The copy is explicit; converting a pointer to an interface does not allocate.
 
 Compute sizes with `sizeof`: `mem::alloc(n * sizeof(Vec2))`, and cast the result to the pointer type you need. To work with the memory as a bounds-checked [slice](/language/arrays/#slices-of-heap-memory), slice the pointer: `p[0..n]`.
 

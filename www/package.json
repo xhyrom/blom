@@ -6,6 +6,7 @@
     "dev": "astro dev",
     "start": "astro dev",
     "build": "astro build",
+    "check:samples": "python3 scripts/check_samples.py",
     "preview": "astro preview",
     "astro": "astro"
   },

@@ -16,6 +16,9 @@ fun @public main() {
 
 | Module | Contents |
 | --- | --- |
+| [`std/prelude`](/reference/std/option-result/) | `Option`, `Result` and their constructors, imported into every module |
+| [`std/collections`](/reference/std/collections/) | growable lists, hash maps and sets, double-ended queues |
+| [`std/hash`](/reference/std/collections/#hashing-your-own-keys) | hashing primitives, strings and user-defined keys |
 | [`std/io`](/reference/std/io/) | printing values, `printf`, reading numbers and lines from standard input |
 | [`std/string`](/reference/std/string/) | string methods (`starts_with`, `find`, `trim`, `parse_i64`, ...), character classes, `cstr` conversion, `string::Builder` |
 | [`std/math`](/reference/std/math/) | `abs`, `min`, `max`, `clamp` (also as methods), integer powers, number theory, type limits, and C's `libm` |

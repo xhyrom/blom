@@ -21,6 +21,17 @@ tasks:
     outputs:
       - "dist"
 
+  samples:
+    description: Compile and run the complete Blom samples in the documentation
+    command: bun run check:samples
+    deps:
+      - toolchain:build
+    inputs:
+      - "src/content/docs/**/*"
+      - "scripts/check_samples.py"
+      - "/std/**/*"
+      - "/toolchain/**/*.go"
+
   dev:
     description: Start the development server
     command: bun run dev
