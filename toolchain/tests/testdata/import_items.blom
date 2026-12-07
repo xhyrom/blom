@@ -1,0 +1,27 @@
+import std/io::*;
+import std/collections::{List, Map, Entry};
+import std/math::{max as maximum, gcd};
+import std/string;
+import modules/boxes::Box;
+
+fun @public main() {
+    var numbers = List<i64>::from([3, 1, 2]);
+    numbers.sort();
+    for n in numbers {
+        print("{n} ");
+    }
+    println();
+
+    var ages = Map<string, i64>::new();
+    ages.insert("ada", 36);
+    var entry = Entry<string, i64> {};
+    for e in ages {
+        entry = e;
+    }
+    println("{entry.key} {entry.value}");
+
+    println("{maximum(2, 9)} {gcd(12, 18)} {string::is_digit('7')}");
+
+    val box = Box<string>::of("boxed");
+    println(box.get());
+}

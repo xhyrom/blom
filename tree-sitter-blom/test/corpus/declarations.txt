@@ -1,0 +1,276 @@
+================================================================================
+Imports
+================================================================================
+
+import std/io;
+import modules/geo/shapes as geometry;
+import a.b;
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (import_declaration
+    path: (import_path
+      (identifier)
+      (identifier)))
+  (import_declaration
+    path: (import_path
+      (identifier)
+      (identifier)
+      (identifier))
+    alias: (identifier))
+  (import_declaration
+    path: (import_path
+      (identifier)
+      (identifier))))
+
+================================================================================
+Function with parameters and return type
+================================================================================
+
+fun add(a: i32, b: i32) -> i32 {
+    return a + b;
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list
+      (parameter
+        name: (identifier)
+        type: (primitive_type))
+      (parameter
+        name: (identifier)
+        type: (primitive_type)))
+    return_type: (primitive_type)
+    body: (block
+      (return_statement
+        (binary_expression
+          left: (identifier)
+          right: (identifier))))))
+
+================================================================================
+Function without a return type
+================================================================================
+
+fun greet() {
+    io::println("hi");
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (expression_statement
+        (call_expression
+          function: (scoped_identifier
+            path: (identifier)
+            name: (identifier))
+          arguments: (argument_list
+            (string_literal
+              (string_content))))))))
+
+================================================================================
+Annotated entry point with arguments
+================================================================================
+
+fun @public main(argc: i32, argv: string*) {
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    annotation: (annotation
+      name: (identifier))
+    name: (identifier)
+    parameters: (parameter_list
+      (parameter
+        name: (identifier)
+        type: (primitive_type))
+      (parameter
+        name: (identifier)
+        type: (pointer_type
+          type: (primitive_type))))
+    body: (block)))
+
+================================================================================
+Native variadic function
+================================================================================
+
+fun @public @native printf(format: string, ...) -> i32;
+fun @native free(pointer: void*);
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    annotation: (annotation
+      name: (identifier))
+    annotation: (annotation
+      name: (identifier))
+    name: (identifier)
+    parameters: (parameter_list
+      (parameter
+        name: (identifier)
+        type: (primitive_type))
+      (variadic_parameter))
+    return_type: (primitive_type))
+  (function_definition
+    annotation: (annotation
+      name: (identifier))
+    name: (identifier)
+    parameters: (parameter_list
+      (parameter
+        name: (identifier)
+        type: (pointer_type
+          type: (primitive_type))))))
+
+================================================================================
+Methods and static functions
+================================================================================
+
+fun Vec2::length(self: Vec2*) -> f64 {
+    return self.x;
+}
+fun i32::squared(self: i32) -> i32 {
+    return self * self;
+}
+fun Vec2::new(x: f64, y: f64) -> Vec2 {
+    return Vec2 { x: x, y: y };
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (scoped_identifier
+      path: (identifier)
+      name: (identifier))
+    parameters: (parameter_list
+      (parameter
+        name: (identifier)
+        type: (pointer_type
+          type: (type_identifier))))
+    return_type: (primitive_type)
+    body: (block
+      (return_statement
+        (field_expression
+          value: (identifier)
+          field: (field_identifier)))))
+  (function_definition
+    name: (scoped_identifier
+      path: (primitive_type)
+      name: (identifier))
+    parameters: (parameter_list
+      (parameter
+        name: (identifier)
+        type: (primitive_type)))
+    return_type: (primitive_type)
+    body: (block
+      (return_statement
+        (binary_expression
+          left: (identifier)
+          right: (identifier)))))
+  (function_definition
+    name: (scoped_identifier
+      path: (identifier)
+      name: (identifier))
+    parameters: (parameter_list
+      (parameter
+        name: (identifier)
+        type: (primitive_type))
+      (parameter
+        name: (identifier)
+        type: (primitive_type)))
+    return_type: (type_identifier)
+    body: (block
+      (return_statement
+        (struct_expression
+          name: (type_identifier)
+          body: (field_initializer_list
+            (field_initializer
+              name: (field_identifier)
+              value: (identifier))
+            (field_initializer
+              name: (field_identifier)
+              value: (identifier))))))))
+
+================================================================================
+Infix function
+================================================================================
+
+fun @public @infix max(a: i32, b: i32) -> i32 {
+    return a;
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    annotation: (annotation
+      name: (identifier))
+    annotation: (annotation
+      name: (identifier))
+    name: (identifier)
+    parameters: (parameter_list
+      (parameter
+        name: (identifier)
+        type: (primitive_type))
+      (parameter
+        name: (identifier)
+        type: (primitive_type)))
+    return_type: (primitive_type)
+    body: (block
+      (return_statement
+        (identifier)))))
+
+================================================================================
+Structs
+================================================================================
+
+struct Vec2 { x: f64, y: f64 }
+struct @public Node {
+    value: i32,
+    next: Node*,
+    origin: geo::Vec2,
+}
+struct Empty {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (struct_definition
+    name: (type_identifier)
+    body: (field_declaration_list
+      (field_declaration
+        name: (field_identifier)
+        type: (primitive_type))
+      (field_declaration
+        name: (field_identifier)
+        type: (primitive_type))))
+  (struct_definition
+    annotation: (annotation
+      name: (identifier))
+    name: (type_identifier)
+    body: (field_declaration_list
+      (field_declaration
+        name: (field_identifier)
+        type: (primitive_type))
+      (field_declaration
+        name: (field_identifier)
+        type: (pointer_type
+          type: (type_identifier)))
+      (field_declaration
+        name: (field_identifier)
+        type: (scoped_type_identifier
+          path: (identifier)
+          name: (type_identifier)))))
+  (struct_definition
+    name: (type_identifier)
+    body: (field_declaration_list)))

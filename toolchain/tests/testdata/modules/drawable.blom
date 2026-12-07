@@ -1,0 +1,7 @@
+interface @public Drawable {
+    fun draw(width: i32) -> string;
+}
+
+fun @public render<T : Drawable>(item: T) -> string {
+    return item.draw(3);
+}

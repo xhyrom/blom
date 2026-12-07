@@ -78,3 +78,11 @@ fun @public null() -> void* {
 fun @public is_null(pointer: void*) -> bool {
     return pointer as u64 == 0;
 }
+
+// boxed copies value to the heap and returns a pointer to it (e.g. to keep
+// it as an interface value); release it with mem::free.
+fun @public boxed<T>(value: T) -> T* {
+    val pointer = alloc(sizeof(T)) as T*;
+    *pointer = value;
+    return pointer;
+}

@@ -2,6 +2,7 @@ package qbe
 
 import (
 	"blom/ast"
+	"blom/compiler/mangling"
 	"fmt"
 	"strings"
 
@@ -15,23 +16,32 @@ type layout struct {
 	fields    map[string]ast.Type
 	size      uint64
 	align     uint64
+	// variants holds the field offsets of each variant of an enum
+	variants [][]uint64
 }
 
 func (c *Codegen) layoutOf(t ast.StructType) *layout {
-	if l, ok := c.layouts[t.Name]; ok {
+	if l, ok := c.layouts[t.Key()]; ok {
 		return l
 	}
 
-	declaration, ok := c.structs[t.Name]
+	declaration, ok := c.structs[t.Key()]
 	if !ok {
 		panic(fmt.Sprintf("codegen: unknown struct %s (this is a compiler bug)", t))
 	}
 
 	l := &layout{
-		aggregate: &ir.Aggregate{Name: strings.ReplaceAll(t.Name, ".", "_")},
+		aggregate: &ir.Aggregate{Name: c.aggregateName(t.Key())},
 		offsets:   make(map[string]uint64),
 		fields:    make(map[string]ast.Type),
 		align:     1,
+	}
+
+	if declaration.IsEnum() {
+		c.enumLayout(declaration, l)
+		c.layouts[t.Key()] = l
+		c.module.AddType(l.aggregate)
+		return l
 	}
 
 	for _, field := range declaration.Fields {
@@ -53,14 +63,14 @@ func (c *Codegen) layoutOf(t ast.StructType) *layout {
 		l.aggregate.Fields = []ir.Field{{Type: ir.Byte}}
 	}
 
-	c.layouts[t.Name] = l
+	c.layouts[t.Key()] = l
 	c.module.AddType(l.aggregate)
 	return l
 }
 
 // fieldType is how a field of type t is described in a QBE aggregate.
 func (c *Codegen) fieldType(t ast.Type) ir.Type {
-	if s, ok := t.(ast.StructType); ok {
+	if s, ok := t.(ast.StructType); ok && !isInterface(t) {
 		return c.layoutOf(s).aggregate
 	}
 
@@ -87,7 +97,7 @@ func roundUp(n uint64, to uint64) uint64 {
 }
 
 func (c *Codegen) size(t ast.Type) uint64 {
-	if s, ok := t.(ast.StructType); ok {
+	if s, ok := t.(ast.StructType); ok && !isInterface(t) {
 		return c.layoutOf(s).size
 	}
 
@@ -107,7 +117,7 @@ func (c *Codegen) size(t ast.Type) uint64 {
 }
 
 func (c *Codegen) align(t ast.Type) uint64 {
-	if s, ok := t.(ast.StructType); ok {
+	if s, ok := t.(ast.StructType); ok && !isInterface(t) {
 		return c.layoutOf(s).align
 	}
 
@@ -129,7 +139,7 @@ func (c *Codegen) abi(t ast.Type) ir.Type {
 		return nil
 	}
 
-	if s, ok := t.(ast.StructType); ok {
+	if s, ok := t.(ast.StructType); ok && !isInterface(t) {
 		return c.layoutOf(s).aggregate
 	}
 
@@ -172,7 +182,7 @@ func (c *Codegen) zeroFill(t ast.Type, address ir.Value) {
 		return
 	}
 
-	if isArray(t) {
+	if isArray(t) || isEnum(t) {
 		c.b.Call(ir.Long, ir.Global{Name: "memset"}, []ir.Arg{
 			{Type: ir.Long, Value: address}, {Type: ir.Word, Value: ir.Int(0)}, {Type: ir.Long, Value: ir.Int(int64(c.size(t)))},
 		}, ir.NotVariadic)
@@ -186,7 +196,7 @@ func (c *Codegen) zeroFill(t ast.Type, address ir.Value) {
 	}
 
 	l := c.layoutOf(s)
-	for _, field := range c.structs[s.Name].Fields {
+	for _, field := range c.structs[s.Key()].Fields {
 		c.zeroFill(field.Type, c.offset(address, l.offsets[field.Name.Value]))
 	}
 }
@@ -208,7 +218,7 @@ func (c *Codegen) structLiteral(literal *ast.StructLiteral) operand {
 		given[field.Name.Value] = true
 	}
 
-	for _, field := range c.structs[literal.Type.Name].Fields {
+	for _, field := range c.structs[literal.Type.Key()].Fields {
 		if !given[field.Name.Value] {
 			c.zeroFill(field.Type, c.offset(address, l.offsets[field.Name.Value]))
 		}
@@ -241,4 +251,28 @@ func (c *Codegen) fieldAddress(field *ast.Field) (ir.Value, ast.Type) {
 	name := field.Member.(*ast.IdentifierLiteral).Value
 
 	return c.offset(base.value, l.offsets[name]), l.fields[name]
+}
+
+// aggregateName turns a struct key (`std.list.List<i32>`) into a QBE type
+// name.
+func (c *Codegen) aggregateName(key string) string {
+	var sb strings.Builder
+	for _, r := range key {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '_':
+			sb.WriteRune(r)
+		case r == '*':
+			sb.WriteString("_p")
+		case r == '<':
+			sb.WriteString("_L")
+		case r == '>':
+			sb.WriteString("_J")
+		default:
+			sb.WriteRune('_')
+		}
+	}
+	if c.ShortSymbols {
+		return mangling.Shorten(sb.String())
+	}
+	return sb.String()
 }

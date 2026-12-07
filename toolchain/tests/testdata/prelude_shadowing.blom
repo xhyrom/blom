@@ -1,0 +1,18 @@
+import std/io::*;
+
+enum Result { Ok, Failed }
+
+fun Some(x: i32) -> i32 {
+    return x * 2;
+}
+
+fun @public main() {
+    val r = Result::Ok;
+    match r {
+        Ok => println("ok"),
+        Failed => println("failed"),
+    }
+    println("{Some(4)}");
+    val o: Option<i32> = Option<i32>::Some(1);
+    println("{o.unwrap()}");
+}

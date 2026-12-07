@@ -63,7 +63,10 @@ type ForIn struct {
 	Value    IdentifierLiteral
 	Iterable Node
 	Block    *Block
-	Loc      tokens.Location
+	// Lowered is set by the analyzer when the loop iterates a user type
+	// through its iter()/next() methods; it then replaces the loop.
+	Lowered Node
+	Loc     tokens.Location
 }
 
 func (f ForIn) Kind() NodeKind {

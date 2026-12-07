@@ -54,6 +54,9 @@ func children(node Node) []Node {
 	case *Assignment:
 		return []Node{n.Left, n.Right}
 	case *BinaryExpression:
+		if n.Resolved != nil {
+			return []Node{n.Resolved}
+		}
 		return []Node{n.Left, n.Right}
 	case *UnaryExpression:
 		return []Node{n.Operand}
@@ -68,11 +71,26 @@ func children(node Node) []Node {
 	case *Range:
 		return []Node{n.Low, n.High}
 	case *ForIn:
+		if n.Lowered != nil {
+			return []Node{n.Lowered}
+		}
 		return []Node{n.Iterable, n.Block}
 	case *InterpolatedString:
 		return n.Parts
 	case *ArrayLiteral:
 		return n.Elements
+	case *Match:
+		result := []Node{n.Value}
+		for _, arm := range n.Arms {
+			for _, pattern := range arm.Patterns {
+				result = append(result, patternLiterals(pattern)...)
+			}
+			if arm.Guard != nil {
+				result = append(result, arm.Guard)
+			}
+			result = append(result, arm.Body)
+		}
+		return result
 	case *FormatArgument:
 		return []Node{n.Value}
 	case *Field:
@@ -82,6 +100,9 @@ func children(node Node) []Node {
 	case *MethodCall:
 		if n.Resolved != nil {
 			return []Node{n.Resolved}
+		}
+		if n.Dynamic != nil || n.Builtin != "" {
+			return append([]Node{n.Callee.(*Field).Base}, n.Args...)
 		}
 		return append([]Node{n.Callee}, n.Args...)
 	case *StructLiteral:
@@ -102,4 +123,15 @@ func children(node Node) []Node {
 	}
 
 	return nil
+}
+
+func patternLiterals(pattern *Pattern) []Node {
+	var result []Node
+	if pattern.Literal != nil {
+		result = append(result, pattern.Literal)
+	}
+	for _, field := range pattern.Fields {
+		result = append(result, patternLiterals(field)...)
+	}
+	return result
 }

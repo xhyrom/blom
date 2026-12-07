@@ -10,6 +10,9 @@ import (
 )
 
 type Codegen struct {
+	// ShortSymbols shortens long aggregate type names, for qbe before 1.3
+	ShortSymbols bool
+
 	module    *ir.Module
 	functions map[string]*ast.FunctionDeclaration // by symbol name
 	structs   map[string]*ast.StructDeclaration   // by qualified name
@@ -21,6 +24,9 @@ type Codegen struct {
 
 	// heap buffers of interpolated strings, freed after the call using them
 	temporaries []ir.Value
+
+	vtables       []*ast.Vtable
+	vtableGlobals map[*ast.Vtable]ir.Global
 
 	// state of the function being compiled
 	function *ast.FunctionDeclaration
@@ -49,10 +55,16 @@ func New() *Codegen {
 		strings:   make(map[string]ir.Global),
 		views:     make(map[string]bool),
 		runtime:   make(map[string]bool),
+
+		vtableGlobals: make(map[*ast.Vtable]ir.Global),
 	}
 }
 
 func (c *Codegen) Generate(program *ast.Program) {
+	interfaceNames = program.Interfaces
+	enumNames = make(map[string]bool)
+	c.vtables = program.Vtables
+
 	for _, node := range program.Body {
 		switch node := node.(type) {
 		case *ast.FunctionDeclaration:
@@ -62,6 +74,9 @@ func (c *Codegen) Generate(program *ast.Program) {
 			}
 		case *ast.StructDeclaration:
 			c.structs[node.Path.Dotify()] = node
+			if node.IsEnum() {
+				enumNames[node.Path.Dotify()] = true
+			}
 		}
 	}
 

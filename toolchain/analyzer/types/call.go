@@ -23,6 +23,17 @@ func (a *TypeAnalyzer) analyzeCall(call ast.Call) ast.Type {
 func (a *TypeAnalyzer) analyzeFunctionCall(call *ast.FunctionCall) ast.Type {
 	name := call.Path.Dotify()
 
+	// an enum variant: Shape::Circle(1.0), Some(5)
+	if call.Variant != nil {
+		return call.Variant.Type
+	}
+	if len(a.FunctionManager.GetAll(name)) == 0 && len(a.Templates.functions[call.Path.Plain()]) == 0 {
+		if ref, t, ok := a.constructVariant(call, call.Path, call.Args); ok {
+			call.Variant = ref
+			return t
+		}
+	}
+
 	argTypes := make([]ast.Type, 0)
 	for _, arg := range call.Args {
 		// interpolated strings may appear here: they live until the call ends
@@ -30,6 +41,10 @@ func (a *TypeAnalyzer) analyzeFunctionCall(call *ast.FunctionCall) ast.Type {
 			a.temporaries[interpolated] = true
 		}
 		argTypes = append(argTypes, a.analyzeExpression(arg))
+	}
+
+	if len(a.FunctionManager.GetAll(name)) == 0 && a.resolveGenericCall(call, argTypes) {
+		name = call.Path.Dotify()
 	}
 
 	function, exists := a.FunctionManager.Get(name, argTypes)
@@ -95,6 +110,7 @@ func (a *TypeAnalyzer) analyzeFunctionCall(call *ast.FunctionCall) ast.Type {
 					argTypes[i],
 				),
 				true,
+				a.conversionHints(argTypes[i], param.Type)...,
 			)
 		}
 	}

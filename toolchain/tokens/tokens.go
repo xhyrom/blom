@@ -86,6 +86,10 @@ const (
 	Struct
 	SizeOf
 	In
+	Interface
+	Enum
+	Match
+	FatArrow
 )
 
 var tokens = []string{
@@ -157,24 +161,31 @@ var tokens = []string{
 	Struct:                  "struct",
 	SizeOf:                  "sizeof",
 	In:                      "in",
+	Interface:               "interface",
+	Enum:                    "enum",
+	Match:                   "match",
+	FatArrow:                "=>",
 }
 
 var reserved = []string{
-	If:       "if",
-	Else:     "else",
-	For:      "for",
-	While:    "while",
-	Fun:      "fun",
-	Return:   "return",
-	Val:      "val",
-	Var:      "var",
-	Import:   "import",
-	Break:    "break",
-	Continue: "continue",
-	As:       "as",
-	Struct:   "struct",
-	SizeOf:   "sizeof",
-	In:       "in",
+	If:        "if",
+	Else:      "else",
+	For:       "for",
+	While:     "while",
+	Fun:       "fun",
+	Return:    "return",
+	Val:       "val",
+	Var:       "var",
+	Import:    "import",
+	Break:     "break",
+	Continue:  "continue",
+	As:        "as",
+	Struct:    "struct",
+	SizeOf:    "sizeof",
+	In:        "in",
+	Interface: "interface",
+	Enum:      "enum",
+	Match:     "match",
 	// word spellings of && and ||
 	And: "and",
 	Or:  "or",

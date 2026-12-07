@@ -72,7 +72,7 @@ Flags:
   -o <file>        output file (build: defaults to the source name; ir/asm: stdout)
   -I <dir>         add a directory to the module search path (repeatable)
   -std <dir>       standard library directory (default: $BLOM_STD or auto-detected)
-  -target <name>   QBE target: amd64_sysv, amd64_apple, arm64, arm64_apple, rv64
+  -target <name>   QBE target: amd64_sysv, amd64_apple, amd64_win, arm64, arm64_apple, rv64
 
 Environment:
   BLOM_STD   standard library directory

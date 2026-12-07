@@ -1,0 +1,82 @@
+import std/io::*;
+import std/mem;
+// expect-exit: 134
+import std/collections::List;
+
+interface Shape {
+    fun area() -> f64;
+    fun name() -> string;
+    fun scale(factor: f64);
+}
+
+struct Circle : Shape { radius: f64 }
+struct Square : Shape { side: f64 }
+
+fun Circle::area(self: Circle) -> f64 {
+    return 3.0 * self.radius * self.radius;
+}
+
+fun Circle::name(self: Circle) -> string {
+    return "circle";
+}
+
+fun Circle::scale(self: Circle*, factor: f64) {
+    self.radius *= factor;
+}
+
+fun Square::area(self: Square*) -> f64 {
+    return self.side * self.side;
+}
+
+fun Square::name(self: Square) -> string {
+    return "square";
+}
+
+fun Square::scale(self: Square*, factor: f64) {
+    self.side *= factor;
+}
+
+fun describe(shape: Shape) {
+    println("{shape.name()}: {shape.area()}");
+}
+
+// generic code works with interface values too
+fun largest<T : Shape>(shapes: []T) -> f64 {
+    var best = 0.0;
+    for shape in shapes {
+        if shape.area() > best {
+            best = shape.area();
+        }
+    }
+    return best;
+}
+
+fun @public main() {
+    var circle = Circle { radius: 1.0 };
+    var shape: Shape = &circle;
+    describe(shape);
+
+    // calls go to the struct itself
+    shape.scale(2.0);
+    println("radius is now {circle.radius}");
+
+    var shapes = List<Shape>::new();
+    shapes.push(&circle);
+    shapes.push(mem::boxed(Square { side: 3.0 }));
+    shapes.push(mem::boxed(Circle { radius: 0.5 }));
+
+    var total = 0.0;
+    for s in shapes {
+        total += s.area();
+    }
+    println("{shapes.len()} shapes, total area {total}, largest {largest(shapes.as_slice())}");
+
+    for s in shapes {
+        s.scale(0.5);
+        describe(s);
+    }
+
+    var empty: Shape;
+    println("about to call through an empty value");
+    empty.area();
+}

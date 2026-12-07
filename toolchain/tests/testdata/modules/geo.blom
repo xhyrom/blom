@@ -1,0 +1,19 @@
+interface @public Named {
+    fun name() -> string;
+}
+
+enum @public Shape : Named {
+    Circle(f64),
+    Square(f64),
+}
+
+fun @public Shape::name(self: Shape) -> string {
+    return match self {
+        Circle(_) => "circle",
+        Square(_) => "square",
+    };
+}
+
+fun @public unit() -> Shape {
+    return Shape::Square(1.0);
+}

@@ -10,7 +10,9 @@ type Call interface {
 type FunctionCall struct {
 	Path Path
 	Args []Node
-	Loc  tokens.Location
+	// Variant is set when the call constructs an enum variant.
+	Variant *VariantRef
+	Loc     tokens.Location
 }
 
 func (f FunctionCall) Kind() NodeKind {
@@ -32,7 +34,17 @@ type MethodCall struct {
 	// Builtin names a method the compiler provides itself (`len` on
 	// strings); Resolved is nil then.
 	Builtin string
+	// Dynamic is set for a call on an interface value, dispatched through
+	// its vtable.
+	Dynamic *DynamicCall
 	Loc     tokens.Location
+}
+
+// DynamicCall describes a method called through an interface value.
+type DynamicCall struct {
+	Slot   int // the method's index in the interface (and vtable)
+	Params []Type
+	Return Type
 }
 
 func (m MethodCall) Kind() NodeKind {

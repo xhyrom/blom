@@ -15,6 +15,15 @@ type FunctionDeclaration struct {
 	Variadic bool
 	Return   Type
 
+	// TypeParams names the type parameters of a generic function: those of
+	// its owner struct first (`T` in `fun List<T>::push`), then its own
+	// (`fun max<T>`). Instances have none.
+	TypeParams  []string
+	OwnerParams int
+	// Bounds holds the interface each type parameter must implement
+	// (`<T : Comparable<T>>`), nil where there is none.
+	Bounds []Type
+
 	Loc tokens.Location
 }
 
@@ -28,6 +37,11 @@ func (f FunctionDeclaration) Location() tokens.Location {
 
 func (f FunctionDeclaration) Name() IdentifierLiteral {
 	return f.Path.Last()
+}
+
+// IsGeneric reports whether the declaration is a template.
+func (f FunctionDeclaration) IsGeneric() bool {
+	return len(f.TypeParams) > 0
 }
 
 func (f FunctionDeclaration) HasAnnotation(ty AnnotationType) bool {

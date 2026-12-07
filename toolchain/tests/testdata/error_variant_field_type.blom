@@ -1,0 +1,6 @@
+// expect-error: is declared as 'std::option::Option<i32>', but assigned a value of type 'std::option::Option<string>'
+enum Shape { Circle(f64), Rect(f64, f64), Empty }
+
+fun @public main() {
+    val o: Option<i32> = Some("x");
+}

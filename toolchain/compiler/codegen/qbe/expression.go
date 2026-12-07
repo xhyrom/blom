@@ -46,6 +46,9 @@ func (c *Codegen) expr(node ast.Node, hint ast.Type) operand {
 	case *ast.ArrayLiteral:
 		return c.arrayLiteral(node, hint)
 	case *ast.IdentifierLiteral:
+		if node.Variant != nil {
+			return c.variant(node.Variant, nil)
+		}
 		variable := c.lookup(node.Value, node)
 		return operand{value: c.load(variable.typ, variable.slot), typ: variable.typ}
 	case *ast.GroupedExpression:
@@ -68,11 +71,23 @@ func (c *Codegen) expr(node ast.Node, hint ast.Type) operand {
 		if node.Builtin != "" {
 			return c.builtinMethod(node)
 		}
+		if node.Dynamic != nil {
+			return c.dynamicCall(node)
+		}
 		return c.call(node.Resolved)
 	case *ast.SizeOf:
 		return operand{value: ir.Int(int64(c.size(node.Type))), typ: ast.UnsignedInt64}
 	case *ast.FunctionCall:
+		if node.Variant != nil {
+			return c.variant(node.Variant, node.Args)
+		}
 		return c.call(node)
+	case *ast.Path:
+		if node.Variant != nil {
+			return c.variant(node.Variant, nil)
+		}
+	case *ast.Match:
+		return c.match(node)
 	case *ast.InfixCall:
 		if node.FunctionCall != nil {
 			return c.call(node.FunctionCall)
@@ -217,6 +232,10 @@ func isComparison(operator tokens.TokenKind) bool {
 }
 
 func (c *Codegen) binary(node *ast.BinaryExpression, hint ast.Type) operand {
+	if node.Resolved != nil {
+		return c.expr(node.Resolved, hint)
+	}
+
 	operator := node.Operator
 
 	if operator == tokens.And || operator == tokens.Or {
@@ -242,11 +261,18 @@ func (c *Codegen) binary(node *ast.BinaryExpression, hint ast.Type) operand {
 	}
 
 	if left.typ == ast.String && right.typ == ast.String {
-		equal := c.stringEqual(left.value, right.value)
-		if operator == tokens.NotEquals {
-			equal = c.b.Compare(ir.Word, ir.Eq, equal, ir.Int(0))
+		switch operator {
+		case tokens.Equals, tokens.NotEquals:
+			equal := c.stringEqual(left.value, right.value)
+			if operator == tokens.NotEquals {
+				equal = c.b.Compare(ir.Word, ir.Eq, equal, ir.Int(0))
+			}
+			return operand{value: equal, typ: ast.Boolean}
+		default:
+			// order by the sign of the byte-wise comparison
+			order := c.stringCompare(left.value, right.value)
+			return operand{value: c.b.Compare(ir.Word, comparison(operator, ast.Int32), order, ir.Int(0)), typ: ast.Boolean}
 		}
-		return operand{value: equal, typ: ast.Boolean}
 	}
 
 	return c.arithmetic(operator, left, right, node)

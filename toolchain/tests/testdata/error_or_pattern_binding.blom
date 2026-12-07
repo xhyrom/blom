@@ -1,0 +1,6 @@
+// expect-error: Patterns separated by '|' can't bind names
+enum Shape { Circle(f64), Rect(f64, f64), Empty }
+
+fun @public main() {
+    match Shape::Empty { Circle(r) | Rect(r, _) => {} _ => {} }
+}

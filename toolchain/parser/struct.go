@@ -22,7 +22,33 @@ func (p *Parser) parseStruct() *ast.StructDeclaration {
 
 	name := p.Consume()
 
+	var typeParams []string
+	var bounds []ast.Type
+	if p.Current().Kind == tokens.LessThan {
+		typeParams, bounds = p.parseTypeParams()
+		if !hasBounds(bounds) {
+			bounds = nil
+		}
+	}
+
+	// the interfaces it implements: `struct Version : Comparable<Version>`
+	var implements []ast.Type
+	if p.Current().Kind == tokens.Colon {
+		p.Consume()
+		for {
+			implemented, _ := p.parseType()
+			implements = append(implements, implemented)
+			if p.Current().Kind != tokens.Comma {
+				break
+			}
+			p.Consume()
+		}
+	}
+
 	declaration := &ast.StructDeclaration{
+		TypeParams: typeParams,
+		Bounds:     bounds,
+		Implements: implements,
 		Path: ast.Path{
 			Segments: []ast.IdentifierLiteral{{Value: name.Value, Loc: name.Location}},
 			Loc:      name.Location,
@@ -88,7 +114,7 @@ func (p *Parser) parseStructLiteral(name ast.Node) ast.Node {
 	}
 
 	literal := &ast.StructLiteral{
-		Type: ast.StructType{Name: path.Dotify()},
+		Type: ast.StructType{Name: path.Plain(), Args: ast.InternTypeArgs(path.Last().TypeArgs)},
 		Loc:  path.Segments[0].Loc,
 	}
 

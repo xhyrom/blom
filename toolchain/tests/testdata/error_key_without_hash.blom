@@ -1,0 +1,10 @@
+// expect-error: 'Color' doesn't implement 'Hashable', which 'K' of 'std::collections::map::Map' requires
+import std/collections::Map;
+
+struct Color { r: u8, g: u8, b: u8 }
+
+fun @public main() {
+    var names = Map<Color, i32>::new();
+    val red = Color { r: 255 };
+    names.insert(red, 1);
+}

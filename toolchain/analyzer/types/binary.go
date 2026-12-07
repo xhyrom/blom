@@ -8,8 +8,22 @@ import (
 )
 
 func (a *TypeAnalyzer) analyzeBinaryExpression(expression *ast.BinaryExpression) ast.Type {
+	if expression.Resolved != nil {
+		return a.analyzeExpression(expression.Resolved)
+	}
+
 	left := a.analyzeExpression(expression.Left)
 	right := a.analyzeExpression(expression.Right)
+
+	if resolved, ok := a.unitEnumEquality(expression, left, right); ok {
+		expression.Resolved = resolved
+		return a.analyzeExpression(resolved)
+	}
+
+	if resolved, ok := a.operatorMethod(expression, left, right); ok {
+		expression.Resolved = resolved
+		return a.analyzeExpression(resolved)
+	}
 
 	return a.binaryResult(expression, expression.Operator, expression.Left, left, expression.Right, right)
 }
@@ -21,8 +35,13 @@ func (a *TypeAnalyzer) binaryResult(at ast.Node, operator tokens.TokenKind, left
 	}
 
 	if left == ast.String || right == ast.String {
-		// strings compare by content and support nothing else
-		if left != right || (operator != tokens.Equals && operator != tokens.NotEquals) {
+		// strings compare by content (and order byte by byte); nothing else
+		switch operator {
+		case tokens.Equals, tokens.NotEquals, tokens.LessThan, tokens.LessThanOrEqual, tokens.GreaterThan, tokens.GreaterThanOrEqual:
+		default:
+			a.mismatch(at, operator, left, right)
+		}
+		if left != right {
 			a.mismatch(at, operator, left, right)
 		}
 		return ast.Boolean
@@ -93,4 +112,51 @@ func (a *TypeAnalyzer) mismatch(at ast.Node, operator tokens.TokenKind, left ast
 
 func isIntegral(t ast.Type) bool {
 	return t.IsInteger() && !t.IsPointer() || t == ast.Char
+}
+
+// operatorMethod maps comparisons of structs to methods: `==` and `!=` call
+// `equals(self, other) -> bool`, `<` `<=` `>` `>=` compare the result of
+// `compare(self, other) -> i32` with zero.
+func (a *TypeAnalyzer) operatorMethod(expression *ast.BinaryExpression, left ast.Type, right ast.Type) (ast.Node, bool) {
+	if _, ok := left.(ast.StructType); !ok || !left.Equal(right) {
+		return nil, false
+	}
+
+	method := ""
+	switch expression.Operator {
+	case tokens.Equals, tokens.NotEquals:
+		method = "equals"
+	case tokens.LessThan, tokens.LessThanOrEqual, tokens.GreaterThan, tokens.GreaterThanOrEqual:
+		method = "compare"
+	default:
+		return nil, false
+	}
+
+	if len(a.methodsOf(left, method)) == 0 {
+		dbg := debug.NewSourceLocationFromNode(a.Source, expression)
+		dbg.ThrowError(
+			fmt.Sprintf("Operator '%s' on '%s' needs a method '%s'", expression.Operator, left, method),
+			true,
+			debug.NewHint(map[string]string{
+				"equals":  fmt.Sprintf("Declare 'fun %s::equals(self: %s, other: %s) -> bool'", localTypeName(left), localTypeName(left), localTypeName(left)),
+				"compare": fmt.Sprintf("Declare 'fun %s::compare(self: %s, other: %s) -> i32' (negative, zero or positive)", localTypeName(left), localTypeName(left), localTypeName(left)),
+			}[method], ""),
+		)
+	}
+
+	loc := expression.Loc
+	call := &ast.MethodCall{
+		Callee: &ast.Field{Base: expression.Left, Member: &ast.IdentifierLiteral{Value: method, Loc: loc}, Loc: loc},
+		Args:   []ast.Node{expression.Right},
+		Loc:    loc,
+	}
+
+	switch expression.Operator {
+	case tokens.Equals:
+		return call, true
+	case tokens.NotEquals:
+		return &ast.UnaryExpression{Operator: tokens.Not, Operand: call, Loc: loc}, true
+	}
+
+	return &ast.BinaryExpression{Left: call, Operator: expression.Operator, Right: &ast.IntLiteral{Value: 0, Loc: loc}, Loc: loc}, true
 }

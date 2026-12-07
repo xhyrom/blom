@@ -16,6 +16,9 @@ type Options struct {
 	// SearchPaths are extra directories searched for imported modules after
 	// the directory of the importing file.
 	SearchPaths []string
+	// ShortSymbols keeps every name within 80 bytes, for qbe releases
+	// before 1.3.
+	ShortSymbols bool
 }
 
 type Compiler struct {
@@ -46,11 +49,11 @@ func (c *Compiler) Compile(program *ast.Program) (string, error) {
 	analyzer := analyzer.New(c.sourceFile, program)
 	analyzer.Analyze()
 
-	mangler := mangling.NewASTMangler()
+	mangler := mangling.NewASTMangler(c.options.ShortSymbols)
 	mangler.Mangle(program, analyzer.GetAnalysisContext())
 
 	demangler := mangling.NewNativeDemangler()
 	demangler.Demangle(program, analyzer.GetAnalysisContext())
 
-	return c.codegen.Generate(program), nil
+	return c.codegen.Generate(program, c.options.ShortSymbols), nil
 }

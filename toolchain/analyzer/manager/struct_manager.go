@@ -23,7 +23,7 @@ func (m *StructManager) Register(declaration *ast.StructDeclaration) {
 }
 
 func (m *StructManager) Get(t ast.StructType) (*ast.StructDeclaration, bool) {
-	declaration, ok := m.structs[t.Name]
+	declaration, ok := m.structs[t.Key()]
 	return declaration, ok
 }
 
@@ -62,7 +62,7 @@ func Receiver(t ast.Type) ast.Type {
 
 func methodKey(receiver ast.Type, name string) string {
 	if s, ok := receiver.(ast.StructType); ok {
-		return s.Name + "#" + name
+		return s.Key() + "#" + name
 	}
 
 	return receiver.String() + "#" + name

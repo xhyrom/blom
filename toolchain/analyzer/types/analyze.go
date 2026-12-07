@@ -5,6 +5,7 @@ import (
 	"blom/ast"
 	"blom/debug"
 	"blom/scope"
+	"fmt"
 	"math"
 )
 
@@ -14,13 +15,18 @@ type TypeAnalyzer struct {
 	Scopes          *scope.Scopes[*Variable]
 	FunctionManager *manager.FunctionManager
 	StructManager   *manager.StructManager
+	Templates       *Templates
 	Context         *AnalysisContext
 
 	currentFunction *ast.FunctionDeclaration
 	loopDepth       int
+	currentNode     ast.Node
 	// interpolated strings used as call arguments, the only place they may
 	// appear
 	temporaries map[*ast.InterpolatedString]bool
+	interfaces  map[string]*ast.InterfaceDeclaration
+	// variant constructors whose type arguments the context decides
+	openVariants map[*ast.VariantRef]openVariant
 }
 
 type Variable struct {
@@ -28,30 +34,70 @@ type Variable struct {
 	Mutable bool
 }
 
-func New(file string, program *ast.Program, functionManager *manager.FunctionManager, structManager *manager.StructManager) *TypeAnalyzer {
+func New(file string, program *ast.Program, functionManager *manager.FunctionManager, structManager *manager.StructManager, templates *Templates) *TypeAnalyzer {
 	return &TypeAnalyzer{
 		Source:          file,
 		Program:         program,
 		Scopes:          scope.NewScopes[*Variable](),
 		FunctionManager: functionManager,
 		StructManager:   structManager,
+		Templates:       templates,
 		Context:         NewAnalysisContext(),
 		temporaries:     make(map[*ast.InterpolatedString]bool),
+		interfaces:      builtinInterfaces(),
+		openVariants:    make(map[*ast.VariantRef]openVariant),
 	}
 }
 
 func (a *TypeAnalyzer) Analyze() {
-	for _, node := range a.Program.Body {
-		a.analyzeStatement(node)
+	a.registerInterfaces()
+
+	// instances of generics are appended while analyzing; they are
+	// analyzed in turn
+	for i := 0; i < len(a.Program.Body); i++ {
+		a.analyzeStatement(a.Program.Body[i])
 	}
+	a.checkOpenVariants()
+
+	a.Program.Interfaces = make(map[string]bool, len(a.interfaces))
+	for name := range a.interfaces {
+		a.Program.Interfaces[name] = true
+	}
+
+	// templates themselves are not compiled
+	body := a.Program.Body[:0]
+	for _, node := range a.Program.Body {
+		switch node := node.(type) {
+		case *ast.FunctionDeclaration:
+			if node.IsGeneric() {
+				continue
+			}
+		case *ast.StructDeclaration:
+			if node.IsGeneric() {
+				continue
+			}
+		case *ast.InterfaceDeclaration:
+			continue
+		}
+		body = append(body, node)
+	}
+	a.Program.Body = body
 }
 
 func (a *TypeAnalyzer) analyzeStatement(statement ast.Node) (ast.Type, bool) {
 	switch statement := statement.(type) {
 	case *ast.FunctionDeclaration:
-		a.analyzeFunctionDeclaration(statement)
+		if !statement.IsGeneric() {
+			defer a.enterInstance(statement)()
+			a.analyzeFunctionDeclaration(statement)
+		}
 	case *ast.StructDeclaration:
-		a.analyzeStructDeclaration(statement)
+		if !statement.IsGeneric() {
+			defer a.enterInstance(statement)()
+			a.analyzeStructDeclaration(statement)
+		}
+	case *ast.InterfaceDeclaration:
+		// checked where structs implement it
 	case *ast.VariableDeclaration:
 		a.analyzeVariableDeclarationStatement(statement)
 	case *ast.WhileLoop:
@@ -64,6 +110,8 @@ func (a *TypeAnalyzer) analyzeStatement(statement ast.Node) (ast.Type, bool) {
 		a.analyzeForIn(statement)
 	case *ast.FunctionCall, *ast.MethodCall, *ast.InfixCall:
 		a.analyzeCall(statement.(ast.Call))
+	case *ast.Match:
+		a.analyzeMatch(statement)
 	default:
 		if statement.Kind() != ast.IfNode && statement.Kind() != ast.AssignmentNode && statement.Kind() != ast.BlockNode {
 			dbg := debug.NewSourceLocationAt(a.Source, statement.Location())
@@ -135,6 +183,15 @@ func (a *TypeAnalyzer) analyzeExpression(expression ast.Node) ast.Type {
 		return a.analyzeArrayLiteral(expression.(*ast.ArrayLiteral))
 	case *ast.Slice:
 		return a.analyzeSlice(expression.(*ast.Slice))
+	case *ast.Match:
+		return a.analyzeMatch(expression.(*ast.Match))
+	case *ast.Path:
+		path := expression.(*ast.Path)
+		if t, ok := a.analyzeVariantValue(path, *path, &path.Variant); ok {
+			return t
+		}
+		dbg := debug.NewSourceLocationFromNode(a.Source, path)
+		dbg.ThrowError(fmt.Sprintf("Unknown value '%s'", displayName(path.Plain())), true)
 	case *ast.SizeOf:
 		sizeOf := expression.(*ast.SizeOf)
 		a.validateType(sizeOf.Type, sizeOf)

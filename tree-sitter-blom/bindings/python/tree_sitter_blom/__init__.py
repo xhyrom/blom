@@ -1,4 +1,4 @@
-"""A programming language built in Go, offering compilation with QBE, direct interpretation, and transpilation to multiple languages"""
+"""Tree-sitter grammar for Blom, a small statically typed language that compiles to native code through QBE"""
 
 from importlib.resources import files as _files
 

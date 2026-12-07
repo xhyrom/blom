@@ -1,0 +1,4 @@
+// expect-error: Module 'collections' has no item 'Vector'
+import std/collections::Vector;
+
+fun @public main() {}

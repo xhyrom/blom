@@ -27,12 +27,7 @@ func (p *Parser) parseFunction() *ast.FunctionDeclaration {
 	p.Consume()
 	p.collectAnnotations()
 
-	if p.Current().Kind != tokens.Identifier {
-		dbg := debug.NewSourceLocationFromToken(p.Source(), p.Previous())
-		dbg.ThrowError("Expected identifier", true, debug.NewHint("Did you forget to add a function name?", " <name>"))
-	}
-
-	path := p.parsePath(p.parseLiteral())
+	path, typeParams, bounds, ownerParams := p.parseFunctionName()
 
 	if p.Current().Kind != tokens.LeftParenthesis {
 		dbg := debug.NewSourceLocationFromToken(p.Source(), p.Previous())
@@ -41,8 +36,11 @@ func (p *Parser) parseFunction() *ast.FunctionDeclaration {
 	p.Consume()
 
 	fun := &ast.FunctionDeclaration{
-		Path: *path,
-		Loc:  path.Location(),
+		Path:        *path,
+		TypeParams:  typeParams,
+		Bounds:      bounds,
+		OwnerParams: ownerParams,
+		Loc:         path.Location(),
 	}
 
 	params := make([]ast.Argument, 0)

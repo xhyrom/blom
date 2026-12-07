@@ -1,0 +1,14 @@
+// expect-error: 'Square' declares 'Shape' but has no method 'name'
+// expect-error: Add fun Square::name(self: Square) -> string
+interface Shape {
+    fun area() -> f64;
+    fun name() -> string;
+}
+
+struct Square : Shape { side: f64 }
+
+fun Square::area(self: Square) -> f64 {
+    return self.side * self.side;
+}
+
+fun @public main() {}

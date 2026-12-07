@@ -1,0 +1,104 @@
+import std/io::*;
+import std/collections::List;
+
+enum Tree<T> {
+    Leaf(T),
+    Node(Tree<T>*, Tree<T>*),
+}
+
+fun sum(tree: Tree<i32>*) -> i32 {
+    return match *tree {
+        Leaf(value) => value,
+        Node(left, right) => sum(left) + sum(right),
+    };
+}
+
+struct Point { x: i32, y: i32 }
+
+enum Event {
+    Click(Point),
+    Key(char, bool),
+    Text(string),
+    Quit,
+}
+
+fun describe(event: Event) {
+    match event {
+        Click(p) if p.x < 0 => println("click outside"),
+        Click(p) => println("click at {p.x},{p.y}"),
+        Key(c, true) => println("shift+{c}"),
+        Key(c, false) => println("{c}"),
+        Text("hello") => println("greeting"),
+        Text(t) => println("text {t}"),
+        Quit => println("quit"),
+    }
+}
+
+fun half(n: i32) -> Option<i32> {
+    return match n % 2 {
+        0 => Some(n / 2),
+        _ => None,
+    };
+}
+
+fun maybe(o: Option<i64>) -> i64 {
+    return o.unwrap_or(0);
+}
+
+fun @public main() {
+    var a = Tree<i32>::Leaf(1);
+    var b = Tree<i32>::Leaf(2);
+    var c = Tree<i32>::Leaf(3);
+    var ab = Tree<i32>::Node(&a, &b);
+    val root = Tree<i32>::Node(&ab, &c);
+    println("sum {sum(&root)}");
+
+    describe(Event::Click(Point { x: 1, y: 2 }));
+    describe(Event::Click(Point { x: -1, y: 2 }));
+    describe(Event::Key('a', true));
+    describe(Event::Key('b', false));
+    describe(Event::Text("hello"));
+    describe(Event::Text("bye"));
+    describe(Event::Quit);
+
+    // nested
+    val nested: Option<Option<i32>> = Some(Some(4));
+    match nested {
+        Some(Some(x)) => println("inner {x}"),
+        Some(None) => println("empty inner"),
+        None => println("nothing"),
+    }
+
+    // context decides the type arguments
+    var o: Option<i64> = Some(5);
+    println("{maybe(o)} {maybe(None)} {maybe(Some(9))}");
+    var zero: Option<string>;
+    println("{zero.is_none()}");
+
+    var halves = List<Option<i32>>::new();
+    for i in 0..5 {
+        halves.push(half(i));
+    }
+    for h in halves {
+        match h {
+            Some(x) => print("{x} "),
+            None => print("- "),
+        }
+    }
+    println("");
+
+    val flag = true;
+    match flag {
+        true => println("yes"),
+        false => println("no"),
+    }
+
+    val word = "b";
+    val n = match word { "a" => 1, "b" => 2, _ => 0 };
+    println("{n}");
+
+    val r: Result<i32, string> = Err("bad");
+    println("{r.is_err()} {r.ok().is_none()} {r.err().unwrap()}");
+    val e = Option<i32>::None;
+    println("{e.unwrap_or(3)}");
+}

@@ -105,6 +105,13 @@ func (p *Parser) parseStatement() ast.Node {
 		return p.parseFunction()
 	case tokens.Struct:
 		return p.parseStruct()
+	case tokens.Interface:
+		return p.parseInterface()
+	case tokens.Enum:
+		return p.parseEnum()
+	case tokens.Match:
+		// a match statement needs no semicolon, like if
+		return p.parseMatch()
 	case tokens.Return:
 		statement = p.parseReturn()
 	case tokens.If:
@@ -152,7 +159,7 @@ func (p *Parser) parseExpressionWithPrecedence(precedence tokens.Precedence) ast
 	switch p.Current().Kind {
 	case tokens.Identifier:
 		left = p.parseLiteral()
-		if p.Current().Kind == tokens.DoubleColon {
+		if p.Current().Kind == tokens.DoubleColon || p.typeArgsAhead() {
 			left = p.parsePath(left)
 		}
 		if p.atStructLiteral() {
@@ -164,6 +171,8 @@ func (p *Parser) parseExpressionWithPrecedence(precedence tokens.Precedence) ast
 		left = p.parseSizeOf()
 	case tokens.LeftSquareBracket:
 		left = p.parseArrayLiteral()
+	case tokens.Match:
+		left = p.parseMatch()
 	case tokens.LeftParenthesis:
 		left = p.parseGroupedExpression()
 	case tokens.If:

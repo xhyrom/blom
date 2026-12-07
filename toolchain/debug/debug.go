@@ -186,6 +186,23 @@ func (s *SourceLocation) throw(prefix string, msg string, top bool, hints ...*Hi
 	}
 
 	fmt.Fprintln(os.Stderr, "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
+
+	for i := len(contexts) - 1; i >= 0; i-- {
+		fmt.Fprintf(os.Stderr, "\x1b[34;1mNote\x1b[0m: %s\n", contexts[i])
+	}
+}
+
+// contexts describe what the compiler is doing (e.g. which generic
+// instance it is checking), printed after every message.
+var contexts []string
+
+// PushContext adds a note printed with every error until PopContext.
+func PushContext(note string) {
+	contexts = append(contexts, note)
+}
+
+func PopContext() {
+	contexts = contexts[:len(contexts)-1]
 }
 
 func LogError(msg string, hint *Hint) {

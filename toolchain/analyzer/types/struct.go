@@ -10,6 +10,22 @@ import (
 )
 
 func (a *TypeAnalyzer) analyzeStructDeclaration(declaration *ast.StructDeclaration) {
+	defer a.checkImplementations(declaration)
+
+	for _, variant := range declaration.Variants {
+		for _, field := range variant.Fields {
+			a.validateType(field, &variant.Name)
+			if field.Equal(declaration.Type()) {
+				dbg := debug.NewSourceLocationFromNode(a.Source, &variant.Name)
+				dbg.ThrowError(
+					fmt.Sprintf("Enum '%s' cannot contain itself", declaration.Type()),
+					true,
+					debug.NewHint("Store a pointer instead", "*"),
+				)
+			}
+		}
+	}
+
 	for _, field := range declaration.Fields {
 		a.validateType(field.Type, &field.Name)
 
@@ -34,7 +50,14 @@ func (a *TypeAnalyzer) validateType(t ast.Type, at ast.Node) {
 	case ast.SliceType:
 		a.validateType(t.Element, at)
 	case ast.StructType:
-		if _, ok := a.StructManager.Get(t); !ok {
+		for _, arg := range t.Args.List() {
+			a.validateType(arg, at)
+		}
+		if _, isInterface := a.interfaces[t.Name]; isInterface {
+			a.expectInterface(t, at)
+			return
+		}
+		if _, ok := a.lookupStruct(t, at); !ok {
 			dbg := debug.NewSourceLocationFromNode(a.Source, at)
 			dbg.ThrowError(fmt.Sprintf("Unknown type '%s'", t), true)
 		}
@@ -42,7 +65,7 @@ func (a *TypeAnalyzer) validateType(t ast.Type, at ast.Node) {
 }
 
 func (a *TypeAnalyzer) structOf(t ast.StructType, at ast.Node) *ast.StructDeclaration {
-	declaration, ok := a.StructManager.Get(t)
+	declaration, ok := a.lookupStruct(t, at)
 	if !ok {
 		dbg := debug.NewSourceLocationFromNode(a.Source, at)
 		dbg.ThrowError(fmt.Sprintf("Unknown type '%s'", t), true)
@@ -53,6 +76,14 @@ func (a *TypeAnalyzer) structOf(t ast.StructType, at ast.Node) *ast.StructDeclar
 
 func (a *TypeAnalyzer) analyzeStructLiteral(literal *ast.StructLiteral) ast.Type {
 	declaration := a.structOf(literal.Type, literal)
+	if declaration.IsEnum() {
+		dbg := debug.NewSourceLocationFromNode(a.Source, literal)
+		dbg.ThrowError(
+			fmt.Sprintf("'%s' is an enum: construct one of its variants", literal.Type),
+			true,
+			debug.NewHint("Its variants: "+variantNames(declaration), ""),
+		)
+	}
 
 	for _, field := range literal.Fields {
 		declared, _, exists := declaration.Field(field.Name.Value)
@@ -112,6 +143,9 @@ func (a *TypeAnalyzer) analyzeMethodCall(call *ast.MethodCall) ast.Type {
 	if call.Resolved != nil {
 		return a.analyzeFunctionCall(call.Resolved)
 	}
+	if call.Builtin == "variant" {
+		return ast.Int32
+	}
 
 	callee := call.Callee.(*ast.Field)
 	receiver := callee.Base
@@ -123,7 +157,14 @@ func (a *TypeAnalyzer) analyzeMethodCall(call *ast.MethodCall) ast.Type {
 		return builtin
 	}
 
+	if result, ok := a.dynamicCall(call, receiverType, name); ok {
+		return result
+	}
+
 	methods := a.StructManager.Methods(receiverType, name.Value)
+	if len(methods) == 0 {
+		methods = a.genericMethods(receiverType, name.Value, name)
+	}
 
 	if len(methods) == 0 {
 		if structType, ok := manager.Receiver(receiverType).(ast.StructType); ok {

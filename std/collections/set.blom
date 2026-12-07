@@ -1,0 +1,110 @@
+// A hash set.
+//
+//     import std/collections::Set;
+//
+//     var seen = Set<string>::new();
+//     if seen.insert("blom") { io::println("new!"); }
+//     io::println(seen.contains("blom"));
+//     for word in seen { ... }
+//     seen.free();
+//
+// Elements must be Hashable, like map keys. Iteration order is unspecified.
+
+import std/collections/map::{Map, MapIterator, Entry};
+
+struct @public Set<T : Hashable> {
+    items: Map<T, bool>,
+}
+
+fun @public Set<T>::new() -> Set<T> {
+    return Set<T> { items: Map<T, bool>::new() };
+}
+
+// from builds a set of the values in a slice (or array).
+fun @public Set<T>::from(values: []T) -> Set<T> {
+    var set = Set<T>::new();
+    for value in values {
+        set.insert(value);
+    }
+    return set;
+}
+
+fun @public Set<T>::len(self: Set<T>*) -> i64 {
+    return self.items.len();
+}
+
+fun @public Set<T>::is_empty(self: Set<T>*) -> bool {
+    return self.items.is_empty();
+}
+
+// insert adds value and reports whether it was new.
+fun @public Set<T>::insert(self: Set<T>*, value: T) -> bool {
+    return self.items.insert(value, true);
+}
+
+fun @public Set<T>::contains(self: Set<T>*, value: T) -> bool {
+    return self.items.contains(value);
+}
+
+fun @public Set<T>::remove(self: Set<T>*, value: T) -> bool {
+    return self.items.remove(value);
+}
+
+fun @public Set<T>::clear(self: Set<T>*) {
+    self.items.clear();
+}
+
+// union returns a new set with the elements of both.
+fun @public Set<T>::union(self: Set<T>*, other: Set<T>*) -> Set<T> {
+    var result = Set<T>::new();
+    for value in self {
+        result.insert(value);
+    }
+    for value in other {
+        result.insert(value);
+    }
+    return result;
+}
+
+// intersection returns a new set with the elements in both.
+fun @public Set<T>::intersection(self: Set<T>*, other: Set<T>*) -> Set<T> {
+    var result = Set<T>::new();
+    for value in self {
+        if other.contains(value) {
+            result.insert(value);
+        }
+    }
+    return result;
+}
+
+// difference returns a new set with the elements not in other.
+fun @public Set<T>::difference(self: Set<T>*, other: Set<T>*) -> Set<T> {
+    var result = Set<T>::new();
+    for value in self {
+        if !other.contains(value) {
+            result.insert(value);
+        }
+    }
+    return result;
+}
+
+fun @public Set<T>::free(self: Set<T>*) {
+    self.items.free();
+}
+
+fun @public Set<T>::iter(self: Set<T>*) -> SetIterator<T> {
+    return SetIterator<T> { entries: self.items.iter() };
+}
+
+struct @public SetIterator<T> {
+    entries: MapIterator<T, bool>,
+}
+
+fun @public SetIterator<T>::next(self: SetIterator<T>*, item: T*) -> bool {
+    var entry = Entry<T, bool> {};
+    if !self.entries.next(&entry) {
+        return false;
+    }
+    *item = entry.key;
+    return true;
+}
