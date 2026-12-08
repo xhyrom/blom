@@ -218,3 +218,73 @@ fun f() {
       (while_statement
         condition: (identifier)
         body: (block)))))
+
+================================================================================
+Defer call
+================================================================================
+
+fun f() {
+    defer cleanup();
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (defer_statement
+        body: (call_expression
+          function: (identifier)
+          arguments: (argument_list))))))
+
+================================================================================
+Defer infix call
+================================================================================
+
+fun f() {
+    defer 3 max 9;
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (defer_statement
+        body: (infix_call
+          left: (integer_literal)
+          function: (identifier)
+          right: (integer_literal))))))
+
+================================================================================
+Defer block
+================================================================================
+
+fun f() {
+    defer {
+        cleanup();
+        other();
+    }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (defer_statement
+        body: (block
+          (expression_statement
+            (call_expression
+              function: (identifier)
+              arguments: (argument_list)))
+          (expression_statement
+            (call_expression
+              function: (identifier)
+              arguments: (argument_list))))))))

@@ -156,6 +156,7 @@ module.exports = grammar({
         $.break_statement,
         $.continue_statement,
         $.return_statement,
+        $.defer_statement,
         $.block,
         $.expression_statement,
       ),
@@ -220,6 +221,15 @@ module.exports = grammar({
     continue_statement: (_) => seq("continue", ";"),
 
     return_statement: ($) => seq("return", optional($._expression), ";"),
+
+    defer_statement: ($) =>
+      seq(
+        "defer",
+        choice(
+          seq(field("body", choice($.call_expression, $.infix_call)), ";"),
+          field("body", $.block),
+        ),
+      ),
 
     expression_statement: ($) => seq($._expression, ";"),
 

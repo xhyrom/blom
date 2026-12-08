@@ -20,6 +20,7 @@ const (
 	VariableDeclarationNode
 	AssignmentNode
 	ReturnNode
+	DeferNode
 	BlockNode
 	IfNode
 	WhileLoopNode

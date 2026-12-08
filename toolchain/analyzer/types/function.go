@@ -48,6 +48,12 @@ func (a *TypeAnalyzer) analyzeFunctionDeclaration(function *ast.FunctionDeclarat
 }
 
 func (a *TypeAnalyzer) analyzeReturn(ret *ast.Return) {
+	if a.deferDepth > 0 {
+		dbg := debug.NewSourceLocationFromNode(a.Source, ret)
+		dbg.ThrowError("return statement cannot be used inside a deferred body", true)
+		return
+	}
+
 	function := a.currentFunction
 	if function == nil {
 		dbg := debug.NewSourceLocationFromNode(a.Source, ret)

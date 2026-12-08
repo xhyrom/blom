@@ -1,0 +1,8 @@
+fun @public main() {
+    while true {
+        defer {
+            continue;
+        }
+    }
+}
+// expect-error: 'continue' cannot escape a deferred body

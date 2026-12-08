@@ -1,0 +1,8 @@
+fun @public main() {
+    defer {
+        {
+            return;
+        }
+    }
+}
+// expect-error: return statement cannot be used inside a deferred body

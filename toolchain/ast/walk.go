@@ -19,6 +19,8 @@ func isNil(node Node) bool {
 		return true
 	case *Block:
 		return n == nil
+	case *Defer:
+		return n == nil
 	case *FunctionCall:
 		return n == nil
 	case *MethodCall:
@@ -41,6 +43,8 @@ func children(node Node) []Node {
 		return n.Body
 	case *Return:
 		return []Node{n.Value}
+	case *Defer:
+		return []Node{n.Body}
 	case *If:
 		result := []Node{n.Condition, n.Then}
 		if n.Else != nil {

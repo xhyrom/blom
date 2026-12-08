@@ -124,6 +124,10 @@
         "named": true
       },
       {
+        "type": "defer_statement",
+        "named": true
+      },
+      {
         "type": "expression_statement",
         "named": true
       },
@@ -575,6 +579,30 @@
     "type": "continue_statement",
     "named": true,
     "fields": {}
+  },
+  {
+    "type": "defer_statement",
+    "named": true,
+    "fields": {
+      "body": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "block",
+            "named": true
+          },
+          {
+            "type": "call_expression",
+            "named": true
+          },
+          {
+            "type": "infix_call",
+            "named": true
+          }
+        ]
+      }
+    }
   },
   {
     "type": "expression_statement",
@@ -1701,6 +1729,10 @@
   },
   {
     "type": "cstr",
+    "named": false
+  },
+  {
+    "type": "defer",
     "named": false
   },
   {

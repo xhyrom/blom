@@ -114,6 +114,8 @@ func (p *Parser) parseStatement() ast.Node {
 		return p.parseMatch()
 	case tokens.Return:
 		statement = p.parseReturn()
+	case tokens.Defer:
+		return p.parseDefer()
 	case tokens.If:
 		return p.parseCondition()
 	case tokens.For:

@@ -47,6 +47,25 @@ fun @public main() {
 
 More in [`examples/`](examples): FizzBuzz, an ASCII Mandelbrot, Conway's Game of Life (`blom run examples/game_of_life.blom --animate`), a prime sieve, bouncing particles, word statistics, word frequencies with a hash map and a maze solved by breadth-first search.
 
+## Deferred cleanup
+
+```blom
+fun example() {
+    defer io::println("function cleanup");
+
+    {
+        defer resource.close();
+        defer {
+            io::println("block cleanup");
+        }
+    }
+}
+```
+
+`defer` registers a call or block to run when execution leaves the current lexical block. Deferred actions run in LIFO order, with inner blocks cleaned up before outer blocks. A loop body is a new block for every iteration, so its deferred actions run at the end of each iteration. Cleanup also runs before `return`, `break` and `continue` transfer control.
+
+Deferred calls and their arguments, like deferred block bodies, are evaluated only when the cleanup runs, so they observe the variables' current values. A returned value is evaluated and saved before cleanup runs. Immediate process termination, such as `process::exit`, `abort` or a bounds-check failure, does not run deferred actions.
+
 ## Standard library
 
 | Module | What |

@@ -32,10 +32,16 @@ func (c *Codegen) statement(node ast.Node) {
 		}
 	case *ast.Return:
 		c.returnStatement(node)
+	case *ast.Defer:
+		c.registerDefer(node)
 	case *ast.Break:
-		c.b.Jmp(c.loops[len(c.loops)-1].breakLabel)
+		target := c.loops[len(c.loops)-1]
+		c.emitDefersTo(target.deferDepth)
+		c.b.Jmp(target.breakLabel)
 	case *ast.Continue:
-		c.b.Jmp(c.loops[len(c.loops)-1].continueLabel)
+		target := c.loops[len(c.loops)-1]
+		c.emitDefersTo(target.deferDepth)
+		c.b.Jmp(target.continueLabel)
 	default:
 		c.expr(node, nil)
 	}
@@ -44,9 +50,18 @@ func (c *Codegen) statement(node ast.Node) {
 func (c *Codegen) block(block *ast.Block) {
 	c.scopes.Append()
 	defer c.scopes.Pop()
+	c.pushDeferFrame()
 
 	for _, statement := range block.Body {
+		if c.b.Terminated() {
+			break
+		}
 		c.statement(statement)
+	}
+
+	frame := c.popDeferFrame()
+	if !c.b.Terminated() {
+		c.emitDeferFrame(frame)
 	}
 }
 
@@ -96,7 +111,7 @@ func (c *Codegen) whileLoop(node *ast.WhileLoop) {
 	c.b.Jnz(c.condition(node.Condition), body, end)
 
 	c.b.StartBlock(body)
-	c.loops = append(c.loops, loop{continueLabel: next, breakLabel: end})
+	c.loops = append(c.loops, loop{continueLabel: next, breakLabel: end, deferDepth: len(c.defers)})
 	c.block(node.Block)
 	c.loops = c.loops[:len(c.loops)-1]
 
@@ -111,18 +126,28 @@ func (c *Codegen) whileLoop(node *ast.WhileLoop) {
 }
 
 func (c *Codegen) returnStatement(node *ast.Return) {
-	if node.Value == nil {
-		if c.function.Return == ast.Void {
-			c.b.Ret(nil)
-		} else {
-			c.b.Ret(zero(c.function.Return)) // `return;` in main
-		}
+	if c.b.Terminated() {
 		return
 	}
 
 	returnType := c.function.Return
-	value := c.convert(c.expr(node.Value, returnType), returnType)
-	c.b.Ret(value.value)
+	if node.Value == nil && returnType == ast.Void {
+		c.emitDefersTo(0)
+		c.b.Ret(nil)
+		return
+	}
+
+	var value ir.Value
+	if node.Value == nil {
+		value = zero(returnType) // `return;` in main
+	} else {
+		value = c.convert(c.expr(node.Value, returnType), returnType).value
+	}
+
+	slot := c.slot("return", returnType)
+	c.store(returnType, value, slot)
+	c.emitDefersTo(0)
+	c.b.Ret(c.load(returnType, slot))
 }
 
 func (c *Codegen) jumpUnlessTerminated(label string) {
