@@ -3,8 +3,10 @@ package ast
 import "blom/tokens"
 
 type Block struct {
-	Body []Node
-	Loc  tokens.Location
+	Body  []Node
+	Value Node
+	Type  Type
+	Loc   tokens.Location
 }
 
 func (b Block) Kind() NodeKind {

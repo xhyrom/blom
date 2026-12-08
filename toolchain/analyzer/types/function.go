@@ -32,6 +32,12 @@ func (a *TypeAnalyzer) analyzeFunctionDeclaration(function *ast.FunctionDeclarat
 	for _, statement := range function.Block.Body {
 		a.analyzeStatement(statement)
 	}
+	// Structural tails retain statement semantics in function bodies. Ordinary
+	// expression tails remain non-implicit and are not analyzed here.
+	switch value := function.Block.Value.(type) {
+	case *ast.If, *ast.Match, *ast.Block:
+		a.analyzeStatement(value)
+	}
 
 	if function.Return != ast.Void && !isMain(function) && !alwaysReturns(function.Block) {
 		dbg := debug.NewSourceLocationFromNode(a.Source, function)
@@ -143,7 +149,7 @@ func alwaysReturns(node ast.Node) bool {
 			}
 		}
 
-		return false
+		return alwaysReturns(node.Value)
 	case *ast.If:
 		return node.Else != nil && alwaysReturns(node.Then) && alwaysReturns(node.Else)
 	case *ast.Match:

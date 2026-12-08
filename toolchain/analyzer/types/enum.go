@@ -203,18 +203,44 @@ func (a *TypeAnalyzer) adoptVariant(value ast.Node, from ast.Type, to ast.Type) 
 		return false
 	}
 
-	// every arm of a match producing the value
-	if match, isMatch := unwrapGroup(value).(*ast.Match); isMatch {
-		for i, arm := range match.Arms {
-			if match.ArmTypes[i] == nil || match.ArmTypes[i].Equal(target) {
+	// every normally completing path through a compound value must adopt the
+	// target before the compound expression itself can take that type.
+	switch value := unwrapGroup(value).(type) {
+	case *ast.Match:
+		for i, arm := range value.Arms {
+			if !normallyCompletes(arm.Body) || value.ArmTypes[i] == nil || value.ArmTypes[i].Equal(target) {
 				continue
 			}
-			if !a.adoptVariant(arm.Body, match.ArmTypes[i], target) {
+			if !a.adoptVariant(arm.Body, value.ArmTypes[i], target) {
 				return false
 			}
-			match.ArmTypes[i] = target
+			value.ArmTypes[i] = target
 		}
-		match.Type = target
+		value.Type = target
+		return true
+	case *ast.If:
+		for _, branch := range []*ast.Block{value.Then, value.Else} {
+			if branch == nil || !normallyCompletes(branch) || branch.Type == nil || branch.Type.Equal(target) {
+				continue
+			}
+			if !a.adoptVariant(branch, branch.Type, target) {
+				return false
+			}
+		}
+		value.Type = target
+		return true
+	case *ast.Block:
+		if value.Value == nil || !normallyCompletes(value) {
+			return false
+		}
+		if value.Type == nil || value.Type.Equal(target) {
+			value.Type = target
+			return true
+		}
+		if !a.adoptVariant(value.Value, value.Type, target) {
+			return false
+		}
+		value.Type = target
 		return true
 	}
 
@@ -239,7 +265,6 @@ func (a *TypeAnalyzer) adoptVariant(value ast.Node, from ast.Type, to ast.Type) 
 	}
 
 	ref.Type = target
-	delete(a.openVariants, ref)
 	return a.checkVariantFields(ref, pending.args, nil, value)
 }
 
@@ -323,29 +348,30 @@ func (a *TypeAnalyzer) analyzeMatch(match *ast.Match) ast.Type {
 			}
 		}
 
-		bodyType := ast.Type(ast.Void)
-		if _, isBlock := arm.Body.(*ast.Block); isBlock {
-			a.analyzeBlock(arm.Body.(*ast.Block))
-		} else {
-			bodyType = a.analyzeExpression(arm.Body)
-		}
+		bodyType := a.analyzeExpression(arm.Body)
 
 		a.Scopes.Pop()
 		match.ArmTypes[i] = bodyType
+
+		if !normallyCompletes(arm.Body) {
+			continue
+		}
 
 		switch {
 		case bodyType == ast.Void:
 			producesValue = false
 		case result == nil:
 			result, resultArm = bodyType, arm.Body
-		case a.isOpenEnum(result) && a.adoptVariant(resultArm, result, bodyType):
-			result, resultArm = bodyType, arm.Body
-		case a.isAssignable(arm.Body, bodyType, result):
-		case a.isAssignable(resultArm, result, bodyType):
-			result, resultArm = bodyType, arm.Body
 		default:
-			producesValue = false
-			match.Type = ast.Void
+			joined, ok := a.joinBranchTypes(resultArm, result, arm.Body, bodyType)
+			if !ok {
+				producesValue = false
+				match.Type = ast.Void
+				continue
+			}
+			if joined != result {
+				result, resultArm = joined, arm.Body
+			}
 		}
 	}
 
@@ -356,9 +382,9 @@ func (a *TypeAnalyzer) analyzeMatch(match *ast.Match) ast.Type {
 		return ast.Void
 	}
 
-	// open constructors in other arms take the match's type
+	// open constructors in other normally completing arms take the match's type
 	for i, arm := range match.Arms {
-		if !match.ArmTypes[i].Equal(result) && a.adoptVariant(arm.Body, match.ArmTypes[i], result) {
+		if normallyCompletes(arm.Body) && !match.ArmTypes[i].Equal(result) && a.adoptVariant(arm.Body, match.ArmTypes[i], result) {
 			match.ArmTypes[i] = result
 		}
 	}

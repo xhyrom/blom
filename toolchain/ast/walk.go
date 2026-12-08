@@ -38,7 +38,11 @@ func children(node Node) []Node {
 		}
 		return []Node{n.Block}
 	case *Block:
-		return n.Body
+		result := append([]Node{}, n.Body...)
+		if !isNil(n.Value) {
+			result = append(result, n.Value)
+		}
+		return result
 	case *Return:
 		return []Node{n.Value}
 	case *If:

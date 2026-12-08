@@ -469,8 +469,12 @@
           "name": "variable_declaration"
         },
         {
-          "type": "SYMBOL",
-          "name": "if_statement"
+          "type": "PREC_DYNAMIC",
+          "value": 1,
+          "content": {
+            "type": "SYMBOL",
+            "name": "if_statement"
+          }
         },
         {
           "type": "SYMBOL",
@@ -497,8 +501,12 @@
           "name": "return_statement"
         },
         {
-          "type": "SYMBOL",
-          "name": "block"
+          "type": "PREC_DYNAMIC",
+          "value": 1,
+          "content": {
+            "type": "SYMBOL",
+            "name": "block"
+          }
         },
         {
           "type": "SYMBOL",
@@ -519,6 +527,26 @@
             "type": "SYMBOL",
             "name": "_statement"
           }
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "PREC_DYNAMIC",
+              "value": 2,
+              "content": {
+                "type": "FIELD",
+                "name": "value",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_expression"
+                }
+              }
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
         },
         {
           "type": "STRING",
@@ -913,6 +941,14 @@
         {
           "type": "SYMBOL",
           "name": "compound_assignment_expression"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "if_statement"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "block"
         },
         {
           "type": "SYMBOL",
@@ -2640,6 +2676,10 @@
     [
       "cast_expression",
       "pointer_type"
+    ],
+    [
+      "_statement",
+      "_expression"
     ]
   ],
   "precedences": [],

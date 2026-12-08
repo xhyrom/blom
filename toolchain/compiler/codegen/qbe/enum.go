@@ -122,18 +122,20 @@ func (c *Codegen) match(node *ast.Match) operand {
 			c.b.StartBlock(body)
 		}
 
+		hint := node.Type
+		if node.ArmTypes != nil && node.ArmTypes[i] != nil && node.ArmTypes[i] != ast.Void {
+			hint = node.ArmTypes[i]
+		}
+
+		var armValue operand
 		if block, ok := arm.Body.(*ast.Block); ok {
-			c.block(block)
+			armValue = c.blockExpression(block, hint)
 		} else {
-			hint := node.Type
-			if node.ArmTypes != nil && node.ArmTypes[i] != nil && node.ArmTypes[i] != ast.Void {
-				hint = node.ArmTypes[i]
-			}
-			armValue := c.expr(arm.Body, hint)
-			if result != nil && !c.b.Terminated() {
-				converted := c.convert(armValue, node.Type)
-				c.store(node.Type, converted.value, result)
-			}
+			armValue = c.expr(arm.Body, hint)
+		}
+		if result != nil && !c.b.Terminated() {
+			converted := c.convert(armValue, node.Type)
+			c.store(node.Type, converted.value, result)
 		}
 
 		c.scopes.Pop()

@@ -1,0 +1,10 @@
+inferred 1 explicit 4
+vars 2 6
+assign 13
+call 18 arithmetic 12 25
+return 11 22
+nested 2 block 42
+box-tail box 42 discarded 1
+once 50 80 2 2
+structural-tails 1 3 4
+structural-functions 11 22 30 40 9

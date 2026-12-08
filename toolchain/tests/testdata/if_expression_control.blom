@@ -1,0 +1,62 @@
+import std/io;
+
+fun returnOne(flag: bool) -> i32 {
+    val result = if flag {
+        return 7;
+    } else {
+        8
+    };
+    return result;
+}
+
+fun returnBoth(flag: bool) -> i32 {
+    if flag {
+        return 9;
+    } else {
+        return 10;
+    }
+}
+
+fun loopControl() -> i32 {
+    var total = 0;
+    for var i = 0; i < 6; i += 1 {
+        val contribution = if i == 1 {
+            continue;
+        } else if i == 4 {
+            break;
+        } else {
+            i
+        };
+        total += contribution;
+    }
+    return total;
+}
+
+fun matchEarly(value: i32) -> i32 {
+    return match value {
+        0 => {
+            return 30;
+        }
+        other => {
+            other + 1
+        }
+    };
+}
+
+fun @public main() {
+    io::println("return-one {returnOne(true)} {returnOne(false)}");
+    io::println("return-both {returnBoth(true)} {returnBoth(false)}");
+    io::println("loop {loopControl()}");
+    io::println("match-return {matchEarly(0)} {matchEarly(5)}");
+
+    io::print("void ");
+    if true {
+    } else {
+    }
+    if false {
+        io::print("BAD ");
+    }
+    {
+    }
+    io::println("empty");
+}
