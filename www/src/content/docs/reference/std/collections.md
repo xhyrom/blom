@@ -9,7 +9,7 @@ The collections live under `std/collections`. Import the facade or individual im
 import std/collections::{List, Map, Set, Deque};
 ```
 
-The collections own their backing allocations. Call `free()` when finished with one. They do not free heap allocations stored inside their elements.
+The collections own their backing allocations. Call `free()` when finished with one; `defer list.free();` right after creating it keeps that call next to the allocation (see [Deferred cleanup](/language/defer/)). They do not free heap allocations stored inside their elements.
 
 ## List
 

@@ -7,7 +7,7 @@ description: Heap allocation, copying and comparing memory.
 import std/mem;
 ```
 
-Heap memory. The allocation functions never return null: if the system runs out of memory, they print `blom: out of memory allocating N bytes` to standard error and abort the program. Memory isn't freed automatically; call `mem::free` when you're done.
+Heap memory. The allocation functions never return null: if the system runs out of memory, they print `blom: out of memory allocating N bytes` to standard error and abort the program. Memory isn't freed automatically; call `mem::free` when you're done, typically with [`defer mem::free(pointer);`](/language/defer/) right after the allocation.
 
 ## Example
 

@@ -113,6 +113,7 @@ struct Point {
 fun @public main() {
     // room for 3 points, all zeroed
     val points = mem::zeroed(3 * sizeof(Point)) as Point*;
+    defer mem::free(points); // released when main ends
 
     for var i = 0; i < 3; i += 1 {
         val p = points + i;
@@ -121,9 +122,10 @@ fun @public main() {
     }
 
     io::println((points + 2).y); // 20
-    mem::free(points);
 }
 ```
+
+[`defer`](/language/defer/) keeps the `free` next to the allocation and runs it on every way out of the block, including early `return`s.
 
 `mem::alloc` and `mem::zeroed` return `void*`; cast the result to the pointer type you need. Fields are reached through a struct pointer with a plain `.`, as in `p.x`; see [Structs](/language/structs/#pointers-to-structs).
 

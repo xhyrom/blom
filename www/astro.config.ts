@@ -49,6 +49,7 @@ export default defineConfig({
             { label: "Strings", slug: "language/strings" },
             { label: "Arrays and slices", slug: "language/arrays" },
             { label: "Pointers", slug: "language/pointers" },
+            { label: "Deferred cleanup", slug: "language/defer" },
             { label: "Structs and methods", slug: "language/structs" },
             { label: "Generics", slug: "language/generics" },
             { label: "Interfaces", slug: "language/interfaces" },

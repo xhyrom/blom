@@ -69,7 +69,7 @@ Names start with a letter or `_` and continue with letters, digits or `_`: `coun
 These words are reserved:
 
 ```text
-fun return val var if else for in while break continue
+fun return val var if else for in while break continue defer
 import as struct enum interface match sizeof and or true false
 ```
 
