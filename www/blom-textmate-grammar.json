@@ -202,7 +202,7 @@
     },
     "struct-definition": {
       "name": "meta.struct.blom",
-      "begin": "\\b(struct)\\b",
+      "begin": "\\b(struct|enum|interface)\\b",
       "beginCaptures": {
         "1": {
           "name": "storage.type.struct.blom"
@@ -217,6 +217,9 @@
       "patterns": [
         {
           "include": "#comments"
+        },
+        {
+          "include": "#function-definition"
         },
         {
           "include": "#annotation"
@@ -431,6 +434,10 @@
           }
         },
         {
+          "name": "keyword.control.match.blom",
+          "match": "\\bmatch\\b"
+        },
+        {
           "match": "\\b(as)\\s+((?:\\[\\s*[0-9_]*\\s*\\]\\s*)*(?:[A-Za-z_][A-Za-z0-9_]*\\s*::\\s*)*[A-Za-z_][A-Za-z0-9_]*(?:\\s*\\*(?!\\s*[\\w('\\\"\\[\\-!~]))*)",
           "captures": {
             "1": {
@@ -471,7 +478,7 @@
         },
         {
           "name": "storage.type.blom",
-          "match": "\\b(?:fun|struct|var|val)\\b"
+          "match": "\\b(?:fun|struct|enum|interface|var|val)\\b"
         },
         {
           "name": "variable.language.self.blom",
