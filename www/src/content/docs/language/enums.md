@@ -85,18 +85,22 @@ match value {
 }
 ```
 
-Use a block for multiple statements or an early return. A block arm does not produce the match's value:
+Use a block for multiple statements or an early return. Like any [block expression](/language/control-flow/#block-expressions), a block arm produces its last expression when it has no semicolon:
 
 ```blom nocheck
-match option {
-    Some(value) => {
-        return value;
+val found = match first_even(values) {
+    Some(v) => {
+        val doubled = v * 2;
+        doubled
     }
     None => {
         println("missing");
+        return;
     }
-}
+};
 ```
+
+An arm that ends with `return`, `break` or `continue` doesn't count toward the match's type.
 
 ## Literals, alternatives and guards
 

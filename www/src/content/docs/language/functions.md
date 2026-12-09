@@ -44,7 +44,7 @@ fun @public main() {
 
 A function without `-> Type` returns nothing (its return type is `void`). It can use a bare `return;` to leave early, but returning a value from it is an error. You can't store the result of a `void` call in a variable.
 
-A function with a return type must `return` a value on every path through it. The exception is `main`, which returns `0` when it has no return type.
+A function with a return type must `return` a value on every path through it. There is no implicit return: unlike other [blocks](/language/control-flow/#block-expressions), a function body's final expression still needs `;` and a `return`. The exception is `main`, which returns `0` when it has no return type.
 
 Returned values use the same conversions as assignments and arguments, including numeric widening and pointers to structs becoming [interface values](/language/interfaces/#interface-values). A `return` inside any `match` arm contributes to returning on every path because matches are exhaustive.
 

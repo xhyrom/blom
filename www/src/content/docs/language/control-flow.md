@@ -1,6 +1,6 @@
 ---
 title: Control flow
-description: if and else, loops over ranges and iterators, break and continue.
+description: if and else, if and block expressions, loops over ranges and iterators, break and continue.
 ---
 
 Conditions are written without parentheses and must be of type `bool`. The body is always a block in braces.
@@ -25,22 +25,56 @@ fun @public main() {
 }
 ```
 
-`if` is a statement, not an expression: it doesn't produce a value. Assign inside the branches instead:
+An integer isn't a condition by itself: write `if count != 0`, not `if count`.
+
+## if expressions
+
+`if` can also produce a value. Each branch's value is its **last expression without a semicolon**:
+
+```blom
+import std/io;
+
+fun classify(n: i32) -> string {
+    return if n < 0 { "negative" } else if n == 0 { "zero" } else { "positive" };
+}
+
+fun @public main() {
+    val n = 7;
+    val parity = if n % 2 == 0 { "even" } else { "odd" };
+    io::println(parity);          // odd
+    io::println(classify(-3));    // negative
+    io::println(10 + if n > 5 { 1 } else { 0 }); // 11
+}
+```
+
+An `if` expression works anywhere a value does: in `val`/`var`, assignments, arguments, arithmetic and `return`. The rules:
+
+- A value-producing `if` needs an `else`: `val x = if c { 1 };` is an error.
+- The branches must have compatible types, with the same conversions as [`match` arms](/language/enums/#match-as-an-expression): numbers widen, and `Some(1)` in one branch with `None` in the other gives an `Option<i32>`.
+- A branch that leaves with `return`, `break` or `continue` doesn't count toward the type: `val x = if ok { value } else { return; };`.
+- A branch ending in `value;` (with a semicolon) produces nothing, so it can't be mixed with a branch that does.
+
+Without a value, `if` is an ordinary statement and `else` stays optional.
+
+## Block expressions
+
+Any block produces a value the same way, so a standalone block can compute a value with its own local helpers:
 
 ```blom
 import std/io;
 
 fun @public main() {
-    val n = 7;
-    var parity = "odd";
-    if n % 2 == 0 {
-        parity = "even";
-    }
-    io::println(parity);
+    val answer = {
+        val base = 40;
+        base + 2
+    };
+    io::println(answer); // 42
 }
 ```
 
-An integer isn't a condition by itself: write `if count != 0`, not `if count`.
+A block whose last statement ends with `;`, an empty block, or a block ending in a statement is `void`. A `match` arm written as a block yields its last expression too.
+
+Function bodies are the exception: there is **no implicit return**. A function's final `compute()` without a semicolon is an `Expected semicolon` error; write `return compute();`.
 
 ## while
 
