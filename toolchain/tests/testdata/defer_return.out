@@ -1,0 +1,7 @@
+void cleanup
+early inner
+early outer
+scalar cleanup 2
+scalar 1
+struct cleanup 9
+struct 1

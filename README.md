@@ -70,6 +70,25 @@ fun adjusted_absolute(n: i64) -> i64 {
 
 A final `value` produces a result, while `value;` is an expression statement whose result is discarded, leaving a normally completing block `void`. Empty blocks and blocks without a tail are also `void`. Value-producing `if` expressions require an `else`, and their normally completing branches must share a compatible type, using the same conversions as `match`. Statement `if` without `else` remains valid. Within a function body, an ordinary final expression still requires `;`: a final `foo()` without one is an error, not an implicit return; use `return` as above. Statement-position `if`, `match`, and standalone blocks evaluate and discard their value. A block used as a `match` arm can likewise produce a value through its final no-semicolon expression.
 
+## Deferred cleanup
+
+```blom
+fun example() {
+    defer io::println("function cleanup");
+
+    {
+        defer resource.close();
+        defer {
+            io::println("block cleanup");
+        }
+    }
+}
+```
+
+`defer` registers a call or block to run when execution leaves the current lexical block. Deferred actions run in LIFO order, with inner blocks cleaned up before outer blocks. A loop body is a new block for every iteration, so its deferred actions run at the end of each iteration. Cleanup also runs before `return`, `break` and `continue` transfer control.
+
+Deferred calls and their arguments, like deferred block bodies, are evaluated only when the cleanup runs, so they observe the variables' current values. A returned value is evaluated and saved before cleanup runs. Immediate process termination, such as `process::exit`, `abort` or a bounds-check failure, does not run deferred actions.
+
 ## Standard library
 
 | Module | What |

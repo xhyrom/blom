@@ -1,0 +1,61 @@
+import std/io;
+
+fun log(message: string) {
+    io::println(message);
+}
+
+fun announce<T>(value: T) {
+    io::println("generic");
+}
+
+struct Reporter {
+    message: string,
+}
+
+fun Reporter::report(self: Reporter*) {
+    io::println(self.message);
+}
+
+fun @public main() {
+    defer log("outer");
+    {
+        defer log("inner 1");
+        defer log("inner 2");
+    }
+    io::println("after inner");
+
+    if false {
+        defer log("skipped");
+    }
+
+    {
+        defer log("block");
+        io::println("block body");
+    }
+
+    var changed = 1;
+    defer io::println("late {changed}");
+    changed = 2;
+
+    match 1 {
+        1 => {
+            defer log("match one");
+        },
+        _ => {
+            defer log("match other");
+        },
+    }
+    match 2 {
+        1 => {
+            defer log("match one again");
+        },
+        _ => {
+            defer log("match other");
+        },
+    }
+
+    var reporter = Reporter { message: "method" };
+    defer reporter.report();
+    defer announce("generic argument");
+    defer log("ordinary");
+}

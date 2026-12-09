@@ -1,0 +1,8 @@
+fun cleanup() {}
+
+fun @public main() {
+    defer {
+        defer cleanup();
+    }
+}
+// expect-error: nested defer statements are not allowed

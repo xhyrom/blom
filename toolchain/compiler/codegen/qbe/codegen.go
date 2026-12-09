@@ -34,6 +34,7 @@ type Codegen struct {
 	allocs   []ir.Statement // stack slots, hoisted into the entry block
 	scopes   *scope.Scopes[*variable]
 	loops    []loop
+	defers   []deferFrame
 }
 
 type variable struct {
@@ -44,6 +45,7 @@ type variable struct {
 type loop struct {
 	continueLabel string
 	breakLabel    string
+	deferDepth    int
 }
 
 func New() *Codegen {
@@ -117,9 +119,11 @@ func (c *Codegen) compileFunction(declaration *ast.FunctionDeclaration) {
 	c.allocs = nil
 	c.scopes = scope.NewScopes[*variable]()
 	c.loops = nil
+	c.defers = nil
 
 	entry := c.b.StartBlock("start")
 	c.scopes.Append()
+	c.pushDeferFrame()
 
 	for _, param := range declaration.Params {
 		temp := c.b.Temp(param.Name.Value)
@@ -130,18 +134,26 @@ func (c *Codegen) compileFunction(declaration *ast.FunctionDeclaration) {
 	}
 
 	for _, statement := range declaration.Block.Body {
+		if c.b.Terminated() {
+			break
+		}
 		c.statement(statement)
 	}
 	// Function bodies evaluate structural tails as statements and discard their
 	// results. Ordinary expression tails remain non-implicit and unevaluated.
-	switch value := declaration.Block.Value.(type) {
-	case *ast.If, *ast.Match, *ast.Block:
-		c.statement(value)
+	if !c.b.Terminated() {
+		switch value := declaration.Block.Value.(type) {
+		case *ast.If, *ast.Match, *ast.Block:
+			c.statement(value)
+		}
 	}
+
+	frame := c.popDeferFrame()
 
 	// Falling off the end: void functions return, main exits with 0. The
 	// analyzer guarantees any other function has returned on every path.
 	if !c.b.Terminated() {
+		c.emitDeferFrame(frame)
 		if declaration.Return == ast.Void {
 			c.b.Ret(nil)
 		} else {

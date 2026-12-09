@@ -137,6 +137,8 @@
 
 "return" @keyword.return
 
+"defer" @keyword
+
 [
   "and"
   "or"

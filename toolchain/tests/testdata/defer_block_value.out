@@ -1,0 +1,11 @@
+scalar cleanup 2
+scalar 1
+struct cleanup 9
+struct 1
+then cleanup
+picked 10
+iteration cleanup 0
+iteration cleanup 1
+iteration cleanup 2
+iteration cleanup 3
+total 40

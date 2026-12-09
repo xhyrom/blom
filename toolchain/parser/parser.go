@@ -122,6 +122,8 @@ func (p *Parser) parseStatementWithTail(allowTail bool) (ast.Node, bool) {
 		return p.structuralBlockStatement(p.parseMatch(), allowTail)
 	case tokens.Return:
 		statement = p.parseReturn()
+	case tokens.Defer:
+		return p.parseDefer(), false
 	case tokens.If:
 		return p.structuralBlockStatement(p.parseCondition(), allowTail)
 	case tokens.For:

@@ -12,7 +12,7 @@ func TestOperators(t *testing.T) {
 	}{
 		{"! != = ==", []tokens.TokenKind{tokens.Not, tokens.NotEquals, tokens.Assign, tokens.Equals}},
 		{"&& & &= || | |=", []tokens.TokenKind{tokens.And, tokens.Ampersand, tokens.AmpersandAssign, tokens.Or, tokens.VerticalLine, tokens.VerticalLineAssign}},
-		{"and or as break continue", []tokens.TokenKind{tokens.And, tokens.Or, tokens.As, tokens.Break, tokens.Continue}},
+		{"and or as break continue defer", []tokens.TokenKind{tokens.And, tokens.Or, tokens.As, tokens.Break, tokens.Continue, tokens.Defer}},
 		{"+= -= *= /= %= ^=", []tokens.TokenKind{tokens.PlusAssign, tokens.MinusAssign, tokens.AsteriskAssign, tokens.SlashAssign, tokens.PercentAssign, tokens.CircumflexAssign}},
 		{"< <= << <<= > >= >> >>=", []tokens.TokenKind{tokens.LessThan, tokens.LessThanOrEqual, tokens.DoubleLessThan, tokens.DoubleLessThanAssign, tokens.GreaterThan, tokens.GreaterThanOrEqual, tokens.DoubleGreaterThan, tokens.DoubleGreaterThanAssign}},
 		{". .. ... : ::", []tokens.TokenKind{tokens.Dot, tokens.Range, tokens.Ellipsis, tokens.Colon, tokens.DoubleColon}},

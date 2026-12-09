@@ -160,6 +160,7 @@ module.exports = grammar({
         $.break_statement,
         $.continue_statement,
         $.return_statement,
+        $.defer_statement,
         prec.dynamic(1, $.block),
         $.expression_statement,
       ),
@@ -230,6 +231,17 @@ module.exports = grammar({
     continue_statement: (_) => seq("continue", ";"),
 
     return_statement: ($) => seq("return", optional($._expression), ";"),
+
+    defer_statement: ($) =>
+      seq(
+        "defer",
+        choice(
+          seq(field("body", choice($.call_expression, $.infix_call)), ";"),
+          // `defer { … }` ends at its block, like the compiler reads it: a
+          // following `(` starts the next statement, not a call on the block.
+          prec(PREC.call + 1, field("body", $.block)),
+        ),
+      ),
 
     expression_statement: ($) => seq($._expression, ";"),
 

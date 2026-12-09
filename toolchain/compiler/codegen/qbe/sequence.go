@@ -470,7 +470,7 @@ func (c *Codegen) forIn(node *ast.ForIn) {
 		c.store(element, c.load(element, address), slot)
 	}
 
-	c.loops = append(c.loops, loop{continueLabel: step, breakLabel: end})
+	c.loops = append(c.loops, loop{continueLabel: step, breakLabel: end, deferDepth: len(c.defers)})
 	c.block(node.Block)
 	c.loops = c.loops[:len(c.loops)-1]
 
