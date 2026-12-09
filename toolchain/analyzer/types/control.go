@@ -7,16 +7,21 @@ import (
 )
 
 func (a *TypeAnalyzer) analyzeLoopControl(statement ast.Node) {
-	if a.loopDepth > 0 {
-		return
-	}
-
 	keyword := "break"
 	if _, ok := statement.(*ast.Continue); ok {
 		keyword = "continue"
 	}
 
 	dbg := debug.NewSourceLocationFromNode(a.Source, statement)
+	if a.deferDepth > 0 && a.loopDepth <= a.deferLoopDepth {
+		dbg.ThrowError(fmt.Sprintf("'%s' cannot escape a deferred body", keyword), true)
+		return
+	}
+
+	if a.loopDepth > 0 {
+		return
+	}
+
 	dbg.ThrowError(fmt.Sprintf("'%s' can only be used inside a loop", keyword), true)
 }
 

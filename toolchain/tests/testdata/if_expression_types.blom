@@ -1,0 +1,73 @@
+import std/io;
+
+struct Point { x: i32, y: i32 }
+
+fun @public main() {
+    val small: i32 = 4;
+    val large: i64 = 8;
+    val widenRight = if true { small } else { large };
+    val widenLeft = if false { large } else { small };
+    io::println("numeric {widenRight} {widenLeft}");
+
+    val text = if false { "left" } else { "right" };
+    io::println("string {text}");
+
+    var left = Point { x: 1, y: 3 };
+    var right = Point { x: 10, y: 20 };
+    var chosen = if true { left } else { right };
+    chosen.x = 30;
+    io::println("struct {left.x},{left.y} {right.x},{right.y} {chosen.x},{chosen.y}");
+
+    val numbers = if false { [1, 2, 3] } else { [4, 5, 6] };
+    var other = [7, 8, 9];
+    val view: []i32 = if true { numbers[..] } else { other[..] };
+    io::println("array {numbers[0]}{numbers[1]}{numbers[2]} slice {view[0]}{view[1]}{view[2]} length {view.len()}");
+
+    val some: Option<i64> = if true { Some(7) } else { None };
+    val none: Option<i64> = if false { Some(8) } else { None };
+    io::println("option {some.unwrap_or(-1)} {none.unwrap_or(-1)}");
+
+    val ok: Result<i32, string> = if true { Ok(42) } else { Err("bad") };
+    val err: Result<i32, string> = if false { Ok(1) } else { Err("bad") };
+    io::println("result {ok.unwrap_or(0)} {err.unwrap_or(0)} {err.err().unwrap()}");
+
+    val fromMatch = match 1 {
+        0 => {
+            [9, 9, 9]
+        }
+        n => {
+            val built = [n, n + 1, n + 2];
+            built
+        }
+    };
+    io::println("match-array {fromMatch[0]}{fromMatch[1]}{fromMatch[2]}");
+
+    val matchWide = match true {
+        true => {
+            small
+        }
+        false => {
+            large
+        }
+    };
+    io::println("match-numeric {matchWide}");
+
+    val optionalPoint: Option<Point> = if true { Some(left) } else { None };
+    val moved = match optionalPoint {
+        Some(point) => {
+            val result = Point { x: point.x + 2, y: point.y + 3 };
+            result
+        }
+        None => {
+            val result = Point { x: -1, y: -1 };
+            result
+        }
+    };
+    val doubled = match right {
+        point => {
+            val result = Point { x: point.x * 2, y: point.y * 2 };
+            result
+        }
+    };
+    io::println("match-struct {moved.x},{moved.y} {doubled.x},{doubled.y} original {left.x},{left.y}");
+}

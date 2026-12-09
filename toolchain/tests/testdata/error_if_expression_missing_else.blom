@@ -1,0 +1,5 @@
+fun @public main() {
+    val condition = true;
+    val x = if condition { 42 };
+}
+// expect-error: If expression with a value-producing then branch requires an else branch

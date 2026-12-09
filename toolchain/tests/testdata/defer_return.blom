@@ -1,0 +1,45 @@
+import std/io;
+
+fun void_return() {
+    defer io::println("void cleanup");
+    return;
+    io::println("void dead");
+}
+
+fun early_return() {
+    defer io::println("early outer");
+    {
+        defer io::println("early inner");
+        return;
+        io::println("early dead");
+    }
+}
+
+fun scalar_return() -> i32 {
+    var x = 1;
+    defer {
+        x = 2;
+        io::println("scalar cleanup {x}");
+    }
+    return x;
+}
+
+struct Value {
+    x: i32,
+}
+
+fun struct_return() -> Value {
+    var value = Value { x: 1 };
+    defer {
+        value.x = 9;
+        io::println("struct cleanup {value.x}");
+    }
+    return value;
+}
+
+fun @public main() {
+    void_return();
+    early_return();
+    io::println("scalar {scalar_return()}");
+    io::println("struct {struct_return().x}");
+}

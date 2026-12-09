@@ -1,0 +1,14 @@
+fun @nomangle cleanup() {}
+
+fun @nomangle unregistered() {}
+
+fun @nomangle dead() {
+    defer cleanup();
+    return;
+    unregistered();
+    return;
+}
+
+fun @public main() {
+    dead();
+}

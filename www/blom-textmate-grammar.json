@@ -390,6 +390,10 @@
           "match": "\\breturn\\b"
         },
         {
+          "name": "keyword.control.defer.blom",
+          "match": "\\bdefer\\b"
+        },
+        {
           "include": "#expressions"
         }
       ]
@@ -469,6 +473,10 @@
           "match": "\\breturn\\b"
         },
         {
+          "name": "keyword.control.defer.blom",
+          "match": "\\bdefer\\b"
+        },
+        {
           "name": "storage.type.blom",
           "match": "\\b(?:fun|struct|enum|interface|var|val)\\b"
         },
@@ -477,7 +485,7 @@
           "match": "\\bself\\b"
         },
         {
-          "match": "(?<=[\\w)\\]}'\\\"] )(?<!\\breturn |\\bif |\\belse |\\bwhile |\\bin |\\bas |\\band |\\bor |\\bvar |\\bval |\\bfor |\\bfun |\\bstruct |\\bimport )(?!(?:fun|struct|var|val|import|as|sizeof|and|or|if|else|for|in|while|break|continue|return|true|false)\\b)((?:[A-Za-z_][A-Za-z0-9_]*::)*)([A-Za-z_][A-Za-z0-9_]*)(?=\\s+(?!(?:as|and|or|in)\\b)[\\w(\\\"'\\[])",
+          "match": "(?<=[\\w)\\]}'\\\"] )(?<!\\breturn |\\bdefer |\\bif |\\belse |\\bwhile |\\bin |\\bas |\\band |\\bor |\\bvar |\\bval |\\bfor |\\bfun |\\bstruct |\\bimport )(?!(?:fun|struct|var|val|import|as|sizeof|and|or|if|else|for|in|while|break|continue|return|defer|true|false)\\b)((?:[A-Za-z_][A-Za-z0-9_]*::)*)([A-Za-z_][A-Za-z0-9_]*)(?=\\s+(?!(?:as|and|or|in)\\b)[\\w(\\\"'\\[])",
           "captures": {
             "1": {
               "patterns": [

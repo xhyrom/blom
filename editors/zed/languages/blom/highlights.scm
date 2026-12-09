@@ -124,6 +124,7 @@
   "break"
   "continue"
   "return"
+  "defer"
 ] @keyword.control
 
 ; Operators

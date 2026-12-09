@@ -82,6 +82,7 @@ const (
 	Import
 	Break
 	Continue
+	Defer
 	As
 	Struct
 	SizeOf
@@ -157,6 +158,7 @@ var tokens = []string{
 	Import:                  "import",
 	Break:                   "break",
 	Continue:                "continue",
+	Defer:                   "defer",
 	As:                      "as",
 	Struct:                  "struct",
 	SizeOf:                  "sizeof",
@@ -179,6 +181,7 @@ var reserved = []string{
 	Import:    "import",
 	Break:     "break",
 	Continue:  "continue",
+	Defer:     "defer",
 	As:        "as",
 	Struct:    "struct",
 	SizeOf:    "sizeof",

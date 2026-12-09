@@ -1,0 +1,5 @@
+return-one 7 8
+return-both 9 10
+loop 5
+match-return 30 6
+void empty

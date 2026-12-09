@@ -20,6 +20,8 @@ type TypeAnalyzer struct {
 
 	currentFunction *ast.FunctionDeclaration
 	loopDepth       int
+	deferDepth      int
+	deferLoopDepth  int
 	currentNode     ast.Node
 	// interpolated strings used as call arguments, the only place they may
 	// appear
@@ -102,6 +104,8 @@ func (a *TypeAnalyzer) analyzeStatement(statement ast.Node) (ast.Type, bool) {
 		a.analyzeVariableDeclarationStatement(statement)
 	case *ast.WhileLoop:
 		a.analyzeWhileLoopStatement(statement)
+	case *ast.Defer:
+		a.analyzeDefer(statement)
 	case *ast.Return:
 		a.analyzeReturn(statement)
 	case *ast.Break, *ast.Continue:

@@ -1,0 +1,9 @@
+fun @public main() {
+    val x = if true {
+        val y = 1
+        42
+    } else {
+        0
+    };
+}
+// expect-error: Expected semicolon

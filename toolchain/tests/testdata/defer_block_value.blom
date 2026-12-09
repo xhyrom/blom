@@ -1,0 +1,49 @@
+import std/io;
+
+struct Point {
+    x: i32,
+}
+
+fun @public main() {
+    // the tail is evaluated before the block's deferred actions run
+    val scalar = {
+        var a = 1;
+        defer {
+            a = 2;
+            io::println("scalar cleanup {a}");
+        }
+        a
+    };
+    io::println("scalar {scalar}");
+
+    val point = {
+        var p = Point { x: 1 };
+        defer {
+            p.x = 9;
+            io::println("struct cleanup {p.x}");
+        }
+        p
+    };
+    io::println("struct {point.x}");
+
+    val picked = if scalar == 1 {
+        defer io::println("then cleanup");
+        10
+    } else {
+        20
+    };
+    io::println("picked {picked}");
+
+    var total = 0;
+    for i in 0..4 {
+        val step = {
+            defer io::println("iteration cleanup {i}");
+            if i == 2 {
+                continue;
+            }
+            i * 10
+        };
+        total += step;
+    }
+    io::println("total {total}");
+}

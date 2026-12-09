@@ -17,7 +17,8 @@ type Match struct {
 	// Type is the type of the match as an expression (Void when the arms
 	// don't all produce a value); set by the analyzer.
 	Type Type
-	// ArmTypes are the types of the arms' results (Void for blocks).
+	// ArmTypes are the types of the arms' results, including value-producing
+	// block arms (Void for arms that don't produce a value).
 	ArmTypes []Type
 	Loc      tokens.Location
 }

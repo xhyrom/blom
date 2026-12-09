@@ -684,3 +684,138 @@ fun f() {
                 (field_initializer
                   name: (field_identifier)
                   value: (integer_literal))))))))))
+
+================================================================================
+If expressions as variable initializers
+================================================================================
+
+fun f() {
+    val immutable = if ready { 1 } else { 2 };
+    var mutable = if ready { 3 } else { 4 };
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (variable_declaration
+        name: (identifier)
+        value: (if_statement
+          condition: (identifier)
+          consequence: (block
+            value: (integer_literal))
+          alternative: (block
+            value: (integer_literal))))
+      (variable_declaration
+        name: (identifier)
+        value: (if_statement
+          condition: (identifier)
+          consequence: (block
+            value: (integer_literal))
+          alternative: (block
+            value: (integer_literal)))))))
+
+================================================================================
+Block expressions as variable initializers
+================================================================================
+
+fun f() {
+    val result = {
+        val local = 5;
+        local + 1
+    };
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (variable_declaration
+        name: (identifier)
+        value: (block
+          (variable_declaration
+            name: (identifier)
+            value: (integer_literal))
+          value: (binary_expression
+            left: (identifier)
+            right: (integer_literal)))))))
+
+================================================================================
+Else if chains as expressions
+================================================================================
+
+fun f() {
+    val result = if a { 1 } else if b { 2 } else { 3 };
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (variable_declaration
+        name: (identifier)
+        value: (if_statement
+          condition: (identifier)
+          consequence: (block
+            value: (integer_literal))
+          alternative: (if_statement
+            condition: (identifier)
+            consequence: (block
+              value: (integer_literal))
+            alternative: (block
+              value: (integer_literal))))))))
+
+================================================================================
+If as a final block value
+================================================================================
+
+fun f() {
+    val x = { if ready { 1 } else { 2 } };
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (variable_declaration
+        name: (identifier)
+        value: (block
+          value: (if_statement
+            condition: (identifier)
+            consequence: (block
+              value: (integer_literal))
+            alternative: (block
+              value: (integer_literal))))))))
+
+================================================================================
+Nested block as a final block value
+================================================================================
+
+fun f() {
+    val x = { { 3 } };
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (variable_declaration
+        name: (identifier)
+        value: (block
+          value: (block
+            value: (integer_literal)))))))

@@ -1,0 +1,2 @@
+fun @public main() { defer 1 + 2; }
+// expect-error: defer body must be a function call or block
