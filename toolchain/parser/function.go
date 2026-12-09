@@ -88,6 +88,12 @@ func (p *Parser) parseFunction() *ast.FunctionDeclaration {
 
 	if !fun.HasAnnotation(ast.Native) {
 		fun.Block = p.parseBlock()
+		switch fun.Block.Value.(type) {
+		case nil, *ast.If, *ast.Match, *ast.Block:
+		default:
+			dbg := debug.NewSourceLocationFromToken(p.Source(), p.Previous())
+			dbg.ThrowError("Expected semicolon", true, debug.NewHint("Did you forget to add a semicolon?", ";"))
+		}
 	} else {
 		if p.Current().Kind == tokens.LeftCurlyBracket {
 			dbg := debug.NewSourceLocation(p.Source(), p.Current().Location.Row, p.Current().Location.Column)

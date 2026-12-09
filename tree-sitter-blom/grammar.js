@@ -76,6 +76,10 @@ module.exports = grammar({
     // for `-`; for `&`/`*` operands the compiler picks the pointer instead,
     // an approximation accepted here.
     [$.cast_expression, $.pointer_type],
+    // Structural nodes can end a block as a value or precede another
+    // statement. Explore both; their dynamic precedence below distinguishes
+    // an actual final value from a statement with an expression continuation.
+    [$._statement, $._expression],
   ],
 
   rules: {
@@ -149,7 +153,7 @@ module.exports = grammar({
     _statement: ($) =>
       choice(
         $.variable_declaration,
-        $.if_statement,
+        prec.dynamic(1, $.if_statement),
         $.while_statement,
         $.for_statement,
         $.for_in_statement,
@@ -157,11 +161,17 @@ module.exports = grammar({
         $.continue_statement,
         $.return_statement,
         $.defer_statement,
-        $.block,
+        prec.dynamic(1, $.block),
         $.expression_statement,
       ),
 
-    block: ($) => seq("{", repeat($._statement), "}"),
+    block: ($) =>
+      seq(
+        "{",
+        repeat($._statement),
+        optional(prec.dynamic(2, field("value", $._expression))),
+        "}",
+      ),
 
     // `var` is mutable, `val` immutable; the type is optional with an
     // initializer, the initializer optional with a type.
@@ -227,7 +237,9 @@ module.exports = grammar({
         "defer",
         choice(
           seq(field("body", choice($.call_expression, $.infix_call)), ";"),
-          field("body", $.block),
+          // `defer { … }` ends at its block, like the compiler reads it: a
+          // following `(` starts the next statement, not a call on the block.
+          prec(PREC.call + 1, field("body", $.block)),
         ),
       ),
 
@@ -239,6 +251,8 @@ module.exports = grammar({
       choice(
         $.assignment_expression,
         $.compound_assignment_expression,
+        $.if_statement,
+        $.block,
         $.binary_expression,
         $.infix_call,
         $.cast_expression,

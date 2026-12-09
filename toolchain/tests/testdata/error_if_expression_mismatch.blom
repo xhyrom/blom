@@ -1,0 +1,5 @@
+fun @public main() {
+    val condition = true;
+    val x = if condition { 42 } else { "wrong" };
+}
+// expect-error: If branches have incompatible result types: 'i32' and 'string'

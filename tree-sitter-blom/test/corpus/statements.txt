@@ -59,7 +59,7 @@ fun f() {
     name: (identifier)
     parameters: (parameter_list)
     body: (block
-      (if_statement
+      value: (if_statement
         condition: (binary_expression
           left: (identifier)
           right: (identifier))
@@ -159,6 +159,7 @@ fun f() -> i32 {
         val inner = 1;
         g(inner);
     }
+    (inner);
     return;
     return 42;
 }
@@ -180,6 +181,9 @@ fun f() -> i32 {
             function: (identifier)
             arguments: (argument_list
               (identifier)))))
+      (expression_statement
+        (parenthesized_expression
+          (identifier)))
       (return_statement)
       (return_statement
         (integer_literal)))))
@@ -218,6 +222,29 @@ fun f() {
       (while_statement
         condition: (identifier)
         body: (block)))))
+
+================================================================================
+Semicolon tails remain expression statements
+================================================================================
+
+fun f() {
+    val result = {
+        42;
+    };
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (variable_declaration
+        name: (identifier)
+        value: (block
+          (expression_statement
+            (integer_literal)))))))
 
 ================================================================================
 Defer call

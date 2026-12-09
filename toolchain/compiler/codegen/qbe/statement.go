@@ -21,7 +21,7 @@ func (c *Codegen) statement(node ast.Node) {
 	case *ast.Block:
 		c.block(node)
 	case *ast.If:
-		c.ifStatement(node)
+		c.ifExpression(node, nil)
 	case *ast.WhileLoop:
 		c.whileLoop(node)
 	case *ast.ForIn:
@@ -48,6 +48,10 @@ func (c *Codegen) statement(node ast.Node) {
 }
 
 func (c *Codegen) block(block *ast.Block) {
+	c.blockExpression(block, nil)
+}
+
+func (c *Codegen) blockExpression(block *ast.Block, hint ast.Type) operand {
 	c.scopes.Append()
 	defer c.scopes.Pop()
 	c.pushDeferFrame()
@@ -59,10 +63,29 @@ func (c *Codegen) block(block *ast.Block) {
 		c.statement(statement)
 	}
 
-	frame := c.popDeferFrame()
-	if !c.b.Terminated() {
-		c.emitDeferFrame(frame)
+	var result operand = void
+	if block.Value != nil && !c.b.Terminated() {
+		if hint == nil {
+			hint = block.Type
+		}
+		result = c.expr(block.Value, hint)
 	}
+
+	frame := c.popDeferFrame()
+	if c.b.Terminated() {
+		return void
+	}
+	if len(frame.actions) == 0 || result.typ == nil || result.typ == ast.Void {
+		c.emitDeferFrame(frame)
+		return result
+	}
+
+	// The block's value is computed before its deferred actions run, like a
+	// returned value: snapshot it so cleanup can't change it.
+	slot := c.slot("block.result", result.typ)
+	c.store(result.typ, result.value, slot)
+	c.emitDeferFrame(frame)
+	return operand{value: c.load(result.typ, slot), typ: result.typ}
 }
 
 // condition compiles node to a word that is non-zero when it holds.
@@ -70,7 +93,14 @@ func (c *Codegen) condition(node ast.Node) ir.Value {
 	return c.convert(c.expr(node, ast.Boolean), ast.Boolean).value
 }
 
-func (c *Codegen) ifStatement(node *ast.If) {
+// ifExpression lowers both statement and value-producing ifs. resultType is
+// nil for statement use, which evaluates and discards the selected branch.
+func (c *Codegen) ifExpression(node *ast.If, resultType ast.Type) operand {
+	var result ir.Value
+	if resultType != nil && resultType != ast.Void {
+		result = c.slot("if.result", resultType)
+	}
+
 	then := c.b.Label("if.then")
 	end := c.b.Label("if.end")
 
@@ -82,16 +112,28 @@ func (c *Codegen) ifStatement(node *ast.If) {
 	c.b.Jnz(c.condition(node.Condition), then, otherwise)
 
 	c.b.StartBlock(then)
-	c.block(node.Then)
+	thenValue := c.blockExpression(node.Then, node.Then.Type)
+	if result != nil && !c.b.Terminated() {
+		converted := c.convert(thenValue, resultType)
+		c.store(resultType, converted.value, result)
+	}
 	c.jumpUnlessTerminated(end)
 
 	if node.Else != nil {
 		c.b.StartBlock(otherwise)
-		c.block(node.Else)
+		elseValue := c.blockExpression(node.Else, node.Else.Type)
+		if result != nil && !c.b.Terminated() {
+			converted := c.convert(elseValue, resultType)
+			c.store(resultType, converted.value, result)
+		}
 		c.jumpUnlessTerminated(end)
 	}
 
 	c.b.StartBlock(end)
+	if result == nil {
+		return void
+	}
+	return operand{value: c.load(resultType, result), typ: resultType}
 }
 
 func (c *Codegen) whileLoop(node *ast.WhileLoop) {

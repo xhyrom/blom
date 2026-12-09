@@ -139,6 +139,14 @@ func (c *Codegen) compileFunction(declaration *ast.FunctionDeclaration) {
 		}
 		c.statement(statement)
 	}
+	// Function bodies evaluate structural tails as statements and discard their
+	// results. Ordinary expression tails remain non-implicit and unevaluated.
+	if !c.b.Terminated() {
+		switch value := declaration.Block.Value.(type) {
+		case *ast.If, *ast.Match, *ast.Block:
+			c.statement(value)
+		}
+	}
 
 	frame := c.popDeferFrame()
 

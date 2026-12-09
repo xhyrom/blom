@@ -96,32 +96,40 @@ func (p *Parser) Advance() {
 }
 
 func (p *Parser) parseStatement() ast.Node {
+	statement, _ := p.parseStatementWithTail(false)
+	return statement
+}
+
+func (p *Parser) parseBlockStatement() (ast.Node, bool) {
+	return p.parseStatementWithTail(true)
+}
+
+func (p *Parser) parseStatementWithTail(allowTail bool) (ast.Node, bool) {
 	p.collectAnnotations()
 
 	var statement ast.Node
 
 	switch p.Current().Kind {
 	case tokens.Fun:
-		return p.parseFunction()
+		return p.parseFunction(), false
 	case tokens.Struct:
-		return p.parseStruct()
+		return p.parseStruct(), false
 	case tokens.Interface:
-		return p.parseInterface()
+		return p.parseInterface(), false
 	case tokens.Enum:
-		return p.parseEnum()
+		return p.parseEnum(), false
 	case tokens.Match:
-		// a match statement needs no semicolon, like if
-		return p.parseMatch()
+		return p.structuralBlockStatement(p.parseMatch(), allowTail)
 	case tokens.Return:
 		statement = p.parseReturn()
 	case tokens.Defer:
-		return p.parseDefer()
+		return p.parseDefer(), false
 	case tokens.If:
-		return p.parseCondition()
+		return p.structuralBlockStatement(p.parseCondition(), allowTail)
 	case tokens.For:
-		return p.parseForLoop()
+		return p.parseForLoop(), false
 	case tokens.While:
-		return p.parseWhileLoop()
+		return p.parseWhileLoop(), false
 	case tokens.Val, tokens.Var:
 		statement = p.parseVariableDeclaration()
 	case tokens.Import:
@@ -131,11 +139,16 @@ func (p *Parser) parseStatement() ast.Node {
 	case tokens.Continue:
 		statement = &ast.Continue{Loc: p.Consume().Location}
 	case tokens.LeftCurlyBracket:
-		return p.parseBlock()
+		return p.structuralBlockStatement(p.parseBlock(), allowTail)
 	}
 
-	if statement == nil {
+	expression := statement == nil
+	if expression {
 		statement = p.parseExpression()
+	}
+
+	if allowTail && expression && statement != nil && p.Current().Kind == tokens.RightCurlyBracket {
+		return statement, true
 	}
 
 	if statement != nil && (p.IsEof() || p.Current().Kind != tokens.Semicolon) {
@@ -147,7 +160,11 @@ func (p *Parser) parseStatement() ast.Node {
 		p.Consume()
 	}
 
-	return statement
+	return statement, false
+}
+
+func (p *Parser) structuralBlockStatement(statement ast.Node, allowTail bool) (ast.Node, bool) {
+	return statement, allowTail && p.Current().Kind == tokens.RightCurlyBracket
 }
 
 func (p *Parser) parseExpression() ast.Node {
