@@ -6,6 +6,7 @@ type If struct {
 	Condition Node
 	Then      *Block
 	Else      *Block
+	Type      Type
 	Loc       tokens.Location
 }
 

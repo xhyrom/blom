@@ -1,0 +1,118 @@
+import std/io;
+import modules/boxes;
+
+fun twice(value: i32) -> i32 {
+    return value * 2;
+}
+
+fun pick(flag: bool) -> i32 {
+    return if flag { 11 } else { 22 };
+}
+
+fun bump(counter: i32*, value: i32) -> i32 {
+    *counter += 1;
+    return value;
+}
+
+fun condition(counter: i32*, result: bool) -> bool {
+    *counter += 1;
+    return result;
+}
+
+fun returnThroughIf(counter: i32*, flag: bool) -> i32 {
+    if condition(counter, flag) {
+        return 11;
+    } else {
+        return 22;
+    }
+}
+
+fun returnThroughMatch(counter: i32*, value: i32) -> i32 {
+    match value {
+        0 => {
+            *counter += 1;
+            return 30;
+        }
+        _ => {
+            *counter += 2;
+            return 40;
+        }
+    }
+}
+
+fun runBlockStatement(counter: i32*) {
+    {
+        *counter += 4;
+    }
+}
+
+fun @public main() {
+    val inferred = if true { 1 } else { 2 };
+    val explicit: i64 = if false { 3 } else { 4 };
+    io::println("inferred {inferred} explicit {explicit}");
+
+    var variable = if false { 1 } else { 2 };
+    var explicitVariable: i64 = if true { 6 } else { 7 };
+    io::println("vars {variable} {explicitVariable}");
+
+    var assigned = 0;
+    assigned = if true { 5 } else { 6 };
+    assigned += if false { 7 } else { 8 };
+    io::println("assign {assigned}");
+
+    val argument = twice(if true { 9 } else { 10 });
+    val leftOperand = (if true { 2 } else { 3 }) + 10;
+    val rightOperand = 20 + (if false { 4 } else { 5 });
+    io::println("call {argument} arithmetic {leftOperand} {rightOperand}");
+
+    io::println("return {pick(true)} {pick(false)}");
+
+    val nested = if false { 1 } else if true { 2 } else { 3 };
+    val block = {
+        val inner = 6;
+        inner * 7
+    };
+    io::println("nested {nested} block {block}");
+
+    var discarded = 0;
+    if true {
+        bump(&discarded, 1);
+        100
+    } else {
+        bump(&discarded, 2);
+        200
+    }
+
+    val boxed = {
+        io::print("box-tail ");
+        boxes::Box<boxes::Box<i32>>::of(boxes::Box<i32>::of(if true { 42 } else { 0 }))
+    };
+    io::println("box {boxed.get().get()} discarded {discarded}");
+
+    var conditions = 0;
+    var branches = 0;
+    val selected = if condition(&conditions, true) {
+        bump(&branches, 50)
+    } else {
+        bump(&branches, 60)
+    };
+    val otherwise = if condition(&conditions, false) {
+        bump(&branches, 70)
+    } else {
+        bump(&branches, 80)
+    };
+    io::println("once {selected} {otherwise} {conditions} {branches}");
+
+    val directIf = { if true { 1 } else { 2 } };
+    val directBlock = { { 3 } };
+    val directMatch = { match true { true => 4, false => 5 } };
+    io::println("structural-tails {directIf} {directBlock} {directMatch}");
+
+    var structuralCounter = 0;
+    val ifTrue = returnThroughIf(&structuralCounter, true);
+    val ifFalse = returnThroughIf(&structuralCounter, false);
+    val matchZero = returnThroughMatch(&structuralCounter, 0);
+    val matchOther = returnThroughMatch(&structuralCounter, 5);
+    runBlockStatement(&structuralCounter);
+    io::println("structural-functions {ifTrue} {ifFalse} {matchZero} {matchOther} {structuralCounter}");
+}

@@ -47,6 +47,29 @@ fun @public main() {
 
 More in [`examples/`](examples): FizzBuzz, an ASCII Mandelbrot, Conway's Game of Life (`blom run examples/game_of_life.blom --animate`), a prime sieve, bouncing particles, word statistics, word frequencies with a hash map and a maze solved by breadth-first search.
 
+## If and block expressions
+
+A block's final expression without a semicolon is its value. This works for standalone blocks and for `if` branches:
+
+```blom
+fun adjusted_absolute(n: i64) -> i64 {
+    val absolute = if n < 0 {
+        -n
+    } else {
+        n
+    };
+
+    val adjusted = {
+        val bias = 1;
+        absolute + bias
+    };
+
+    return adjusted;
+}
+```
+
+A final `value` produces a result, while `value;` is an expression statement whose result is discarded, leaving a normally completing block `void`. Empty blocks and blocks without a tail are also `void`. Value-producing `if` expressions require an `else`, and their normally completing branches must share a compatible type, using the same conversions as `match`. Statement `if` without `else` remains valid. Within a function body, an ordinary final expression still requires `;`: a final `foo()` without one is an error, not an implicit return; use `return` as above. Statement-position `if`, `match`, and standalone blocks evaluate and discard their value. A block used as a `match` arm can likewise produce a value through its final no-semicolon expression.
+
 ## Standard library
 
 | Module | What |

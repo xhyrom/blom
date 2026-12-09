@@ -17,9 +17,14 @@ func (p *Parser) parseBlock() *ast.Block {
 	current := p.Current()
 
 	body := []ast.Node{}
+	var value ast.Node
 
 	for !p.IsEof() && current.Kind != tokens.RightCurlyBracket {
-		stmt := p.parseStatement()
+		stmt, tail := p.parseBlockStatement()
+		if tail {
+			value = stmt
+			break
+		}
 
 		body = append(body, stmt)
 
@@ -34,7 +39,8 @@ func (p *Parser) parseBlock() *ast.Block {
 	p.Consume() // consume the closing bracket
 
 	return &ast.Block{
-		Body: body,
-		Loc:  current.Location,
+		Body:  body,
+		Value: value,
+		Loc:   p.Previous().Location,
 	}
 }

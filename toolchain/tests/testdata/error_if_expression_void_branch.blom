@@ -1,0 +1,5 @@
+fun @public main() {
+    val condition = true;
+    val x = if condition { 1; } else { 2 };
+}
+// expect-error: If expression cannot combine a void branch with a value-producing branch

@@ -1,0 +1,6 @@
+import std/io;
+
+fun @public main() {
+    io::println("x")
+}
+// expect-error: Expected semicolon

@@ -132,6 +132,12 @@ func (c *Codegen) compileFunction(declaration *ast.FunctionDeclaration) {
 	for _, statement := range declaration.Block.Body {
 		c.statement(statement)
 	}
+	// Function bodies evaluate structural tails as statements and discard their
+	// results. Ordinary expression tails remain non-implicit and unevaluated.
+	switch value := declaration.Block.Value.(type) {
+	case *ast.If, *ast.Match, *ast.Block:
+		c.statement(value)
+	}
 
 	// Falling off the end: void functions return, main exits with 0. The
 	// analyzer guarantees any other function has returned on every path.

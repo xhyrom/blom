@@ -119,7 +119,7 @@ fun f() {
                 left: (identifier)
                 right: (integer_literal)))
             field: (field_identifier))))
-      (if_statement
+      value: (if_statement
         condition: (binary_expression
           left: (index_expression
             value: (identifier)

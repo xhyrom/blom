@@ -30,9 +30,7 @@ func (p *Parser) parseCondition() *ast.If {
 				Condition: condition,
 				Then:      thenBlock,
 				Else: &ast.Block{
-					Body: []ast.Node{
-						p.parseCondition(),
-					},
+					Value: p.parseCondition(),
 				},
 				Loc: loc,
 			}

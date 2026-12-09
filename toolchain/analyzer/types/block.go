@@ -12,5 +12,9 @@ func (a *TypeAnalyzer) analyzeBlock(block *ast.Block) ast.Type {
 		a.analyzeStatement(statement)
 	}
 
-	return ast.Void
+	block.Type = ast.Void
+	if block.Value != nil {
+		block.Type = a.analyzeExpression(block.Value)
+	}
+	return block.Type
 }

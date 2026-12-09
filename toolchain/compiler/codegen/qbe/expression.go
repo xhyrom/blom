@@ -92,7 +92,11 @@ func (c *Codegen) expr(node ast.Node, hint ast.Type) operand {
 		if node.FunctionCall != nil {
 			return c.call(node.FunctionCall)
 		}
-	case *ast.Block, *ast.If, *ast.WhileLoop:
+	case *ast.Block:
+		return c.blockExpression(node, hint)
+	case *ast.If:
+		return c.ifExpression(node, node.Type)
+	case *ast.WhileLoop:
 		c.statement(node)
 		return void
 	}

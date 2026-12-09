@@ -34,6 +34,10 @@
         "named": true
       },
       {
+        "type": "block",
+        "named": true
+      },
+      {
         "type": "boolean_literal",
         "named": true
       },
@@ -63,6 +67,10 @@
       },
       {
         "type": "identifier",
+        "named": true
+      },
+      {
+        "type": "if_statement",
         "named": true
       },
       {
@@ -406,7 +414,18 @@
   {
     "type": "block",
     "named": true,
-    "fields": {},
+    "fields": {
+      "value": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "_expression",
+            "named": true
+          }
+        ]
+      }
+    },
     "children": {
       "multiple": true,
       "required": false,
