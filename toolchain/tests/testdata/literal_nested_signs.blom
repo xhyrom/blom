@@ -1,0 +1,7 @@
+import std/io::{println};
+
+fun @public main() {
+    val positive: u8 = -(-1);
+    val negative: i8 = -(-(-128));
+    println("{positive} {negative}");
+}
