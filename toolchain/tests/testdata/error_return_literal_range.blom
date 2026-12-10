@@ -1,0 +1,3 @@
+// expect-error: Integer literal '256' does not fit in 'u8'
+fun value() -> u8 { return 256; }
+fun @public main() {}

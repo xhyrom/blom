@@ -1,0 +1,5 @@
+// expect-error: Variable 'approximate' is declared as 'f64', but assigned a value of type 'i64'
+fun @public main() {
+    var exact: i64 = 9_007_199_254_740_993;
+    var approximate: f64 = exact;
+}

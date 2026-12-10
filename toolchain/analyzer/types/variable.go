@@ -41,7 +41,7 @@ func (a *TypeAnalyzer) analyzeVariableDeclarationStatement(statement *ast.Variab
 					valueType,
 				),
 				true,
-				a.conversionHints(valueType, statement.Type)...,
+				a.conversionHints(valueType, statement.Type, statement.Init)...,
 			)
 		}
 	}
@@ -97,7 +97,7 @@ func (a *TypeAnalyzer) analyzeAssignment(assignment *ast.Assignment) ast.Type {
 				leftType,
 			),
 			true,
-			a.conversionHints(rightType, leftType)...,
+			a.conversionHints(rightType, leftType, assignment.Right)...,
 		)
 	}
 
@@ -107,6 +107,22 @@ func (a *TypeAnalyzer) analyzeAssignment(assignment *ast.Assignment) ast.Type {
 // isAssignable reports whether value (of type from) may be stored in a slot
 // of type to. Numeric literals are untyped: they fit any numeric or char type.
 func (a *TypeAnalyzer) isAssignable(value ast.Node, from ast.Type, to ast.Type) bool {
+	// Literals are range-checked before the same-type shortcut: their
+	// inferred type alone cannot prove that the source value fits.
+	if isNumericLiteral(value) && !to.IsPointer() && (to.IsNumeric() || to == ast.Char) {
+		if to.IsFloatingPoint() {
+			if isFloatLiteral(value) {
+				return true
+			}
+			return integerFloatLiteralFits(value, to)
+		}
+		if isFloatLiteral(value) {
+			return false
+		}
+		fits, known := integerLiteralFits(value, to)
+		return known && fits
+	}
+
 	if from.Equal(to) {
 		return true
 	}
@@ -131,11 +147,6 @@ func (a *TypeAnalyzer) isAssignable(value ast.Node, from ast.Type, to ast.Type) 
 		if slice, ok := to.(ast.SliceType); ok && slice.Element.Equal(array.Element) {
 			return true
 		}
-	}
-
-	// untyped literals: integers fit any number, fractions only floats
-	if isNumericLiteral(value) && !to.IsPointer() && (to.IsNumeric() || to == ast.Char) {
-		return to.IsFloatingPoint() || !isFloatLiteral(value)
 	}
 
 	// string literals are NUL-terminated, so they double as C strings

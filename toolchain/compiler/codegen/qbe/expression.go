@@ -16,7 +16,7 @@ var void = operand{value: ir.Int(0), typ: ast.Void}
 func (c *Codegen) expr(node ast.Node, hint ast.Type) operand {
 	switch node := node.(type) {
 	case *ast.IntLiteral:
-		return intLiteral(node.Value, hint)
+		return intLiteral(node, hint, false)
 	case *ast.FloatLiteral:
 		t := ast.Type(ast.Float64)
 		if hint == ast.Float32 {
@@ -104,14 +104,29 @@ func (c *Codegen) expr(node ast.Node, hint ast.Type) operand {
 	panic(unsupported(fmt.Sprintf("expression %T", node), node))
 }
 
-func intLiteral(value int64, hint ast.Type) operand {
+func intLiteral(node *ast.IntLiteral, hint ast.Type, negate bool) operand {
+	value := node.Value
+	if negate {
+		value = -value
+	}
+	magnitude := node.Magnitude
+	if magnitude == 0 && value != 0 {
+		magnitude = uint64(value)
+	}
+
 	switch {
 	case hint != nil && isFloat(hint):
-		return operand{value: constant(float64(value), hint), typ: hint}
+		number := float64(magnitude)
+		if negate {
+			number = -number
+		}
+		return operand{value: constant(number, hint), typ: hint}
 	case hint != nil && isInteger(hint) && hint != ast.Boolean:
 		return operand{value: ir.Int(wrap(value, hint)), typ: hint}
 	case hint != nil && isAddress(hint):
 		return operand{value: ir.Int(value), typ: ast.Int64}
+	case magnitude > math.MaxInt64:
+		return operand{value: ir.Int(int64(magnitude)), typ: ast.UnsignedInt64}
 	case value < math.MinInt32 || value > math.MaxInt32:
 		return operand{value: ir.Int(value), typ: ast.Int64}
 	}
@@ -186,7 +201,7 @@ func (c *Codegen) unary(node *ast.UnaryExpression, hint ast.Type) operand {
 	case tokens.Minus:
 		// fold negative literals so -2147483648 is a valid i32
 		if literal, ok := node.Operand.(*ast.IntLiteral); ok {
-			return intLiteral(-literal.Value, hint)
+			return intLiteral(literal, hint, true)
 		}
 		if literal, ok := node.Operand.(*ast.FloatLiteral); ok {
 			return c.expr(&ast.FloatLiteral{Value: -literal.Value, Loc: literal.Loc}, hint)

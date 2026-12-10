@@ -161,6 +161,16 @@ func TestPrograms(t *testing.T) {
 			build.Stderr = &stderr
 			buildErr := build.Run()
 			message := ansi.ReplaceAllString(stderr.String(), "")
+			// Error excerpts quote the source, including its expectation
+			// comments. Exclude those directives so an expectation cannot
+			// pass merely because its text appears in the excerpt.
+			var diagnostic strings.Builder
+			for _, line := range strings.Split(message, "\n") {
+				if !strings.Contains(line, "expect-error:") {
+					diagnostic.WriteString(line + "\n")
+				}
+			}
+			message = diagnostic.String()
 
 			if len(exp.errors) > 0 {
 				if buildErr == nil {

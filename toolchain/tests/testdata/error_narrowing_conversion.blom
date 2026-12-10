@@ -1,0 +1,5 @@
+// expect-error: Variable 'small' is declared as 'i32', but assigned a value of type 'i64'
+fun @public main() {
+    var large: i64 = 300;
+    var small: i32 = large;
+}

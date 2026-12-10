@@ -138,8 +138,16 @@ func (a *TypeAnalyzer) analyzeStatement(statement ast.Node) (ast.Type, bool) {
 func (a *TypeAnalyzer) analyzeExpression(expression ast.Node) ast.Type {
 	switch expression.(type) {
 	case *ast.IntLiteral:
+		literal := expression.(*ast.IntLiteral)
+		magnitude := literal.Magnitude
+		if magnitude == 0 && literal.Value != 0 {
+			magnitude = uint64(literal.Value)
+		}
+		if magnitude > math.MaxInt64 {
+			return ast.UnsignedInt64
+		}
 		// literals that don't fit an i32 are i64
-		if value := expression.(*ast.IntLiteral).Value; value < math.MinInt32 || value > math.MaxInt32 {
+		if literal.Value < math.MinInt32 || literal.Value > math.MaxInt32 {
 			return ast.Int64
 		}
 		return ast.Int32
@@ -272,16 +280,8 @@ func (a *TypeAnalyzer) canBeImplicitlyCast(from ast.Type, to ast.Type) bool {
 		return true
 	}
 
-	// characters widen to any integer type (e.g. to pass them to putchar)
-	if from == ast.Char && to.IsInteger() {
-		return true
-	}
-
-	if from.IsNumeric() && to.IsNumeric() {
-		fromWeight := from.Weight()
-		toWeight := to.Weight()
-
-		return fromWeight <= toWeight && fromWeight <= uint8(ast.Float64) && to.Weight() <= uint8(ast.Float64)
+	if from.IsNumeric() || from == ast.Char {
+		return ast.CanWidenNumeric(from, to)
 	}
 
 	return false

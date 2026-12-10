@@ -1,0 +1,9 @@
+import std/io::{println};
+
+fun @public main() {
+    val largest = 18_446_744_073_709_551_615;
+    val signed_limit = 9_223_372_036_854_775_807;
+    val exact_decimal = 9_007_199_254_740_993e0;
+    val scientific: i64 = 1.5e3;
+    println("{largest} {signed_limit} {exact_decimal} {scientific}");
+}

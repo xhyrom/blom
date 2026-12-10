@@ -1,0 +1,4 @@
+// expect-error: Integer literal '9223372036854775808' does not fit in 'i64'
+fun @public main() {
+    val value: i64 = 9223372036854775808;
+}

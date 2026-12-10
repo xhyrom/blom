@@ -6,7 +6,6 @@ import (
 	"blom/tokens"
 	"errors"
 	"fmt"
-	"math"
 	"strconv"
 	"strings"
 )
@@ -60,16 +59,16 @@ func parseInt(p *Parser) ast.Node {
 	}
 
 	if base == 10 && strings.ContainsAny(value, "eE") {
-		// scientific notation: an integer when it is a whole number
+		// Whole-number scientific notation stays exact. Parsing through
+		// float64 would round integers above 2^53 before range checking.
+		if magnitude, whole := scientificMagnitude(value); whole {
+			return &ast.IntLiteral{Value: int64(magnitude), Magnitude: magnitude, Loc: token.Location}
+		}
+
 		f, err := strconv.ParseFloat(value, 64)
 		if err != nil {
 			invalidNumber(p, token, err)
 		}
-
-		if f == math.Trunc(f) && math.Abs(f) <= math.MaxInt64 {
-			return &ast.IntLiteral{Value: int64(f), Loc: token.Location}
-		}
-
 		return &ast.FloatLiteral{Value: f, Loc: token.Location}
 	}
 
@@ -81,8 +80,9 @@ func parseInt(p *Parser) ast.Node {
 	}
 
 	return &ast.IntLiteral{
-		Value: int64(parsed),
-		Loc:   token.Location,
+		Value:     int64(parsed),
+		Magnitude: parsed,
+		Loc:       token.Location,
 	}
 }
 
@@ -99,6 +99,11 @@ func invalidNumber(p *Parser, token tokens.Token, err error) {
 func parseFloat(p *Parser) ast.Node {
 	token := p.Consume()
 	value := token.Value
+	if strings.ContainsAny(value, "eE") {
+		if magnitude, whole := scientificMagnitude(value); whole {
+			return &ast.IntLiteral{Value: int64(magnitude), Magnitude: magnitude, Loc: token.Location}
+		}
+	}
 	cleanValue := strings.Replace(value, "_", "", -1)
 	val, err := strconv.ParseFloat(cleanValue, 64)
 
@@ -119,4 +124,55 @@ func parseIdentifier(p *Parser) ast.Node {
 		Value: token.Value,
 		Loc:   token.Location,
 	}
+}
+
+// scientificMagnitude parses a whole decimal scientific literal without a
+// floating-point intermediate. The boolean is false for fractional values
+// and magnitudes above u64::max (which remain float literals).
+func scientificMagnitude(value string) (uint64, bool) {
+	index := strings.IndexAny(value, "eE")
+	if index < 0 {
+		return 0, false
+	}
+	mantissa, exponentText := value[:index], value[index+1:]
+	exponent, err := strconv.Atoi(exponentText)
+	if err != nil {
+		return 0, false
+	}
+
+	fraction := 0
+	if point := strings.IndexByte(mantissa, '.'); point >= 0 {
+		fraction = len(mantissa) - point - 1
+		mantissa = mantissa[:point] + mantissa[point+1:]
+	}
+
+	scale := fraction - exponent
+	if scale > 0 {
+		parsed, err := strconv.ParseUint(mantissa, 10, 64)
+		if err != nil {
+			return 0, false
+		}
+		if parsed == 0 {
+			return 0, true
+		}
+		if scale > 19 {
+			return 0, false
+		}
+
+		divisor := uint64(1)
+		for range scale {
+			divisor *= 10
+		}
+		if parsed%divisor != 0 {
+			return 0, false
+		}
+		return parsed / divisor, true
+	}
+
+	zeros := -scale
+	if zeros > 20 || len(mantissa)+zeros > 20 {
+		return 0, false
+	}
+	magnitude, err := strconv.ParseUint(mantissa+strings.Repeat("0", zeros), 10, 64)
+	return magnitude, err == nil
 }

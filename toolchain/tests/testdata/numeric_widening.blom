@@ -1,0 +1,21 @@
+import std/io::{println};
+
+fun @public main() {
+    val signed: i8 = -8;
+    val unsigned: u8 = 250;
+    val medium: u16 = 60_000;
+    val large: u32 = 4_000_000_000;
+    val small: i16 = -32_000;
+    val letter = 'A';
+
+    val a: i16 = signed;
+    val b: i16 = unsigned;
+    val c: i32 = medium;
+    val d: f64 = large;
+    val e: f32 = small;
+    val f: i16 = letter;
+
+    println("{a} {b} {c} {d} {e} {f}");
+    println(large as i32); // explicit, lossy conversion remains available
+    println(-1 as u64);
+}

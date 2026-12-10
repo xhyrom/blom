@@ -1,0 +1,4 @@
+// expect-error: Integer literal '9007199254740993' does not fit in 'f64'
+fun @public main() {
+    val value: f64 = 9007199254740993e0;
+}

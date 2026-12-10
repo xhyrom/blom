@@ -1,0 +1,5 @@
+// expect-error: Variable 'unsigned' is declared as 'u32', but assigned a value of type 'i32'
+fun @public main() {
+    var signed: i32 = -1;
+    var unsigned: u32 = signed;
+}

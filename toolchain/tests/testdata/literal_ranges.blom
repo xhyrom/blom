@@ -1,0 +1,10 @@
+import std/io::{println};
+
+fun @public main() {
+    val maximum: u64 = 18_446_744_073_709_551_615;
+    val minimum: i8 = -128;
+    val largest: i8 = 127;
+    val byte: u8 = 255;
+    val word: u32 = 4_294_967_295;
+    println("{maximum} {minimum} {largest} {byte} {word}");
+}
