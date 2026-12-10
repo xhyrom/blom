@@ -174,26 +174,39 @@ func (a *TypeAnalyzer) analyzeInfixCall(call *ast.InfixCall) ast.Type {
 // pickOverload returns the first overload that accepts the arguments after
 // implicit conversions, or nil.
 func (a *TypeAnalyzer) pickOverload(overloads []*ast.FunctionDeclaration, args []ast.Node, names []*ast.IdentifierLiteral, argTypes []ast.Type) *ast.FunctionDeclaration {
-	for _, overload := range overloads {
-		mapping := mapCallArguments(args, names, overload.Params, overload.Variadic, displayName(overload.Path.Dotify()), formatFunctionSignature(overload))
-		if mapping.failure != "" {
-			continue
-		}
-
-		provided := providedTypes(mapping, argTypes)
-		matches := true
-		for i, param := range overload.Params {
-			if mapping.sources[i] < 0 {
-				continue // the candidate's default satisfies this parameter
+	// Naming an argument must not change which overload wins. Preserve the
+	// exact-match pass before considering conversions and omitted defaults.
+	for _, exactOnly := range []bool{true, false} {
+		for _, overload := range overloads {
+			mapping := mapCallArguments(args, names, overload.Params, overload.Variadic, displayName(overload.Path.Dotify()), formatFunctionSignature(overload))
+			if mapping.failure != "" {
+				continue
 			}
-			if !a.isAssignable(mapping.args[i], provided[i], param.Type) {
-				matches = false
-				break
-			}
-		}
 
-		if matches {
-			return overload
+			provided := providedTypes(mapping, argTypes)
+			matches := true
+			for i, param := range overload.Params {
+				if mapping.sources[i] < 0 {
+					if exactOnly {
+						matches = false
+						break
+					}
+					continue // the candidate's default satisfies this parameter
+				}
+
+				if exactOnly {
+					matches = matches && param.Type.Equal(provided[i])
+				} else {
+					matches = matches && a.isAssignable(mapping.args[i], provided[i], param.Type)
+				}
+				if !matches {
+					break
+				}
+			}
+
+			if matches {
+				return overload
+			}
 		}
 	}
 

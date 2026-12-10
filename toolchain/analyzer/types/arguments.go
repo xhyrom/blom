@@ -2,6 +2,7 @@ package types
 
 import (
 	"blom/ast"
+	"blom/scope"
 	"fmt"
 )
 
@@ -112,21 +113,31 @@ func mapCallArguments(args []ast.Node, names []*ast.IdentifierLiteral, params []
 	return mapped
 }
 
+// withIsolatedScopes hides caller and declaration parameters. Defaults are
+// resolved against declarations, never captured from the call site's locals.
+func (a *TypeAnalyzer) withIsolatedScopes(run func()) {
+	outer := a.Scopes
+	a.Scopes = scope.NewScopes[*Variable]()
+	defer func() { a.Scopes = outer }()
+	run()
+}
+
 // analyzeMappedArguments reuses the source argument types and analyzes only
 // the default expressions inserted into the call.
 func (a *TypeAnalyzer) analyzeMappedArguments(mapping argumentMapping, provided []ast.Type) []ast.Type {
-	types := make([]ast.Type, len(mapping.args))
-	for i, source := range mapping.sources {
-		if source >= 0 {
-			types[i] = provided[source]
-			continue
-		}
+	types := providedTypes(mapping, provided)
+	a.withIsolatedScopes(func() {
+		for i, source := range mapping.sources {
+			if source >= 0 {
+				continue
+			}
 
-		if interpolated, ok := mapping.args[i].(*ast.InterpolatedString); ok {
-			a.temporaries[interpolated] = true
+			if interpolated, ok := mapping.args[i].(*ast.InterpolatedString); ok {
+				a.temporaries[interpolated] = true
+			}
+			types[i] = a.analyzeExpression(mapping.args[i])
 		}
-		types[i] = a.analyzeExpression(mapping.args[i])
-	}
+	})
 	return types
 }
 
