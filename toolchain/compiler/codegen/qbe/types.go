@@ -125,31 +125,26 @@ func rank(t ast.Type) int {
 	return 0
 }
 
-// common is the type both operands of a binary operator convert to: the
-// higher ranked one, preferring unsigned on a tie (as C does).
+// common is the type both operands of a binary operator convert to. It
+// follows the one legal widening direction selected by the analyzer.
 func common(a ast.Type, b ast.Type) ast.Type {
 	if a.Equal(b) {
 		return a
 	}
-
 	if isAddress(a) {
 		return a
 	}
 	if isAddress(b) {
 		return b
 	}
-
-	ra, rb := rank(a), rank(b)
-	switch {
-	case ra > rb:
-		return a
-	case rb > ra:
-		return b
-	case !isSigned(a):
-		return a
-	default:
+	if ast.CanWidenNumeric(a, b) {
 		return b
 	}
+	if ast.CanWidenNumeric(b, a) {
+		return a
+	}
+
+	panic(fmt.Sprintf("codegen: incompatible operand types %s and %s (this is a compiler bug)", a, b))
 }
 
 // convert turns op into a value of type to.

@@ -130,6 +130,8 @@ Other implicit conversions include string literals to `cstr`, arrays to slices, 
 
 An integer literal must fit its destination: `val byte: u8 = 255;` works, but `val byte: u8 = 256;` is an error. Negative literals require a signed destination; `-128` fits `i8`, while `-129` doesn't. Every value through `u64::max` fits `u64`.
 
+Integer literals into floats must also be exactly representable: `f64 = 9007199254740993` and `f32 = 16777217` are errors, while an exactly representable power of two is allowed. Whole-number scientific literals are parsed without a lossy `float64` intermediate.
+
 ```blom
 import std/io;
 

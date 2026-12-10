@@ -96,7 +96,7 @@ func (a *TypeAnalyzer) analyzeReturn(ret *ast.Return) {
 		)
 	}
 
-	if !a.isAssignable(ret.Value, returnType, function.Return) && !isNumericLiteral(ret.Value) {
+	if !a.isAssignable(ret.Value, returnType, function.Return) {
 		dbg := debug.NewSourceLocationFromNode(a.Source, ret.Value)
 		dbg.ThrowError(
 			fmt.Sprintf(
@@ -106,6 +106,7 @@ func (a *TypeAnalyzer) analyzeReturn(ret *ast.Return) {
 				function.Return,
 			),
 			true,
+			a.conversionHints(returnType, function.Return, ret.Value)...,
 		)
 	}
 }

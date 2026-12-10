@@ -23,11 +23,13 @@ func TestNumericImplicitConversions(t *testing.T) {
 			ast.UnsignedInt8, ast.UnsignedInt16, ast.UnsignedInt32, ast.UnsignedInt64,
 			ast.Int16, ast.Int32, ast.Int64,
 		},
+		ast.Float32: {ast.Float64},
 	}
 
 	types := []ast.TypeId{
 		ast.Int8, ast.UnsignedInt8, ast.Int16, ast.UnsignedInt16,
 		ast.Int32, ast.UnsignedInt32, ast.Int64, ast.UnsignedInt64, ast.Char,
+		ast.Float32, ast.Float64,
 	}
 	a := &TypeAnalyzer{}
 	for _, from := range types {

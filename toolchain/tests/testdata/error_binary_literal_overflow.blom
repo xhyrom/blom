@@ -1,0 +1,5 @@
+// expect-error: Operator '+' cannot be applied to 'u8' and 'i32'
+fun @public main() {
+    var byte: u8 = 250;
+    val result = byte + 256;
+}

@@ -76,10 +76,31 @@ func (a *TypeAnalyzer) binaryResult(at ast.Node, operator tokens.TokenKind, left
 		}
 	}
 
-	if !left.Equal(right) &&
-		!isNumericLiteral(leftNode) && !isNumericLiteral(rightNode) &&
-		!a.canBeImplicitlyCast(left, right) && !a.canBeImplicitlyCast(right, left) {
-		a.mismatch(at, operator, left, right)
+	result := left
+	if !left.Equal(right) {
+		leftLiteral := isNumericLiteral(leftNode) && !isNumericLiteral(rightNode)
+		rightLiteral := isNumericLiteral(rightNode) && !isNumericLiteral(leftNode)
+
+		switch {
+		case leftLiteral:
+			// The literal adopts the other operand's type only if its exact
+			// value fits (including float mantissa and signed boundaries).
+			if !a.isAssignable(leftNode, left, right) {
+				a.mismatch(at, operator, left, right)
+			}
+			result = right
+		case rightLiteral:
+			if !a.isAssignable(rightNode, right, left) {
+				a.mismatch(at, operator, left, right)
+			}
+			result = left
+		case a.canBeImplicitlyCast(left, right):
+			result = right
+		case a.canBeImplicitlyCast(right, left):
+			result = left
+		default:
+			a.mismatch(at, operator, left, right)
+		}
 	}
 
 	switch operator {
@@ -87,18 +108,7 @@ func (a *TypeAnalyzer) binaryResult(at ast.Node, operator tokens.TokenKind, left
 		return ast.Boolean
 	}
 
-	// an untyped literal takes the type of the other operand, otherwise the
-	// wider operand wins
-	switch {
-	case isNumericLiteral(leftNode) && !isNumericLiteral(rightNode):
-		return right
-	case isNumericLiteral(rightNode) && !isNumericLiteral(leftNode):
-		return left
-	case right.IsNumeric() && left.IsNumeric() && right.Weight() > left.Weight():
-		return right
-	}
-
-	return left
+	return result
 }
 
 func (a *TypeAnalyzer) mismatch(at ast.Node, operator tokens.TokenKind, left ast.Type, right ast.Type) {
