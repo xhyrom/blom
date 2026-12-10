@@ -60,7 +60,7 @@ fun @public main() {
 
 Defaults must be trailing: `fun f(a: i32 = 1, b: i32)` is rejected. In a call, positional arguments come first; a positional argument cannot follow a named one. Names must be unique and must name a declared parameter, and every required parameter must be supplied.
 
-Default expressions are evaluated **once per call**, not at declaration time. They can contain literals, arithmetic and other function calls, but cannot refer to parameters or `self`. At a generic call, their types are substituted like the rest of the declaration. An omitted default does not help infer type arguments, so `f<i32>()` may be necessary when no supplied argument determines `T`.
+Default expressions are evaluated **once per call**, not at declaration time. They can contain literals, arithmetic and other function calls, but cannot refer to parameters or `self`. They are resolved in declaration scope, never by capturing a caller's locals. At a generic call, their types are substituted like the rest of the declaration. An omitted default does not help infer type arguments, so `f<i32>()` may be necessary when no supplied argument determines `T`.
 
 Named and default arguments work with ordinary functions, methods, static methods, native declarations and interface methods. A dynamic interface call uses the names and defaults from the interface. The receiver cannot be passed as `self:`, C variadic functions accept only positional arguments, and enum variant constructors remain positional.
 
