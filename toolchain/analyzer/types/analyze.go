@@ -99,7 +99,13 @@ func (a *TypeAnalyzer) analyzeStatement(statement ast.Node) (ast.Type, bool) {
 			a.analyzeStructDeclaration(statement)
 		}
 	case *ast.InterfaceDeclaration:
-		// checked where structs implement it
+		// conformance is checked where structs implement it; defaults are
+		// checked here when they need no generic substitution
+		if len(statement.TypeParams) == 0 {
+			for _, method := range statement.Methods {
+				a.analyzeDefaultParameters(method.Params)
+			}
+		}
 	case *ast.VariableDeclaration:
 		a.analyzeVariableDeclarationStatement(statement)
 	case *ast.WhileLoop:

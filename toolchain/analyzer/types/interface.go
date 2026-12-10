@@ -251,16 +251,42 @@ func (a *TypeAnalyzer) dynamicCall(call *ast.MethodCall, receiver ast.Type, name
 			continue
 		}
 
-		params, result := signatureOf(method, substitutionFor(iface, named, receiver))
-		if len(call.Args) != len(params) {
-			dbg := debug.NewSourceLocationFromNode(a.Source, name)
-			dbg.ThrowError(fmt.Sprintf("'%s::%s' expects %d arguments, but got %d", named, name.Value, len(params), len(call.Args)), true)
+		substitution := substitutionFor(iface, named, receiver)
+		params, result := signatureOf(method, substitution)
+
+		methodParams := make([]ast.Argument, len(method.Params))
+		for i, param := range method.Params {
+			methodParams[i] = param
+			methodParams[i].Type = substitution.Apply(param.Type)
+			if param.Default != nil {
+				methodParams[i].Default = ast.Instantiate(param.Default, substitution)
+			}
 		}
 
+		provided := make([]ast.Type, len(call.Args))
 		for i, arg := range call.Args {
-			if t := a.analyzeExpression(arg); !a.isAssignable(arg, t, params[i]) {
+			if interpolated, ok := arg.(*ast.InterpolatedString); ok {
+				a.temporaries[interpolated] = true
+			}
+			provided[i] = a.analyzeExpression(arg)
+		}
+
+		mapping := mapCallArguments(call.Args, call.ArgNames, methodParams, false, fmt.Sprintf("%s::%s", named, name.Value), fmt.Sprintf("%s::%s", named, name.Value))
+		if mapping.failure != "" {
+			dbg := debug.NewSourceLocationFromNode(a.Source, name)
+			dbg.ThrowError(mapping.failure, true)
+		}
+		call.Args = mapping.args
+		call.ArgNames = nil
+		argTypes := a.analyzeMappedArguments(mapping, provided)
+
+		for i, arg := range call.Args {
+			if !a.isAssignable(arg, argTypes[i], params[i]) {
 				dbg := debug.NewSourceLocationFromNode(a.Source, arg)
-				dbg.ThrowError(fmt.Sprintf("'%s::%s' expects argument %d to be of type '%s', but got '%s'", named, name.Value, i+1, params[i], t), true)
+				if mapping.sources[i] < 0 {
+					dbg.ThrowError(fmt.Sprintf("Default value of '%s' has type '%s', but the parameter is '%s'", methodParams[i].Name.Value, argTypes[i], params[i]), true)
+				}
+				dbg.ThrowError(fmt.Sprintf("'%s::%s' expects argument %d to be of type '%s', but got '%s'", named, name.Value, i+1, params[i], argTypes[i]), true)
 			}
 		}
 

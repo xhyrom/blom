@@ -1,0 +1,20 @@
+import std/io::{println};
+
+fun block_default(a: i32, b: i32 = {
+    val a = 7;
+    a
+}) -> i32 {
+    return b;
+}
+
+fun match_default(a: i32, b: i32 = match Some(1) {
+    Some(a) => a,
+    None => 0,
+}) -> i32 {
+    return b;
+}
+
+fun @public main() {
+    println(block_default(100));
+    println(match_default(100));
+}

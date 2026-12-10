@@ -1,0 +1,101 @@
+import std/io::{println};
+import modules/settings;
+
+fun connect(host: string, port: i32 = default_port(), timeout: i64 = 30 * 1000) {
+    println("{host}:{port}/{timeout}");
+}
+
+fun default_port() -> i32 {
+    println("default port");
+    return 8080;
+}
+
+struct Config {
+    base: i64,
+}
+
+fun Config::calculate(self: Config, increment: i64 = 2, scale: i64 = 3) -> i64 {
+    return (self.base + increment) * scale;
+}
+
+fun Config::static_default(value: i64 = 7) -> i64 {
+    return value;
+}
+
+fun add<T>(left: T, right: T = 2) -> T {
+    return left + right;
+}
+
+interface Greeter {
+    fun greet(name: string, punctuation: string = "!");
+}
+
+struct Friendly : Greeter {}
+
+fun Friendly::greet(self: Friendly, name: string, punctuation: string = "!") {
+    println("{name}{punctuation}");
+}
+
+fun choose(number: i32, label: string = "number") {
+    println("{label} {number}");
+}
+
+fun choose(text: string, label: string = "text") {
+    println("{label} {text}");
+}
+
+fun select(number: i32) {
+    println("number {number}");
+}
+
+fun select(text: string) {
+    println("text {text}");
+}
+
+fun @native puts(text: cstr) -> i32;
+
+fun Counter::next(self: Counter*, label: string) -> i64 {
+    self.value += 1;
+    println("{label}{self.value}");
+    return self.value;
+}
+
+struct Counter { value: i64 }
+
+fun ordered(a: i64, b: i64 = 20, c: i64 = 30) {
+    println("ordered {a} {b} {c}");
+}
+
+fun interpolated_default(label: string = "value {40 + 2}") {
+    println(label);
+}
+
+fun @public main() {
+    connect("localhost");
+    connect("localhost", timeout: 5);
+    connect(timeout: 5, host: "server", port: 9000);
+
+    var config = Config { base: 10 };
+    println(config.calculate(scale: 4));
+    println(Config::static_default());
+
+    println(add(5));
+    println(add<i64>(right: 4, left: 3));
+    println(add(2.5));
+
+    var friendly = Friendly {};
+    var greeter: Greeter = &friendly;
+    greeter.greet(punctuation: "?", name: "Ada");
+
+    choose(4);
+    choose("x", label: "word");
+    select(text: "named");
+    select(number: 3);
+
+    puts(text: "native named");
+
+    var counter = Counter {};
+    ordered(counter.next("a"), c: counter.next("c"), b: counter.next("b"));
+    settings::show(width: 2, label: "box");
+    interpolated_default();
+}

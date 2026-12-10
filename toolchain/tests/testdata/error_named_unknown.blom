@@ -1,0 +1,3 @@
+// expect-error: Function 'f' has no parameter named 'other'
+fun f(x: i32) {}
+fun @public main() { f(other: 1); }

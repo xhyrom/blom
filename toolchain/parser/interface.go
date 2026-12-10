@@ -79,6 +79,7 @@ func (p *Parser) parseInterface() *ast.InterfaceDeclaration {
 			}
 		}
 		p.Consume()
+		p.validateParameters(method.Params, false)
 
 		if p.Current().Kind == tokens.Minus && p.Peek(1).Kind == tokens.GreaterThan {
 			p.Consume()

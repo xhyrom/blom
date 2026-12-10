@@ -31,6 +31,9 @@
   name: (identifier) @variable.builtin
   (#eq? @variable.builtin "self"))
 
+(named_argument
+  name: (identifier) @variable.parameter)
+
 ; Modules
 
 (import_path

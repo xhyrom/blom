@@ -1,0 +1,7 @@
+// expect-error: Variable 'value' is not declared
+interface Reader {
+    fun read(x: i32 = value);
+}
+fun @public main() {
+    val value = 42;
+}

@@ -1,0 +1,11 @@
+// expect-error: Default value of 'value' has type 'string', but the parameter is 'i32'
+interface Producer<T> {
+    fun produce(value: T = "wrong");
+}
+struct Impl : Producer<i32> {}
+fun Impl::produce(self: Impl, value: i32 = 1) {}
+fun @public main() {
+    var impl = Impl {};
+    var producer: Producer<i32> = &impl;
+    producer.produce();
+}

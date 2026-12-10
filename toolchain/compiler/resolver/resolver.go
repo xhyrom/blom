@@ -389,6 +389,9 @@ func (r *ModuleResolver) qualify(mod *module) {
 				method := &node.Methods[i]
 				for j := range method.Params {
 					method.Params[j].Type = r.resolveType(mod, method.Params[j].Type, node)
+					if method.Params[j].Default != nil {
+						r.qualifyExpressions(mod, method.Params[j].Default)
+					}
 				}
 				method.Return = r.resolveType(mod, method.Return, node)
 			}
@@ -407,17 +410,23 @@ func (r *ModuleResolver) qualifyFunction(mod *module, fn *ast.FunctionDeclaratio
 
 	for i := range fn.Params {
 		fn.Params[i].Type = r.resolveType(mod, fn.Params[i].Type, fn)
+		if fn.Params[i].Default != nil {
+			r.qualifyExpressions(mod, fn.Params[i].Default)
+		}
 	}
 	for i := range fn.Bounds {
 		fn.Bounds[i] = r.resolveType(mod, fn.Bounds[i], fn)
 	}
 	fn.Return = r.resolveType(mod, fn.Return, fn)
 
-	if fn.Block == nil {
-		return
+	if fn.Block != nil {
+		r.qualifyExpressions(mod, fn.Block)
 	}
+}
 
-	ast.Inspect(fn.Block, func(node ast.Node) bool {
+// qualifyExpressions resolves module names and types inside an expression.
+func (r *ModuleResolver) qualifyExpressions(mod *module, root ast.Node) {
+	ast.Inspect(root, func(node ast.Node) bool {
 		switch node := node.(type) {
 		case *ast.Path:
 			// a unit enum variant: Direction::North

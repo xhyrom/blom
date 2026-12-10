@@ -1,0 +1,3 @@
+// expect-error: Named argument 'x' is passed more than once
+fun f(x: i32) {}
+fun @public main() { f(x: 1, x: 2); }

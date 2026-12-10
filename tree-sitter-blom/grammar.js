@@ -126,7 +126,12 @@ module.exports = grammar({
       ),
 
     parameter: ($) =>
-      seq(field("name", $.identifier), ":", field("type", $._type)),
+      seq(
+        field("name", $.identifier),
+        ":",
+        field("type", $._type),
+        optional(seq("=", field("default", $._expression))),
+      ),
 
     variadic_parameter: (_) => "...",
 
@@ -366,7 +371,15 @@ module.exports = grammar({
       ),
 
     argument_list: ($) =>
-      seq("(", optional(commaSep1($._expression)), optional(","), ")"),
+      seq(
+        "(",
+        optional(commaSep1(choice($._expression, $.named_argument))),
+        optional(","),
+        ")",
+      ),
+
+    named_argument: ($) =>
+      seq(field("name", $.identifier), ":", field("value", $._expression)),
 
     // a[i]
     index_expression: ($) =>

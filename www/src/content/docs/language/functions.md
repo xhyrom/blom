@@ -40,6 +40,32 @@ fun @public main() {
 }
 ```
 
+## Named and default arguments
+
+Parameters at the end of a declaration can have default expressions. Callers can omit them or provide arguments by name:
+
+```blom
+import std/io;
+
+fun connect(host: string, port: i32 = 8080, timeout: i64 = 30 * 1000) {
+    io::println("{host}:{port}/{timeout}");
+}
+
+fun @public main() {
+    connect("localhost");                    // localhost:8080/30000
+    connect("localhost", timeout: 5);        // localhost:8080/5
+    connect(timeout: 5, host: "server");    // server:8080/5
+}
+```
+
+Defaults must be trailing: `fun f(a: i32 = 1, b: i32)` is rejected. In a call, positional arguments come first; a positional argument cannot follow a named one. Names must be unique and must name a declared parameter, and every required parameter must be supplied.
+
+Default expressions are evaluated **once per call**, not at declaration time. They can contain literals, arithmetic and other function calls, but cannot refer to parameters or `self`. They are resolved in declaration scope, never by capturing a caller's locals. At a generic call, their types are substituted like the rest of the declaration. An omitted default does not help infer type arguments, so `f<i32>()` may be necessary when no supplied argument determines `T`.
+
+Named and default arguments work with ordinary functions, methods, static methods, native declarations and interface methods. A dynamic interface call uses the names and defaults from the interface. The receiver cannot be passed as `self:`, C variadic functions accept only positional arguments, and enum variant constructors remain positional.
+
+The analyzer maps arguments into declaration order before code generation. They are evaluated once, from left to right in that order; defaults are inserted in place. No additional heap allocation or symbol-name change is involved.
+
 ## Return values and void
 
 A function without `-> Type` returns nothing (its return type is `void`). It can use a bare `return;` to leave early, but returning a value from it is an error. You can't store the result of a `void` call in a variable.

@@ -1,0 +1,3 @@
+// expect-error: Can't infer the type arguments of 'f' from the arguments
+fun f<T>(value: T = 1) -> T { return value; }
+fun @public main() { f(); }

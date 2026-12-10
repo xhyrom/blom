@@ -1,0 +1,2 @@
+// expect-error: Enum variant constructors accept positional arguments only
+fun @public main() { val value = Some(value: 1); }

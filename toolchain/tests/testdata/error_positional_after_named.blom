@@ -1,0 +1,3 @@
+// expect-error: Positional arguments cannot follow named arguments
+fun f(x: i32, y: i32) {}
+fun @public main() { f(x: 1, 2); }

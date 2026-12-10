@@ -35,10 +35,26 @@ func children(node Node) []Node {
 	case *Program:
 		return n.Body
 	case *FunctionDeclaration:
-		if n.Block == nil {
-			return nil
+		result := []Node{}
+		for _, param := range n.Params {
+			if param.Default != nil {
+				result = append(result, param.Default)
+			}
 		}
-		return []Node{n.Block}
+		if n.Block != nil {
+			result = append(result, n.Block)
+		}
+		return result
+	case *InterfaceDeclaration:
+		result := []Node{}
+		for _, method := range n.Methods {
+			for _, param := range method.Params {
+				if param.Default != nil {
+					result = append(result, param.Default)
+				}
+			}
+		}
+		return result
 	case *Block:
 		result := append([]Node{}, n.Body...)
 		if !isNil(n.Value) {

@@ -1,0 +1,3 @@
+// expect-error: Function 'f' is missing required argument 'x'
+fun f(x: i32, y: i32 = 2) {}
+fun @public main() { f(); }
