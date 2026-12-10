@@ -1,0 +1,4 @@
+// expect-error: Integer literal '16777217' does not fit in 'f32'
+fun @public main() {
+    val value: f32 = 16777217;
+}

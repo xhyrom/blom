@@ -1,0 +1,3 @@
+// expect-error: Function 'value' returns 'f64', but is declared to return 'i32'
+fun value() -> i32 { return 1.5; }
+fun @public main() {}

@@ -4,73 +4,15 @@ import (
 	"blom/ast"
 	"blom/tokens"
 	"fmt"
+	"math/bits"
 )
 
-// numericBits is the number of value bits in an integer representation.
 func numericBits(t ast.Type) uint {
-	switch t {
-	case ast.Int8, ast.UnsignedInt8, ast.Char:
-		return 8
-	case ast.Int16, ast.UnsignedInt16:
-		return 16
-	case ast.Int32, ast.UnsignedInt32:
-		return 32
-	case ast.Int64, ast.UnsignedInt64:
-		return 64
-	}
-	return 0
+	return ast.NumericBits(t)
 }
 
 func isSignedInteger(t ast.Type) bool {
-	return t == ast.Int8 || t == ast.Int16 || t == ast.Int32 || t == ast.Int64
-}
-
-// canWidenNumeric reports whether every value of from is representable in
-// to. Signedness and width are considered independently; float conversions
-// are allowed only when the source's precision fits the mantissa.
-func canWidenNumeric(from ast.Type, to ast.Type) bool {
-	if from == to {
-		return true
-	}
-
-	if from == ast.Char {
-		if to == ast.UnsignedInt8 {
-			return true
-		}
-		if !to.IsInteger() {
-			return false
-		}
-		bits := numericBits(to)
-		if isSignedInteger(to) {
-			return bits > 8
-		}
-		return bits >= 8
-	}
-
-	if !from.IsNumeric() || !to.IsNumeric() {
-		return false
-	}
-
-	if to == ast.Float32 {
-		return from.IsInteger() && numericBits(from) <= 24
-	}
-	if to == ast.Float64 {
-		return from == ast.Float32 || from.IsInteger() && numericBits(from) <= 53
-	}
-	if from.IsFloatingPoint() || to.IsFloatingPoint() {
-		return false
-	}
-
-	fromBits, toBits := numericBits(from), numericBits(to)
-	fromSigned, toSigned := isSignedInteger(from), isSignedInteger(to)
-	if fromSigned == toSigned {
-		return toBits > fromBits
-	}
-
-	// An unsigned source fits a signed destination only when the
-	// destination has an additional sign bit. A signed source can have
-	// negative values and therefore never implicitly converts to unsigned.
-	return !fromSigned && toSigned && toBits > fromBits
+	return ast.IsSignedInteger(t)
 }
 
 // literalRange returns the exact magnitude and sign of an integer literal
@@ -86,6 +28,9 @@ func literalRange(node ast.Node) (magnitude uint64, negative bool, ok bool) {
 	case *ast.GroupedExpression:
 		return literalRange(node.Expression)
 	case *ast.UnaryExpression:
+		if node.Operator == tokens.Plus {
+			return literalRange(node.Operand)
+		}
 		if node.Operator != tokens.Minus {
 			return 0, false, false
 		}
@@ -127,6 +72,27 @@ func integerLiteralFits(node ast.Node, to ast.Type) (fits bool, known bool) {
 	return magnitude <= limit, true
 }
 
+// integerFloatLiteralFits checks exact integer representation in the
+// destination's mantissa, including values above i64::max.
+func integerFloatLiteralFits(node ast.Node, to ast.Type) bool {
+	magnitude, _, ok := literalRange(node)
+	if !ok {
+		return false
+	}
+
+	precision := 53
+	if to == ast.Float32 {
+		precision = 24
+	}
+	if magnitude == 0 || bits.Len64(magnitude) <= precision {
+		return true
+	}
+
+	// Above the mantissa's width, an integer is exact only when its
+	// discarded low bits are all zero.
+	return bits.TrailingZeros64(magnitude) >= bits.Len64(magnitude)-precision
+}
+
 func literalDescription(node ast.Node) string {
 	magnitude, negative, ok := literalRange(node)
 	if !ok {
@@ -134,6 +100,9 @@ func literalDescription(node ast.Node) string {
 	}
 	if negative {
 		return fmt.Sprintf("-%d", magnitude)
+	}
+	if unary, ok := node.(*ast.UnaryExpression); ok && unary.Operator == tokens.Plus {
+		return "+" + literalDescription(unary.Operand)
 	}
 	return fmt.Sprintf("%d", magnitude)
 }

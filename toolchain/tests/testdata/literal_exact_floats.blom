@@ -1,0 +1,13 @@
+import std/io::{println};
+
+fun @public main() {
+    val a: f64 = 9_223_372_036_854_775_808;
+    val b: f64 = 9_007_199_254_740_992;
+    val c: f32 = 16_777_216;
+    if a < 0 {
+        println("negative");
+    } else {
+        println("positive");
+    }
+    println("{b as i64} {c as i32}");
+}

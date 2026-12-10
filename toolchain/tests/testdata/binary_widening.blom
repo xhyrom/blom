@@ -1,0 +1,13 @@
+import std/io::{println};
+
+fun report(value: u8) { println("u8 {value}"); }
+fun report(value: i16) { println("i16 {value}"); }
+
+fun @public main() {
+    var small: u8 = 100;
+    var medium: i16 = 200;
+    val result = small + medium;
+    report(result);
+    var maximum: u64 = 1;
+    println(maximum + 18_446_744_073_709_551_614);
+}
