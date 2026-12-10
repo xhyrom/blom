@@ -106,28 +106,29 @@ fun @public main() {
 
 ## Implicit conversions
 
-Automatic conversions follow the types' ranks and representations rather than guaranteeing losslessness. The supported implicit conversions include:
+A numeric conversion is implicit only when the destination can represent **every value** of the source type:
 
-- numeric types whose rank is no greater than the destination's rank; equal-rank conversions are accepted too,
-- `char` to an integer,
-- a string literal to `cstr`, so literals can be passed straight to C functions,
-- a fixed-size array to a slice of the same element type,
-- a pointer to a conforming struct to an [interface value](/language/interfaces/#interface-values),
-- between an ordinary pointer and `void*`.
+- widening within signed or unsigned integers (`i16 → i32`, `u16 → u64`),
+- unsigned integers into a larger signed type (`u8 → i16`, `u32 → i64`),
+- `char` as an unsigned byte (`char → u8`, `char → i16`),
+- integers into a float with enough mantissa bits: up to 16-bit integers into `f32`, and up to 32-bit integers into `f64`,
+- `f32 → f64`.
 
-**Numeric conversion does not currently promise safe widening.** Signedness and width within the same rank are not checked separately, so `small` below is `44` after truncation. Converting a large integer to a float can also lose precision. Use an explicit conversion and inspect it wherever values might exceed the destination's range.
+Signed-to-unsigned, narrowing, `f64 → f32` and float-to-integer conversions require an explicit `as`. So do `i32/u32 → f32` and `i64/u64 → f64`, which can lose precision. The same rules apply to binary arithmetic and overload selection.
 
 ```blom
 import std/io;
 
 fun @public main() {
     var signed: i32 = 300;
-    var small: u8 = signed; // accepted: wraps to 44
-    io::println(small);
+    var small: u8 = signed as u8; // explicit lossy conversion
+    io::println(small);           // 44
 }
 ```
 
-A literal takes whatever numeric type the context expects, so `var f: f32 = 7;` and `var ratio: f64 = 10;` are fine.
+Other implicit conversions include string literals to `cstr`, arrays to slices, pointers to conforming structs to [interface values](/language/interfaces/#interface-values), and pointers to or from `void*`.
+
+An integer literal must fit its destination: `val byte: u8 = 255;` works, but `val byte: u8 = 256;` is an error. Negative literals require a signed destination; `-128` fits `i8`, while `-129` doesn't. Every value through `u64::max` fits `u64`.
 
 ```blom
 import std/io;
@@ -139,7 +140,7 @@ fun widen(x: i32) -> f64 {
 fun @public main() {
     var count: i64 = 3;
     var mean: f64 = 7.5;
-    io::println(mean * count);  // 22.5: count becomes an f64
+    io::println(mean * (count as f64)); // 22.5: i64 -> f64 is explicit
 
     val small: i32 = 40;
     val wide: i64 = small + 2;  // i32 -> i64
