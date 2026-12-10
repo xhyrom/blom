@@ -28,9 +28,63 @@ func (p *Parser) parseArgument() *ast.Argument {
 
 	ty, loc := p.parseType()
 
+	var defaultValue ast.Node
+	if p.Current().Kind == tokens.Assign {
+		p.Consume()
+		defaultValue = p.parseExpression()
+	}
+
 	return &ast.Argument{
-		Name: *argument,
-		Type: ty,
-		Loc:  loc,
+		Name:    *argument,
+		Type:    ty,
+		Default: defaultValue,
+		Loc:     loc,
+	}
+}
+
+// validateParameters enforces the simple default-argument contract shared
+// by functions and interface methods.
+func (p *Parser) validateParameters(params []ast.Argument, variadic bool) {
+	seenDefault := false
+	for _, param := range params {
+		if param.Default == nil {
+			if seenDefault {
+				dbg := debug.NewSourceLocationFromNode(p.Source(), &param.Name)
+				dbg.ThrowError("Default parameters must come after all required parameters", true)
+			}
+			continue
+		}
+
+		seenDefault = true
+		if param.Name.Value == "self" {
+			dbg := debug.NewSourceLocationFromNode(p.Source(), &param.Name)
+			dbg.ThrowError("The receiver 'self' cannot have a default value", true)
+		}
+
+		ast.Inspect(param.Default, func(node ast.Node) bool {
+			identifier, ok := node.(*ast.IdentifierLiteral)
+			if ok && identifier.Value == "self" {
+				dbg := debug.NewSourceLocationFromNode(p.Source(), identifier)
+				dbg.ThrowError("Default value of '"+param.Name.Value+"' cannot reference parameter 'self'", true)
+			}
+			return true
+		})
+
+		for _, other := range params {
+			name := other.Name.Value
+			ast.Inspect(param.Default, func(node ast.Node) bool {
+				identifier, ok := node.(*ast.IdentifierLiteral)
+				if ok && identifier.Value == name {
+					dbg := debug.NewSourceLocationFromNode(p.Source(), identifier)
+					dbg.ThrowError("Default value of '"+param.Name.Value+"' cannot reference parameter '"+name+"'", true)
+				}
+				return true
+			})
+		}
+	}
+
+	if variadic && seenDefault {
+		dbg := debug.NewSourceLocationFromNode(p.Source(), &params[len(params)-1].Name)
+		dbg.ThrowError("Variadic functions cannot have default parameters", true)
 	}
 }

@@ -28,13 +28,17 @@ func (a *TypeAnalyzer) analyzeFunctionCall(call *ast.FunctionCall) ast.Type {
 		return call.Variant.Type
 	}
 	if len(a.FunctionManager.GetAll(name)) == 0 && len(a.Templates.functions[call.Path.Plain()]) == 0 {
+		if _, _, _, isVariant := a.variantOf(call.Path); isVariant && hasNamedArguments(call.ArgNames) {
+			dbg := debug.NewSourceLocationAt(a.Source, call.Path.Loc)
+			dbg.ThrowError("Enum variant constructors accept positional arguments only", true)
+		}
 		if ref, t, ok := a.constructVariant(call, call.Path, call.Args); ok {
 			call.Variant = ref
 			return t
 		}
 	}
 
-	argTypes := make([]ast.Type, 0)
+	argTypes := make([]ast.Type, 0, len(call.Args))
 	for _, arg := range call.Args {
 		// interpolated strings may appear here: they live until the call ends
 		if interpolated, ok := arg.(*ast.InterpolatedString); ok {
@@ -43,18 +47,27 @@ func (a *TypeAnalyzer) analyzeFunctionCall(call *ast.FunctionCall) ast.Type {
 		argTypes = append(argTypes, a.analyzeExpression(arg))
 	}
 
-	if len(a.FunctionManager.GetAll(name)) == 0 && a.resolveGenericCall(call, argTypes) {
-		name = call.Path.Dotify()
+	generic := false
+	if len(a.FunctionManager.GetAll(name)) == 0 && len(a.Templates.functions[call.Path.Plain()]) > 0 {
+		var resolved bool
+		argTypes, resolved = a.resolveGenericCall(call, argTypes)
+		if resolved {
+			generic = true
+			name = call.Path.Dotify()
+		}
 	}
 
 	function, exists := a.FunctionManager.Get(name, argTypes)
+	if hasNamedArguments(call.ArgNames) {
+		exists = false // exact lookup is positional; map candidates by name first
+	}
 	if !exists {
 		overloads := a.FunctionManager.GetAll(name)
 		if len(overloads) == 1 {
-			// a single candidate gets precise arity and argument errors below
+			// a single candidate gets precise argument errors below
 			function = overloads[0]
 		} else {
-			function = a.pickOverload(overloads, call.Args, argTypes)
+			function = a.pickOverload(overloads, call.Args, call.ArgNames, argTypes)
 		}
 	}
 
@@ -83,20 +96,18 @@ func (a *TypeAnalyzer) analyzeFunctionCall(call *ast.FunctionCall) ast.Type {
 		return ast.Void
 	}
 
-	a.Context.FunctionCalls[call] = function
-
-	if len(call.Args) < len(function.Params) || (!function.Variadic && len(call.Args) != len(function.Params)) {
-		dbg := debug.NewSourceLocationAt(a.Source, call.Path.Loc)
-		dbg.ThrowError(
-			fmt.Sprintf(
-				"Function '%s' expects %d arguments, but got %d",
-				formatFunctionSignature(function),
-				len(function.Params),
-				len(call.Args),
-			),
-			true,
-		)
+	if !generic {
+		mapping := mapCallArguments(call.Args, call.ArgNames, function.Params, function.Variadic, displayName(function.Path.Dotify()), formatFunctionSignature(function))
+		if mapping.failure != "" {
+			dbg := debug.NewSourceLocationAt(a.Source, call.Path.Loc)
+			dbg.ThrowError(mapping.failure, true)
+		}
+		call.Args = mapping.args
+		call.ArgNames = nil
+		argTypes = a.analyzeMappedArguments(mapping, argTypes)
 	}
+
+	a.Context.FunctionCalls[call] = function
 
 	for i, param := range function.Params {
 		if !a.isAssignable(call.Args[i], argTypes[i], param.Type) {
@@ -162,15 +173,20 @@ func (a *TypeAnalyzer) analyzeInfixCall(call *ast.InfixCall) ast.Type {
 
 // pickOverload returns the first overload that accepts the arguments after
 // implicit conversions, or nil.
-func (a *TypeAnalyzer) pickOverload(overloads []*ast.FunctionDeclaration, args []ast.Node, argTypes []ast.Type) *ast.FunctionDeclaration {
+func (a *TypeAnalyzer) pickOverload(overloads []*ast.FunctionDeclaration, args []ast.Node, names []*ast.IdentifierLiteral, argTypes []ast.Type) *ast.FunctionDeclaration {
 	for _, overload := range overloads {
-		if len(args) < len(overload.Params) || (!overload.Variadic && len(args) != len(overload.Params)) {
+		mapping := mapCallArguments(args, names, overload.Params, overload.Variadic, displayName(overload.Path.Dotify()), formatFunctionSignature(overload))
+		if mapping.failure != "" {
 			continue
 		}
 
+		provided := providedTypes(mapping, argTypes)
 		matches := true
 		for i, param := range overload.Params {
-			if !a.isAssignable(args[i], argTypes[i], param.Type) {
+			if mapping.sources[i] < 0 {
+				continue // the candidate's default satisfies this parameter
+			}
+			if !a.isAssignable(mapping.args[i], provided[i], param.Type) {
 				matches = false
 				break
 			}

@@ -1,0 +1,3 @@
+// expect-error: Default parameters must come after all required parameters
+fun f(x: i32 = 1, y: i32) {}
+fun @public main() {}

@@ -1,0 +1,5 @@
+import std/io::{println};
+
+fun @public show(label: string, width: i32 = 4) {
+    println("{label}{width}");
+}

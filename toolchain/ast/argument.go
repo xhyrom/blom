@@ -8,7 +8,9 @@ import (
 type Argument struct {
 	Name IdentifierLiteral
 	Type Type
-	Loc  tokens.Location
+	// Default is the expression used when the caller omits this argument.
+	Default Node
+	Loc     tokens.Location
 }
 
 func (arg Argument) Location() tokens.Location {

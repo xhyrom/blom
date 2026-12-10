@@ -25,6 +25,23 @@ func (a *TypeAnalyzer) analyzeFunctionDeclaration(function *ast.FunctionDeclarat
 	}
 	a.validateType(function.Return, function)
 
+	for _, param := range function.Params {
+		if param.Default == nil {
+			continue
+		}
+		if interpolated, ok := param.Default.(*ast.InterpolatedString); ok {
+			a.temporaries[interpolated] = true
+		}
+		defaultType := a.analyzeExpression(param.Default)
+		if !a.isAssignable(param.Default, defaultType, param.Type) {
+			dbg := debug.NewSourceLocationFromNode(a.Source, param.Default)
+			dbg.ThrowError(
+				fmt.Sprintf("Default value of '%s' has type '%s', but the parameter is '%s'", param.Name.Value, defaultType, param.Type),
+				true,
+			)
+		}
+	}
+
 	if isMain(function) {
 		a.checkMain(function)
 	}

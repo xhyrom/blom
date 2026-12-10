@@ -1,0 +1,3 @@
+// expect-error: Default value of 'b' cannot reference parameter 'a'
+fun f(a: i32, b: i32 = a + 1) {}
+fun @public main() {}

@@ -36,25 +36,7 @@ func (p *Parser) parseFunctionCall(left ast.Node) *ast.FunctionCall {
 		path = left.(*ast.Path)
 	}
 
-	args := make([]ast.Node, 0)
-
-	// parentheses lift the condition restriction on struct literals
-	previous := p.noStructLiteral
-	p.noStructLiteral = false
-	defer func() { p.noStructLiteral = previous }()
-
-	for p.Current().Kind != tokens.RightParenthesis {
-		arg := p.parseExpression()
-		if arg == nil {
-			break
-		}
-
-		args = append(args, arg)
-
-		if p.Current().Kind == tokens.Comma {
-			p.Consume()
-		}
-	}
+	args, argNames := p.parseCallArguments()
 
 	last := p.Consume()
 
@@ -64,9 +46,10 @@ func (p *Parser) parseFunctionCall(left ast.Node) *ast.FunctionCall {
 	}
 
 	return &ast.FunctionCall{
-		Path: *path,
-		Args: args,
-		Loc:  last.Location,
+		Path:     *path,
+		Args:     args,
+		ArgNames: argNames,
+		Loc:      last.Location,
 	}
 }
 
@@ -75,25 +58,7 @@ func (p *Parser) parseFunctionCall(left ast.Node) *ast.FunctionCall {
 func (p *Parser) parseMethodCall(left *ast.Field) *ast.MethodCall {
 	p.Consume()
 
-	args := make([]ast.Node, 0)
-
-	// parentheses lift the condition restriction on struct literals
-	previous := p.noStructLiteral
-	p.noStructLiteral = false
-	defer func() { p.noStructLiteral = previous }()
-
-	for p.Current().Kind != tokens.RightParenthesis {
-		arg := p.parseExpression()
-		if arg == nil {
-			break
-		}
-
-		args = append(args, arg)
-
-		if p.Current().Kind == tokens.Comma {
-			p.Consume()
-		}
-	}
+	args, argNames := p.parseCallArguments()
 
 	last := p.Consume()
 
@@ -103,9 +68,10 @@ func (p *Parser) parseMethodCall(left *ast.Field) *ast.MethodCall {
 	}
 
 	return &ast.MethodCall{
-		Callee: left,
-		Args:   args,
-		Loc:    last.Location,
+		Callee:   left,
+		Args:     args,
+		ArgNames: argNames,
+		Loc:      last.Location,
 	}
 }
 
@@ -137,4 +103,51 @@ func (p *Parser) parseInfixCall(left ast.Node) *ast.InfixCall {
 		},
 		Loc: name.Loc,
 	}
+}
+
+// parseCallArguments parses positional and `name: value` arguments while
+// preserving their source order. A parallel name slice keeps existing AST
+// consumers positional until semantic analysis.
+func (p *Parser) parseCallArguments() ([]ast.Node, []*ast.IdentifierLiteral) {
+	args := make([]ast.Node, 0)
+	var names []*ast.IdentifierLiteral
+	seenNames := make(map[string]bool)
+	named := false
+
+	// parentheses lift the condition restriction on struct literals
+	previous := p.noStructLiteral
+	p.noStructLiteral = false
+	defer func() { p.noStructLiteral = previous }()
+
+	for p.Current().Kind != tokens.RightParenthesis {
+		var name *ast.IdentifierLiteral
+		if p.Current().Kind == tokens.Identifier && p.Peek(1).Kind == tokens.Colon {
+			token := p.Consume()
+			p.Consume() // colon
+			name = &ast.IdentifierLiteral{Value: token.Value, Loc: token.Location}
+			if seenNames[token.Value] {
+				dbg := debug.NewSourceLocationFromToken(p.Source(), token)
+				dbg.ThrowError("Named argument '"+token.Value+"' is passed more than once", true)
+			}
+			seenNames[token.Value] = true
+			named = true
+		} else if named {
+			dbg := debug.NewSourceLocationFromToken(p.Source(), p.Current())
+			dbg.ThrowError("Positional arguments cannot follow named arguments", true)
+		}
+
+		arg := p.parseExpression()
+		if arg == nil {
+			break
+		}
+
+		args = append(args, arg)
+		names = append(names, name)
+
+		if p.Current().Kind == tokens.Comma {
+			p.Consume()
+		}
+	}
+
+	return args, names
 }

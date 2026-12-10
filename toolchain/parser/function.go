@@ -84,6 +84,7 @@ func (p *Parser) parseFunction() *ast.FunctionDeclaration {
 	}
 
 	fun.Params = params
+	p.validateParameters(params, fun.Variadic)
 	fun.Annotations = p.extractAnnotations()
 
 	if !fun.HasAnnotation(ast.Native) {

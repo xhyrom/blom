@@ -214,9 +214,10 @@ func (a *TypeAnalyzer) analyzeMethodCall(call *ast.MethodCall) ast.Type {
 	}
 
 	call.Resolved = &ast.FunctionCall{
-		Path: ast.Path{Segments: methods[0].Path.Segments, Loc: name.Loc},
-		Args: append([]ast.Node{argument}, call.Args...),
-		Loc:  call.Loc,
+		Path:     ast.Path{Segments: methods[0].Path.Segments, Loc: name.Loc},
+		Args:     append([]ast.Node{argument}, call.Args...),
+		ArgNames: append([]*ast.IdentifierLiteral{nil}, call.ArgNames...),
+		Loc:      call.Loc,
 	}
 
 	return a.analyzeFunctionCall(call.Resolved)

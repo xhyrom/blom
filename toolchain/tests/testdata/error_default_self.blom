@@ -1,0 +1,4 @@
+// expect-error: The receiver 'self' cannot have a default value
+struct Value {}
+fun Value::get(self: Value = Value {}) -> i32 { return 1; }
+fun @public main() {}

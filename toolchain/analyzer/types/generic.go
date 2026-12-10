@@ -153,10 +153,10 @@ func (a *TypeAnalyzer) enterInstance(node ast.Node) func() {
 // resolveGenericCall rewrites a call of a generic function to its instance,
 // inferring missing type arguments from the arguments. It returns false
 // when the call doesn't name a generic function.
-func (a *TypeAnalyzer) resolveGenericCall(call *ast.FunctionCall, argTypes []ast.Type) bool {
+func (a *TypeAnalyzer) resolveGenericCall(call *ast.FunctionCall, argTypes []ast.Type) ([]ast.Type, bool) {
 	templates := a.Templates.functions[call.Path.Plain()]
 	if len(templates) == 0 {
-		return false
+		return nil, false
 	}
 
 	segments := call.Path.Segments
@@ -175,11 +175,18 @@ func (a *TypeAnalyzer) resolveGenericCall(call *ast.FunctionCall, argTypes []ast
 			continue
 		}
 
+		mapping := mapCallArguments(call.Args, call.ArgNames, template.Params, template.Variadic, displayName(template.Path.Dotify()), formatFunctionSignature(template))
+		if mapping.failure != "" {
+			failure = mapping.failure
+			continue
+		}
+		provided := providedTypes(mapping, argTypes)
+
 		own := template.TypeParams[template.OwnerParams:]
 		args := append(append([]ast.Type{}, ownerArgs...), ownArgs...)
 
 		if len(ownArgs) == 0 && len(own) > 0 {
-			inferred, ok := a.infer(template, ownerArgs, argTypes, call.Args)
+			inferred, ok := a.infer(template, ownerArgs, provided, mapping.args)
 			if !ok {
 				failure = fmt.Sprintf("Can't infer the type arguments of '%s' from the arguments; write them out: %s<%s>(...)",
 					displayName(template.Path.Plain()), segments[len(segments)-1].Value, strings.Join(own, ", "))
@@ -188,11 +195,6 @@ func (a *TypeAnalyzer) resolveGenericCall(call *ast.FunctionCall, argTypes []ast
 			args = inferred
 		} else if len(ownArgs) != len(own) {
 			failure = fmt.Sprintf("'%s' takes %d type arguments, but got %d", displayName(template.Path.Plain()), len(own), len(ownArgs))
-			continue
-		}
-
-		if len(template.Params) > len(call.Args) || (!template.Variadic && len(template.Params) != len(call.Args)) {
-			failure = fmt.Sprintf("'%s' expects %d arguments, but got %d", displayName(template.Path.Plain()), len(template.Params), len(call.Args))
 			continue
 		}
 
@@ -213,13 +215,20 @@ func (a *TypeAnalyzer) resolveGenericCall(call *ast.FunctionCall, argTypes []ast
 		a.checkBounds(template.Path.Plain(), template.TypeParams, template.Bounds, args, at)
 
 		instance := a.instantiateFunction(template, args, call)
+		final := mapCallArguments(call.Args, call.ArgNames, instance.Params, instance.Variadic, displayName(instance.Path.Dotify()), formatFunctionSignature(instance))
+		if final.failure != "" {
+			panic("generic argument mapping changed during instantiation: " + final.failure)
+		}
+
 		call.Path = ast.Path{Segments: instance.Path.Segments, Loc: call.Path.Loc}
-		return true
+		call.Args = final.args
+		call.ArgNames = nil
+		return a.analyzeMappedArguments(final, argTypes), true
 	}
 
 	dbg := debug.NewSourceLocationAt(a.Source, call.Path.Loc)
 	dbg.ThrowError(failure, true)
-	return false
+	return nil, false
 }
 
 // infer finds the type arguments of template from the argument types.
@@ -233,6 +242,9 @@ func (a *TypeAnalyzer) infer(template *ast.FunctionDeclaration, ownerArgs []ast.
 	for i, param := range template.Params {
 		if i >= len(argTypes) {
 			break
+		}
+		if argTypes[i] == nil {
+			continue // an omitted default never infers a type argument
 		}
 		unify(owner.Apply(param.Type), argTypes[i], params, bound, fromLiteral, isNumericLiteral(args[i]))
 	}

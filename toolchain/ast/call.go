@@ -10,6 +10,9 @@ type Call interface {
 type FunctionCall struct {
 	Path Path
 	Args []Node
+	// ArgNames parallels Args; nil entries are positional arguments. The
+	// analyzer normalizes them into declaration order and clears this slice.
+	ArgNames []*IdentifierLiteral
 	// Variant is set when the call constructs an enum variant.
 	Variant *VariantRef
 	Loc     tokens.Location
@@ -30,6 +33,7 @@ func (f FunctionCall) isCall() {}
 type MethodCall struct {
 	Callee   Node
 	Args     []Node
+	ArgNames []*IdentifierLiteral
 	Resolved *FunctionCall
 	// Builtin names a method the compiler provides itself (`len` on
 	// strings); Resolved is nil then.

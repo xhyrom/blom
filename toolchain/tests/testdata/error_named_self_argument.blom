@@ -1,0 +1,8 @@
+// expect-error: The receiver 'self' cannot be passed as a named argument
+import std/io::{println};
+struct Value {}
+fun Value::get(self: Value) -> i32 { return 1; }
+fun @public main() {
+    var value = Value {};
+    println(Value::get(self: value));
+}

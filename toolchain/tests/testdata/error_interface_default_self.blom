@@ -1,0 +1,5 @@
+// expect-error: Default value of 'x' cannot reference parameter 'self'
+interface Reader {
+    fun read(x: i32 = self);
+}
+fun @public main() {}
