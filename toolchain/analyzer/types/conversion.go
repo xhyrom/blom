@@ -89,8 +89,8 @@ func literalRange(node ast.Node) (magnitude uint64, negative bool, ok bool) {
 		if node.Operator != tokens.Minus {
 			return 0, false, false
 		}
-		magnitude, _, ok = literalRange(node.Operand)
-		return magnitude, true, ok
+		magnitude, negative, ok = literalRange(node.Operand)
+		return magnitude, !negative, ok
 	}
 	return 0, false, false
 }
