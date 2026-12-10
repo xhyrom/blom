@@ -283,6 +283,9 @@ func (a *TypeAnalyzer) dynamicCall(call *ast.MethodCall, receiver ast.Type, name
 		for i, arg := range call.Args {
 			if !a.isAssignable(arg, argTypes[i], params[i]) {
 				dbg := debug.NewSourceLocationFromNode(a.Source, arg)
+				if mapping.sources[i] < 0 {
+					dbg.ThrowError(fmt.Sprintf("Default value of '%s' has type '%s', but the parameter is '%s'", methodParams[i].Name.Value, argTypes[i], params[i]), true)
+				}
 				dbg.ThrowError(fmt.Sprintf("'%s::%s' expects argument %d to be of type '%s', but got '%s'", named, name.Value, i+1, params[i], argTypes[i]), true)
 			}
 		}
