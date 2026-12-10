@@ -1,0 +1,7 @@
+// expect-error: Variable 'value' is not declared
+import std/io::{println};
+fun @native abs(x: i32 = value) -> i32;
+fun @public main() {
+    val value = 42;
+    println(abs());
+}

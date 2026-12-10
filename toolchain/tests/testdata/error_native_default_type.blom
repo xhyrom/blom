@@ -1,0 +1,3 @@
+// expect-error: Default value of 'x' has type 'string', but the parameter is 'i32'
+fun @native abs(x: i32 = "bad") -> i32;
+fun @public main() {}

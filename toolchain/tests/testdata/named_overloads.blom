@@ -1,0 +1,24 @@
+import std/io::{println};
+
+fun f(x: i32, y: i32 = 100) {
+    println("defaulted {x} {y}");
+}
+
+fun f(x: i32) {
+    println("exact {x}");
+}
+
+fun g(x: i32) {
+    println("exact {x}");
+}
+
+fun g(x: i32, y: i32 = 100) {
+    println("defaulted {x} {y}");
+}
+
+fun @public main() {
+    f(1);
+    f(x: 1);
+    g(2);
+    g(x: 2);
+}

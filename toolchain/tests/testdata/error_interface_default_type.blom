@@ -1,0 +1,5 @@
+// expect-error: Default value of 'x' has type 'string', but the parameter is 'i32'
+interface Reader {
+    fun read(x: i32 = "bad");
+}
+fun @public main() {}
