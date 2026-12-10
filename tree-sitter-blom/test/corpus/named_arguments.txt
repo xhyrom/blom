@@ -1,0 +1,71 @@
+================================================================================
+Default parameter values
+================================================================================
+
+fun connect(host: string, port: i32 = 8080, timeout: i64 = 30 * 1000) {
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list
+      (parameter
+        name: (identifier)
+        type: (primitive_type))
+      (parameter
+        name: (identifier)
+        type: (primitive_type)
+        default: (integer_literal))
+      (parameter
+        name: (identifier)
+        type: (primitive_type)
+        default: (binary_expression
+          left: (integer_literal)
+          right: (integer_literal))))
+    body: (block)))
+
+================================================================================
+Named call arguments
+================================================================================
+
+fun f() {
+    connect("localhost");
+    connect("localhost", timeout: 5);
+    connect(timeout: 5, host: "server");
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (block
+      (expression_statement
+        (call_expression
+          function: (identifier)
+          arguments: (argument_list
+            (string_literal
+              (string_content)))))
+      (expression_statement
+        (call_expression
+          function: (identifier)
+          arguments: (argument_list
+            (string_literal
+              (string_content))
+            (named_argument
+              name: (identifier)
+              value: (integer_literal)))))
+      (expression_statement
+        (call_expression
+          function: (identifier)
+          arguments: (argument_list
+            (named_argument
+              name: (identifier)
+              value: (integer_literal))
+            (named_argument
+              name: (identifier)
+              value: (string_literal
+                (string_content)))))))))
