@@ -1,0 +1,4 @@
+// expect-error: Integer literal '256' does not fit in 'u8'
+fun @public main() {
+    val value: u8 = 256;
+}

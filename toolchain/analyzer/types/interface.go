@@ -305,8 +305,17 @@ func (a *TypeAnalyzer) checkBounds(owner string, params []string, bounds []ast.T
 	}
 }
 
-// conversionHints explains how a struct value becomes an interface value.
-func (a *TypeAnalyzer) conversionHints(from ast.Type, to ast.Type) []*debug.Hint {
+// conversionHints explains special conversions and literal range failures.
+func (a *TypeAnalyzer) conversionHints(from ast.Type, to ast.Type, value ...ast.Node) []*debug.Hint {
+	if len(value) > 0 && isNumericLiteral(value[0]) {
+		if fits, known := integerLiteralFits(value[0], to); known && !fits {
+			return []*debug.Hint{debug.NewHint(
+				fmt.Sprintf("Integer literal '%s' does not fit in '%s'", literalDescription(value[0]), to),
+				"",
+			)}
+		}
+	}
+
 	_, named, isInterface := a.interfaceOf(to)
 	structType, isStruct := from.(ast.StructType)
 	if !isInterface || !isStruct || !a.conforms(structType, named) {

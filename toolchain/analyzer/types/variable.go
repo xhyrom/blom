@@ -41,7 +41,7 @@ func (a *TypeAnalyzer) analyzeVariableDeclarationStatement(statement *ast.Variab
 					valueType,
 				),
 				true,
-				a.conversionHints(valueType, statement.Type)...,
+				a.conversionHints(valueType, statement.Type, statement.Init)...,
 			)
 		}
 	}
@@ -97,7 +97,7 @@ func (a *TypeAnalyzer) analyzeAssignment(assignment *ast.Assignment) ast.Type {
 				leftType,
 			),
 			true,
-			a.conversionHints(rightType, leftType)...,
+			a.conversionHints(rightType, leftType, assignment.Right)...,
 		)
 	}
 
@@ -133,9 +133,17 @@ func (a *TypeAnalyzer) isAssignable(value ast.Node, from ast.Type, to ast.Type) 
 		}
 	}
 
-	// untyped literals: integers fit any number, fractions only floats
+	// untyped literals: integers fit the target's range, fractions only
+	// floats. The target range includes every value of u64.
 	if isNumericLiteral(value) && !to.IsPointer() && (to.IsNumeric() || to == ast.Char) {
-		return to.IsFloatingPoint() || !isFloatLiteral(value)
+		if to.IsFloatingPoint() {
+			return true
+		}
+		if isFloatLiteral(value) {
+			return false
+		}
+		fits, known := integerLiteralFits(value, to)
+		return !known || fits
 	}
 
 	// string literals are NUL-terminated, so they double as C strings

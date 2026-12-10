@@ -272,16 +272,8 @@ func (a *TypeAnalyzer) canBeImplicitlyCast(from ast.Type, to ast.Type) bool {
 		return true
 	}
 
-	// characters widen to any integer type (e.g. to pass them to putchar)
-	if from == ast.Char && to.IsInteger() {
-		return true
-	}
-
-	if from.IsNumeric() && to.IsNumeric() {
-		fromWeight := from.Weight()
-		toWeight := to.Weight()
-
-		return fromWeight <= toWeight && fromWeight <= uint8(ast.Float64) && to.Weight() <= uint8(ast.Float64)
+	if from.IsNumeric() || from == ast.Char {
+		return canWidenNumeric(from, to)
 	}
 
 	return false

@@ -56,7 +56,10 @@ func (l StringLiteral) Location() tokens.Location {
 
 type IntLiteral struct {
 	Value int64
-	Loc   tokens.Location
+	// Magnitude preserves the exact unsigned value written in the source,
+	// including integers above i64::max whose Value is their bit pattern.
+	Magnitude uint64
+	Loc       tokens.Location
 }
 
 func (l IntLiteral) Kind() NodeKind {

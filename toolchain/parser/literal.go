@@ -67,7 +67,7 @@ func parseInt(p *Parser) ast.Node {
 		}
 
 		if f == math.Trunc(f) && math.Abs(f) <= math.MaxInt64 {
-			return &ast.IntLiteral{Value: int64(f), Loc: token.Location}
+			return &ast.IntLiteral{Value: int64(f), Magnitude: uint64(f), Loc: token.Location}
 		}
 
 		return &ast.FloatLiteral{Value: f, Loc: token.Location}
@@ -81,8 +81,9 @@ func parseInt(p *Parser) ast.Node {
 	}
 
 	return &ast.IntLiteral{
-		Value: int64(parsed),
-		Loc:   token.Location,
+		Value:     int64(parsed),
+		Magnitude: parsed,
+		Loc:       token.Location,
 	}
 }
 

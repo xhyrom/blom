@@ -23,5 +23,5 @@ fun @public main() {
 
     var count: i64 = 3;
     var mean: f64 = 7.5;
-    printf("%.1f\n", mean * count);
+    printf("%.1f\n", mean * (count as f64));
 }

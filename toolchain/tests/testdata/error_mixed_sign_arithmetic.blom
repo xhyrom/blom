@@ -1,0 +1,7 @@
+// expect-error: Operator '+' cannot be applied to 'i32' and 'u64'
+fun @public main() {
+import std/io::{println};
+    var signed: i32 = 1;
+    var unsigned: u64 = 2;
+    println(signed + unsigned);
+}

@@ -3,7 +3,7 @@ fun @native malloc(size: u64) -> void*;
 fun @native free(pointer: void*);
 
 fun @public main() {
-    var numbers: i64* = malloc(10 * 8);
+    var numbers: i64* = malloc((10 * 8) as u64);
 
     for var i: i64 = 0; i < 10; i = i + 1 {
         *(numbers + i) = i * i;

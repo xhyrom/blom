@@ -110,7 +110,7 @@ func (a *TypeAnalyzer) analyzeFunctionCall(call *ast.FunctionCall) ast.Type {
 					argTypes[i],
 				),
 				true,
-				a.conversionHints(argTypes[i], param.Type)...,
+				a.conversionHints(argTypes[i], param.Type, call.Args[i])...,
 			)
 		}
 	}
